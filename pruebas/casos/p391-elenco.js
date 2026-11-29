@@ -184,6 +184,10 @@ function p391Sabotajes() {
                      '    operacional = demoSoloElenco_(operacional);\n    turnos = demoSoloElenco_(turnos);\n']],
     /* #5 · H1 · `RES` toca también a la persona de la cuenta (lo de P391) */
     resEnLaCuenta: [['  var aplicarRES = esCuentaDemo ? RES.aplicarSoloEmpresa : RES.aplicar;', '  var aplicarRES = RES.aplicar;']],
+    /* #5 · P417 · el resolutor vuelve a resolver con el padrón GLOBAL, como antes de P417 (ADR 024): un homónimo de OTRA empresa le
+       cambia el nombre a la personaje. Desde P417 eso no pasa, así que las defensas H1 y D2 se miden contra esto. */
+    padronGlobal: [['    else if (padron.porNombreEmp[kEmp]) { ced = padron.porNombreEmp[kEmp]; como = "exacto"; }',
+                    '    else if (!padron.ambiguosIdx[k] && padron.porNombre[k]) { ced = padron.porNombre[k]; como = "exacto"; }']],
     /* #5 · H1 · lo mismo en el corrimiento de «Actividad reciente» */
     resEnElCorrimiento: [['  RES.aplicarSoloEmpresa(datos.registros); RES.aplicarSoloEmpresa(datos.pvt);', '  RES.aplicar(datos.registros); RES.aplicar(datos.pvt);']],
     /* #2 · el MISMO filtro, pero DESPUÉS de `demoAjustar` (como en `m5-orden.js`), y sin el corte: así lo único que
@@ -525,11 +529,16 @@ PRUEBAS.caso('🔒 P391 · #5 · D2 · con un homónimo de Ana Suárez en la nó
     if (w.faltan) return { faltan: w.faltan };
     return { med: w.visor('medico'), sup: w.visor('supervisor'), hseq: w.visor('hseq'), demo: w.demo(), act: w.actividad(P391_DEMO.sup), todas: w.todas() };
   };
-  const conH1 = h1(null), sinH = p391Mundo({});
-  PRUEBAS.igual(conH1.faltan, undefined, 'guarda: el mundo del homónimo se armó');
-  if (conH1.faltan) return;
-  PRUEBAS.cierto((conH1.todas.registros || []).some(x => String(x.persona) === 'Ana Suárez Gómez'),
-    'guarda: `RES` funciona en este mundo: «Todas las empresas» le cambia el nombre a la fila de Ana (si no, el caso no mide nada)');
+  const conH1 = h1(null), sinH = p391Mundo({}), conGlobal = h1('padronGlobal');
+  PRUEBAS.igual([conH1.faltan, conGlobal.faltan], [undefined, undefined], 'guarda: el mundo del homónimo se armó (y con el padrón global)');
+  if (conH1.faltan || conGlobal.faltan) return;
+  /* P417 · ADR 024 · el homónimo es de Helitec y Ana es de Empresa Demo: con el resolutor por empresa, ya ni «Todas las empresas» le
+     cambia el nombre. La causa de H1 se cerró de raíz; H1 queda como segunda defensa, y se mide con el padrón global de antes. */
+  PRUEBAS.falso((conH1.todas.registros || []).some(x => String(x.persona) === 'Ana Suárez Gómez'),
+    '🔒 P417 · un homónimo de OTRA empresa ya no le cambia el nombre a Ana, ni en «Todas las empresas»');
+  PRUEBAS.cierto((conGlobal.todas.registros || []).some(x => String(x.persona) === 'Ana Suárez Gómez'),
+    'guarda: con el padrón global (antes de P417), «Todas las empresas» le cambia el nombre a la fila de Ana (si no, los discriminadores no miden nada)');
+  PRUEBAS.igual(p391Dif(conGlobal.med, sinH.visor('medico')), [], '🔒 H1 · y aun con el padrón global, el visor médico es idéntico al mundo sin el homónimo');
   PRUEBAS.igual(p391Dif(conH1.med, sinH.visor('medico')), [], '🔒 H1 · el visor médico es idéntico, clave por clave, al mundo sin el homónimo');
   PRUEBAS.igual(p391Dif(conH1.sup, sinH.visor('supervisor')), [], '🔒 H1 · el supervisor también');
   PRUEBAS.igual(ana(conH1.med).length, nAna, '🔒 H1 · la cuenta trae a Ana entera');
@@ -549,7 +558,7 @@ PRUEBAS.caso('🔒 P391 · #5 · D2 · con un homónimo de Ana Suárez en la nó
   PRUEBAS.igual(Array.from(new Set(p391Tests(aOk.act).map(i => i.ts))).sort((x, y) => x - y), aOk.panel.ts,
     '🔴 R21 · H1 · con el homónimo de Carlos Méndez (el ancla), «Actividad reciente» tiene los MISMOS instantes que el panel');
   /* DISCRIMINADORES de H1 */
-  const res = h1('resEnLaCuenta'), aMal = actDe('resEnElCorrimiento');
+  const res = h1(['padronGlobal', 'resEnLaCuenta']), aMal = actDe(['padronGlobal', 'resEnElCorrimiento']);
   PRUEBAS.igual([res.faltan, aMal.faltan], [undefined, undefined], 'guarda: los dos sabotajes de H1 entraron');
   if (!res.faltan) {
     PRUEBAS.igual(ana(res.med).length, 0, 'DISCRIMINADOR · con `RES` sobre la persona (lo de P391), Ana desaparece del visor médico');
@@ -560,7 +569,8 @@ PRUEBAS.caso('🔒 P391 · #5 · D2 · con un homónimo de Ana Suárez en la nó
     'DISCRIMINADOR · con `RES` sobre la persona en el corrimiento, el ancla sale de otras filas y los instantes difieren');
   /* DISCRIMINADORES · D2, con `RES` tocando a la persona como antes de H1 (P393): la grafía y el borrado de la cédula siguen
      siendo la segunda defensa, y sin `resEnLaCuenta` no habría nada que medir (la cuenta ya no recibe la cédula de `RES`). */
-  const ced = medir(['conCedula', 'resEnLaCuenta'], 'Ana Suárez'), gra = medir(['sinGrafia', 'resEnLaCuenta'], 'ANA SUAREZ'), exa = medir(['exacta', 'resEnLaCuenta'], 'ANA SUAREZ');
+  /* P417 · con `padronGlobal` delante: sin él, `RES` ya no le pone a Ana la cédula ni el nombre del homónimo de otra empresa. */
+  const ced = medir(['padronGlobal', 'conCedula', 'resEnLaCuenta'], 'Ana Suárez'), gra = medir(['padronGlobal', 'sinGrafia', 'resEnLaCuenta'], 'ANA SUAREZ'), exa = medir(['padronGlobal', 'exacta', 'resEnLaCuenta'], 'ANA SUAREZ');
   PRUEBAS.igual([ced.faltan, gra.faltan, exa.faltan], [undefined, undefined, undefined], 'guarda: los sabotajes entraron');
   if (ced.faltan || gra.faltan || exa.faltan) return;
   PRUEBAS.cierto(ana(ced.med).some(x => String(x.cedula || '').replace(/\D/g, '') === P391_CEDULA_DIGITOS) && p391DeFuera(ced.med).indexOf(P391_CEDULA_DIGITOS) >= 0,
@@ -569,7 +579,7 @@ PRUEBAS.caso('🔒 P391 · #5 · D2 · con un homónimo de Ana Suárez en la nó
   PRUEBAS.igual(ana(exa.med).length, 0, 'DISCRIMINADOR · con la comparación exacta, Ana desaparece de la cuenta');
   PRUEBAS.cierto(p391J(p391SinCorrida(exa.hseq.totalesHseq)) !== p391J(p391SinCorrida(exa.demo.totalesHseq)),
     'DISCRIMINADOR · y los totales de HSEQ de la cuenta dejan de ser los de la demostración (R21)');
-  const soloRes = medir('resEnLaCuenta', 'Ana Suárez');
+  const soloRes = medir(['padronGlobal', 'resEnLaCuenta'], 'Ana Suárez');
   PRUEBAS.igual(soloRes.faltan, undefined, 'guarda: el sabotaje entró');
   if (soloRes.faltan) return;
   PRUEBAS.igual(p391DeFuera(soloRes.med), [], 'CONTROL · aunque `RES` volviera a tocar a la persona, D2 no deja viajar la cédula');

@@ -75,8 +75,11 @@ PRUEBAS.caso('🔴 con dos homónimos, el override AUTO-ESCRITO no le pone al se
   const b = R.resolver('José Rodríguez', 'Cardón');
   PRUEBAS.igual(b.cedula !== P152_CED_A, true,
     '⚠️ al José de Cardón NO se le pone la cédula del de HELITEC · antes quedaban unificados');
-  PRUEBAS.igual(b.como, 'pendiente',
-    'queda pendiente, que es el estado correcto: dos personas separadas y el diagnóstico lo reporta');
+  /* P417 · ADR 024 · hasta P417 quedaba `pendiente` (el padrón global sacaba el nombre ambiguo y nadie lo resolvía). Desde que el
+     resolutor es por empresa, el José de Cardón resuelve a SU cédula, la de la fila de `Registrados` de Cardón: siguen siendo dos
+     personas separadas, cada una con la suya. R19: lo concede `resolverEnEmpresa` (`porNombreEmp` de la empresa de la fila). */
+  PRUEBAS.igual([b.cedula, b.como], [P152_CED_B, 'exacto'],
+    'cada uno con la suya: el José de Cardón resuelve a la cédula de Cardón (P417), no queda unido al de HELITEC');
   PRUEBAS.igual(b.persona, 'José Rodríguez',
     'y conserva el nombre que escribió esa persona, sin heredar el del otro');
 });

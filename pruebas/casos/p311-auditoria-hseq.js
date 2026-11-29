@@ -298,9 +298,27 @@ PRUEBAS.caso('🔒 P311 · V2 · no resolver no es estar fuera del padrón: el h
   /* DISCRIMINADOR · sin el par */
   /* P394b · el par exacto se extrajo sin cambios a `nominaParExacto_` (para que `credencial_crear` acepte lo mismo, R21): el sabotaje
      es el mismo, «sin el par», sobre la línea nueva. */
-  const s = armar([['nominaParExacto_(RESv.alias, p.persona, p.empresa, cedPedida)) {', 'false) {']]);
+  const SIN_PAR = [['nominaParExacto_(RESv.alias, p.persona, p.empresa, cedPedida)) {', 'false) {']];
+  const s = armar(SIN_PAR);
   PRUEBAS.igual(s.faltan, undefined, 'guarda: el sabotaje entró');
-  if (!s.faltan) PRUEBAS.igual(kss(s.emp({ persona: 'Jose Rodriguez', empresa: 'Helitec', cedula: P311_CED })), [], '⚠️ discriminador · sin el par, recibía vacío: el aserto de arriba lo ve');
+  /* P417 · ADR 024 · con el homónimo en OTRA empresa, el resolutor por empresa ya lo resuelve a su cédula: el par ya no es lo que lo
+     deja entrar. Lo que sigue necesitando el par es el nombre con dos cédulas DENTRO de su empresa: «una persona con otra cédula en
+     `Registrados`» (el otro caso de V2). Ése es ahora el discriminador. */
+  if (!s.faltan) PRUEBAS.igual(kss(s.emp({ persona: 'Jose Rodriguez', empresa: 'Helitec', cedula: P311_CED })), [6], 'P417 · el homónimo de otra empresa entra con su cédula aun sin el par');
+  const REG = [['Fecha de registro', 'Última actualización', 'Nombre', 'Email', 'Cédula', 'ID Piloto', '¿Piloto?', '¿Supervisor?', 'Empresa'],
+               ['01/10/2026 10:00', '01/10/2026 10:00', 'Jose Rodriguez', 'x@ejemplo.com', '99990001', '', '', '', 'Helitec']];
+  const dentro = cambios => {
+    const g = cambios ? p391Parchar(CTX.gs, cambios) : { gs: CTX.gs, faltan: [] };
+    if (g.faltan.length) return { faltan: g.faltan };
+    const real = CTX.gs;
+    CTX.gs = g.gs;
+    try { return p311Api({ tests: [['2026-07-15', '10:40', 'Jose Rodriguez', 6, 2, '', 'Helitec']], nomina: [p311Nomina('Jose Rodriguez', P311_CED)],
+                           hojas: { 'Registrados Fatiga': REG } }); } finally { CTX.gs = real; }
+  };
+  const d = dentro(), ds = dentro(SIN_PAR);
+  if (d.faltan || ds.faltan) { PRUEBAS.cierto(false, 'guarda: el mundo con dos cédulas en Helitec se armó'); return; }
+  PRUEBAS.igual(kss(d.emp({ persona: 'Jose Rodriguez', empresa: 'Helitec', cedula: P311_CED })), [6], '🔴 con otra cédula suya en `Registrados`, entra con la de la nómina');
+  PRUEBAS.igual(kss(ds.emp({ persona: 'Jose Rodriguez', empresa: 'Helitec', cedula: P311_CED })), [], '⚠️ discriminador · sin el par, recibía vacío: el aserto de arriba lo ve');
 });
 
 PRUEBAS.caso('🔴 F098 · V3 · la respuesta vacía no le borra nada del teléfono: ni sus tests, ni su PVT, ni el ciclo que ya tenía', async () => {

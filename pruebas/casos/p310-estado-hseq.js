@@ -535,23 +535,37 @@ PRUEBAS.caso('🔴 P310 · la cobertura del cartel cuenta sólo a quien está HO
   const P = p310Piso(), DIST = 2 * P - 2;
   const N = ['Oscar Uno', 'Olga Dos', 'Omar Tres', 'Otto Cuatro', 'Oriana Cinco', 'Orlando Seis', 'Lara Legal', 'Leo Legal', 'Alma Única', 'Mario Mes'];
   const X = ['Ximena Externa', 'Xavier Externo', 'Xiomara Externa'];
-  const correr = (sab) => {
+  /* P417 · DOS FORMAS DE QUE LAS DE AFUERA TENGAN CÉDULA. `otraNomina` es el escenario del verificador: homónimas en la nómina de
+     otra empresa. Desde P417 el resolutor es por empresa (ADR 024) y ahí ya no reciben cédula, así que el filtro no tiene nada que
+     sacar. `salieron`: estuvieron en la nómina de Helitec y salieron; su cédula sigue en sus tests por la fila «exacto» de
+     `Identidades` (la historia que P310 necesita, ver el caso de Lara). Ésas sí tienen cédula, y es el filtro el que no las cuenta. */
+  const SIN_FILTRO = [['    (U[ESTADO_HSEQ] || []).forEach(function (g) { g.ids = g.ids.filter(function (h) { return vigentes[h]; }); });', '    void vigentes;']];
+  const correr = (sab, como) => {
     const tests = [];
     N.slice(0, P).forEach((p, i) => tests.push(p310T(p, '2026-11-03', '07:0' + i, 3)));
     X.forEach((p, i) => tests.push(p310T(p, '2026-11-03', '06:5' + i, 3)));
     N.slice(P - 2, 2 * P - 2).forEach((p, i) => tests.push(p310T(p, '2026-11-03', '07:2' + i, 2, 'estres')));
     const w = p310Mundo(tests, {}, sab);
     if (w.faltan) return { faltan: w.faltan };
-    X.forEach((p, i) => w.hoja('Nómina').appendRow(['Cardón', p, 'V-99900' + i, 'Planta', 'Operario', '', '', '', '', 'No', '', 'empleado', '3']));
+    if (como === 'salieron') {
+      const ss = w.env.SpreadsheetApp.openById('maestro');
+      const h = ss.getSheetByName('Identidades') || ss.insertSheet('Identidades');
+      if (!h.getLastRow()) h.appendRow(['Variante', 'Empresa', 'Cedula', 'ResueltoPor', 'Como', 'Registros', 'PrimeraVez', 'UltimaVez']);
+      X.forEach((p, i) => h.appendRow([p, 'Helitec', 'V-99900' + i, 'exacto', 'exacto', '1', '', '']));
+    } else X.forEach((p, i) => w.hoja('Nómina').appendRow(['Cardón', p, 'V-99900' + i, 'Planta', 'Operario', '', '', '', '', 'No', '', 'empleado', '3']));
     const r = w.sellarYPedir('2026-11-03T15:00:00-04:00');
     return { personas: ((r.totalesHseq.periodos.hoy || {}).estado || {}).personas, nomina: r.nominaTotal };
   };
-  const m = correr();
+  const m = correr(null, 'otraNomina');
   PRUEBAS.igual(m.faltan || [], [], 'guarda');
   if (m.faltan) return;
   PRUEBAS.igual([m.personas, m.nomina], [DIST, 12], '🔴 ' + DIST + ' de 12 medidos: las 3 de afuera no cuentan (y el cartel se atenúa)');
-  const s = correr([['    (U[ESTADO_HSEQ] || []).forEach(function (g) { g.ids = g.ids.filter(function (h) { return vigentes[h]; }); });', '    void vigentes;']]);
-  PRUEBAS.igual(s.faltan || s.personas, DIST + 3, '⚠️ discriminador · sin el filtro, las de afuera suben la cobertura a ' + (DIST + 3) + ' de 12');
+  const s0 = correr(SIN_FILTRO, 'otraNomina');
+  PRUEBAS.igual(s0.faltan || s0.personas, DIST, 'P417 · las homónimas de la nómina de otra empresa ya no reciben cédula: ni sin el filtro cuentan');
+  const m2 = correr(null, 'salieron');
+  PRUEBAS.igual(m2.faltan || m2.personas, DIST, '🔴 las que salieron de la nómina, con su cédula en sus tests, tampoco cuentan');
+  const s = correr(SIN_FILTRO, 'salieron');
+  PRUEBAS.igual(s.faltan || s.personas, DIST + 3, '⚠️ discriminador · sin el filtro, las que salieron suben la cobertura a ' + (DIST + 3) + ' de 12');
 });
 
 PRUEBAS.caso('🔴 P310 · una unidad con un test borrado no entra al estado: sus colores no pueden cubrir menos que su suma', () => {

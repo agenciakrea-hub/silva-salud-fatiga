@@ -94,7 +94,16 @@ const P394B_BAJA_CUALQUIERA = [['      } else if (yaExigida && (bajaPedida || (n
 /* Cuarta vuelta · `porNombre` (que trae las variantes de cualquier empresa) en vez de las sin empresa; y sin el filtro de filas sin empresa. */
 const P394B_IDENT_CUALQUIER_EMPRESA = [['  return ov.porNombreEmpresa[n + "|" + emp] === c || ov.porNombreSinEmpresa[n] === c;',
   '  return ov.porNombreEmpresa[n + "|" + emp] === c || ov.porNombre[n] === c;']];
-const P394B_SIN_SOLO_CON_EMPRESA = [['    if (soloConEmpresa && !String(r.empresa == null ? "" : r.empresa).trim()) return false;   // P394b · ver `soloConEmpresa`', '']];
+/* P417 · `soloConEmpresa` se fue: desde P417 `esMio` no le entrega a nadie una fila sin empresa. Su sabotaje es éste. */
+const P394B_SIN_REGLA_SIN_EMPRESA = [['    if (!norm(String(r.empresa == null ? "" : r.empresa))) return false;\n', '']];
+/* P417 · el resolutor con el padrón GLOBAL, como antes de P417 (ADR 024): un nombre resuelve a la cédula de cualquier nómina, y sin
+   empresa también. Desde P417 el resolutor es por empresa, y varias defensas de P394b quedaron como segunda llave: se miden contra
+   esto, que es lo que vinieron a parar. */
+const P394B_PADRON_GLOBAL = [
+  ['    if (!e) return { persona: persona, empresa: empresa, cedula: "", como: "pendiente" };',
+   '    if (!e) { var cG = padron.ambiguosIdx[k] ? "" : (padron.porNombre[k] || ""); return { persona: cG && padron.porCedula[cG] ? padron.porCedula[cG].nombre : persona, empresa: empresa, cedula: cG, como: cG ? "exacto" : "pendiente" }; }'],
+  ['    else if (padron.porNombreEmp[kEmp]) { ced = padron.porNombreEmp[kEmp]; como = "exacto"; }',
+   '    else if (!padron.ambiguosIdx[k] && padron.porNombre[k]) { ced = padron.porNombre[k]; como = "exacto"; }']];
 /* La puerta antes que la baja de la empresa del pedido (la versión que dejaba en círculo a quien se cambió: tercera vuelta, 3). */
 const P394B_PUERTA_ANTES_QUE_BAJA = [['      var bajaPedida = !activaPedida && nominaPersonaDeBaja_(empCred, cedPedida);', '      var bajaPedida = false;']];
 /* El nombre por el índice global del padrón (la 2ª versión del arreglo): con una fila de otra nómina, la cuenta de otra. */
@@ -241,7 +250,10 @@ PRUEBAS.caso('🔒 P394b · sin empresa, con «-» o con una variante sin alias,
   });
   PRUEBAS.cierto(Object.keys(vistos).every(k => vistos[k][2] === 0), '🔒 pasada la fecha, ninguna de estas formas de empresa abre los resultados: ' + JSON.stringify(vistos));
   PRUEBAS.igual(['undefined', '""', '" "', '"-"'].map(k => vistos[k][1]), ['', '', '', ''], 'sin empresa, nada (como sin padrón)');
-  PRUEBAS.igual(['"Helitec Venezuela"', '"Otra SA"'].map(k => vistos[k][1]), ['crear_clave', 'crear_clave'], 'con una fuera de `Accesos`, se le exige como en la suya');
+  /* P417 · ADR 024 · hasta P417 el padrón global la reconocía con cualquier empresa y la puerta le exigía la contraseña (`crear_clave`,
+     que con una variante no podía crear: el «límite conocido»). Con el resolutor por empresa, una empresa que no la declara no la
+     reconoce: nada, como a quien no está en el padrón. Medido el 2026-11-26 (`F122`): 0 de 29 con una empresa así en el perfil. */
+  PRUEBAS.igual(['"Helitec Venezuela"', '"Otra SA"'].map(k => vistos[k][1]), ['', ''], 'con una empresa que no la declara, nada (P417: la reconoce sólo la suya)');
   /* Quien ya la tiene: con una variante en el pedido, nada sin ella (pasada la fecha). */
   const [luis, cedL] = P394B.luis;
   PRUEBAS.igual(w.cred({ empresa: 'Helitec', cedula: cedL, usuario: luis, pass: 'ClaveLarga2026' }).ok, true, 'precondición · Luis creó la suya');
@@ -251,16 +263,20 @@ PRUEBAS.caso('🔒 P394b · sin empresa, con «-» o con una variante sin alias,
      nómina de la empresa del pedido, una variante los abría. */
   /* (1) va con el mundo de ANTES de la fecha: después, la puerta de empresa fuera de `Accesos` también la cierra; antes, el corte es lo
      único que impide que sin empresa salgan las de todas. */
-  const sinCorteAntes = p394bMundo('2026-12-09', P394B_SIN_EMPRESA_VACIA, mas), conCorteAntes = p394bMundo('2026-12-09', null, mas);
-  if (!sinCorteAntes.faltan) {
+  /* P417 · desde P417 hay tres llaves: el corte, el resolutor (sin empresa no resuelve) y `esMio` (una fila sin empresa no es de nadie).
+     Sacar sólo el corte ya no abre nada; el discriminador saca las tres. */
+  const sinCorteAntes = p394bMundo('2026-12-09', P394B_SIN_EMPRESA_VACIA.concat(P394B_PADRON_GLOBAL, P394B_SIN_REGLA_SIN_EMPRESA), mas),
+        soloSinCorte = p394bMundo('2026-12-09', P394B_SIN_EMPRESA_VACIA, mas), conCorteAntes = p394bMundo('2026-12-09', null, mas);
+  if (!sinCorteAntes.faltan && !soloSinCorte.faltan) {
     PRUEBAS.igual(p394bVe(conCorteAntes.emp({ persona: rosa, cedula: cedR })), [true, 0], 'antes de la fecha, sin empresa tampoco sale nada');
+    PRUEBAS.igual(p394bVe(soloSinCorte.emp({ persona: rosa, cedula: cedR })), [true, 0], 'P417 · sin el corte solo, el resolutor por empresa tampoco abre nada');
     PRUEBAS.igual(p394bVe(sinCorteAntes.emp({ persona: rosa, cedula: cedR })), [true, 3],
-      '⚠️ discriminador · sin el corte, sin empresa salían los 3 registros de Rosa, de todas las empresas');
+      '⚠️ discriminador · sin el corte, con el padrón global y sin la regla de las filas sin empresa, salían los 3 registros de Rosa, de todas las empresas');
   }
   else PRUEBAS.cierto(false, 'guarda: el sabotaje entró');
-  const s2 = p394bMundo('2026-11-25', P394B_SIN_CEDULA_EN_OTRA, mas);
+  const s2 = p394bMundo('2026-11-25', P394B_SIN_CEDULA_EN_OTRA.concat(P394B_PADRON_GLOBAL), mas);
   if (!s2.faltan) PRUEBAS.igual(p394bVe(s2.emp({ persona: rosa, cedula: cedR, empresa: 'Helitec Venezuela' })), [true, 1],
-    '⚠️ discriminador · con la puerta sólo por la nómina del pedido, la variante abría lo guardado con ella');
+    '⚠️ discriminador · con el padrón global (antes de P417) y la puerta sólo por la nómina del pedido, la variante abría lo guardado con ella');
   else PRUEBAS.cierto(false, 'guarda: el sabotaje entró');
 });
 
@@ -391,7 +407,8 @@ PRUEBAS.caso('🔒 P394b · un nombre de OTRA nómina con la misma cédula no le
   PRUEBAS.igual(deHelitec, 0, '🔒 no queda ninguna contraseña de Helitec para la cédula de Rosa');
   PRUEBAS.igual(w.emp({ persona: rosa, cedula: cedR, empresa: 'Helitec' }).motivo, 'crear_clave', 'y a Rosa se le sigue pidiendo crear la suya (no le piden la de otro)');
   /* DISCRIMINADOR · con el nombre por el padrón (la segunda versión), se creaba en Helitec y Rosa quedaba con `necesita_clave`. */
-  const s = p394bMundo('2026-11-25', P394B_NOMBRE_POR_PADRON, mas);
+  /* P417 · desde P417 el resolutor es por empresa, y por él tampoco se crea: el discriminador le devuelve el padrón global. */
+  const s = p394bMundo('2026-11-25', P394B_NOMBRE_POR_PADRON.concat(P394B_PADRON_GLOBAL), mas);
   if (!s.faltan) { s.cred({ empresa: 'Helitec', cedula: cedR, usuario: 'Bruno Infiltrado', pass: 'ClaveLarga2026' });
     PRUEBAS.igual(s.emp({ persona: rosa, cedula: cedR, empresa: 'Helitec' }).motivo, 'necesita_clave', '⚠️ discriminador · por el padrón, la cuenta de Rosa quedaba tomada'); }
   else PRUEBAS.cierto(false, 'guarda: el sabotaje entró');
@@ -476,9 +493,10 @@ PRUEBAS.caso('🔒 P394b · con «-», la credencial de OTRA nómina con la mism
   const conGuionClave = a.w.emp({ persona: rosa, cedula: cedR, empresa: '-', pass: 'ClaveDelOtro2026', dispositivoId: 'otro' });
   PRUEBAS.igual((conGuionClave.registros || []).length, 0, '🔒 ni con su contraseña');
   PRUEBAS.igual(a.w.emp({ persona: rosa, cedula: cedR, empresa: 'Helitec' }).motivo, 'crear_clave', 'y a Rosa se le sigue pidiendo crear la suya');
-  const s = armar(P394B_SIN_EMPRESA_VACIA);
+  /* P417 · con «-» el resolutor por empresa tampoco la reconoce: el discriminador saca el corte y le devuelve el padrón global. */
+  const s = armar(P394B_SIN_EMPRESA_VACIA.concat(P394B_PADRON_GLOBAL));
   if (s) PRUEBAS.cierto((s.w.emp({ persona: rosa, cedula: cedR, empresa: '-', pass: 'ClaveDelOtro2026', dispositivoId: 'otro' }).registros || []).length > 0,
-    '⚠️ discriminador · sin el corte de la empresa vacía, la contraseña de otra nómina abría los tests de Rosa (con «-», `credVerificar` busca en cualquiera)');
+    '⚠️ discriminador · sin el corte de la empresa vacía y con el padrón global, la contraseña de otra nómina abría los tests de Rosa (con «-», `credVerificar` busca en cualquiera)');
   else PRUEBAS.cierto(false, 'guarda: el sabotaje entró');
 });
 
@@ -512,11 +530,15 @@ PRUEBAS.caso('🔒 P394b · de baja en todas sus nóminas, una empresa inventada
                 tests: [['2026-11-20', '10:44', 'Baja Persona', 5, 2, '', 'Helitec Venezuela']] };
   const w = p394bMundo('2026-11-25', null, mas);
   if (w.faltan) { PRUEBAS.cierto(false, 'guarda: el mundo se armó'); return; }
-  PRUEBAS.igual(w.emp({ persona: baja[0], cedula: baja[1], empresa: 'Basura Inventada' }).motivo, 'baja', '🔒 con una empresa inventada, `baja`');
-  PRUEBAS.igual(w.emp({ persona: baja[0], cedula: baja[1], empresa: 'Helitec Venezuela' }).motivo, 'baja', '🔒 y con una variante con la que nunca se registró, también');
-  const s = p394bMundo('2026-11-25', P394B_SIN_BAJA, mas);
+  /* P417 · ADR 024 · una empresa que no la declara (inventada, o una variante con la que nunca se registró) ya no la reconoce: nada, como
+     a quien no está en el padrón. Hasta P417 el padrón global la reconocía y esta rama le contestaba `baja`. Con su empresa, `baja`. */
+  const vacio = r => [r.ok, r.motivo || '', (r.registros || []).length, !!r.sinPadron];
+  PRUEBAS.igual(vacio(w.emp({ persona: baja[0], cedula: baja[1], empresa: 'Basura Inventada' })), [true, '', 0, true], '🔒 con una empresa inventada, nada');
+  PRUEBAS.igual(vacio(w.emp({ persona: baja[0], cedula: baja[1], empresa: 'Helitec Venezuela' })), [true, '', 0, true], '🔒 y con una variante con la que nunca se registró, tampoco');
+  PRUEBAS.igual(w.emp({ persona: baja[0], cedula: baja[1], empresa: 'Helitec' }).motivo, 'baja', 'con su empresa, `baja`');
+  const s = p394bMundo('2026-11-25', P394B_SIN_BAJA.concat(P394B_PADRON_GLOBAL), mas);
   if (!s.faltan) PRUEBAS.cierto((s.emp({ persona: baja[0], cedula: baja[1], empresa: 'Helitec Venezuela' }).registros || []).length > 0,
-    '⚠️ discriminador · sin esa rama, la variante abría lo guardado con ella');
+    '⚠️ discriminador · sin esa rama y con el padrón global (antes de P417), la variante abría lo guardado con ella');
   else PRUEBAS.cierto(false, 'guarda: el sabotaje entró');
 });
 
@@ -582,11 +604,16 @@ PRUEBAS.caso('🔒 P394b · con una empresa de `Accesos` que no la lista, no sal
   w.cred({ empresa: 'Helitec', cedula: cedL, usuario: luis, pass: 'ClaveLarga2026' });
   const rClin = w.emp({ persona: rosa, cedula: cedR, empresa: 'Clinica Norte' }), lClin = w.emp({ persona: luis, cedula: cedL, empresa: 'Clinica Norte' });
   PRUEBAS.igual([(rClin.registros || []).length, (lClin.registros || []).length], [0, 0], '🔒 con otra empresa de `Accesos`, ni la fila sin empresa de Rosa ni la de Luis');
-  /* CONTROL · con su empresa, antes de la fecha, Rosa sigue viendo también su fila sin empresa: el filtro no le saca nada a ella. */
+  /* P417 · desde P417 una fila sin empresa no se le entrega a nadie, tampoco a Rosa con su empresa (default puesto por P417, al panel
+     de Franco: 22 tests sin empresa de 10 personas en producción, 3 de los últimos 60 días). Antes de la fecha recibe su fila de Helitec. */
   const antes = p394bMundo('2026-12-09', null, mas);
-  if (!antes.faltan) PRUEBAS.igual(p394bVe(antes.emp({ persona: rosa, cedula: cedR, empresa: 'Helitec' })), [true, 2], 'CONTROL · con Helitec, sus dos filas');
-  const s = p394bMundo('2026-11-25', P394B_SIN_SOLO_CON_EMPRESA, mas);
+  if (!antes.faltan) PRUEBAS.igual(p394bVe(antes.emp({ persona: rosa, cedula: cedR, empresa: 'Helitec' })), [true, 1], 'con Helitec, su fila de Helitec y no la sin empresa (P417)');
+  const sR = p394bMundo('2026-12-09', P394B_SIN_REGLA_SIN_EMPRESA, mas);
+  if (!sR.faltan) PRUEBAS.igual(p394bVe(sR.emp({ persona: rosa, cedula: cedR, empresa: 'Helitec' })), [true, 2],
+    '⚠️ discriminador · sin la regla de P417, la fila sin empresa le llegaba por el nombre');
+  else PRUEBAS.cierto(false, 'guarda: el sabotaje de P417 entró');
+  const s = p394bMundo('2026-11-25', P394B_PADRON_GLOBAL.concat(P394B_SIN_REGLA_SIN_EMPRESA), mas);
   if (!s.faltan) PRUEBAS.igual((s.emp({ persona: rosa, cedula: cedR, empresa: 'Clinica Norte' }).registros || []).length, 1,
-    '⚠️ discriminador · sin el filtro, con otra empresa de `Accesos` salía su fila sin empresa');
+    '⚠️ discriminador · con el padrón global y sin la regla, con otra empresa de `Accesos` salía su fila sin empresa');
   else PRUEBAS.cierto(false, 'guarda: el sabotaje entró');
 });
