@@ -4595,6 +4595,11 @@
   .hh-badge { position:absolute; top:-4px; right:-4px; min-width:18px; height:18px; padding:0 4px; font-variant-numeric: tabular-nums;
     border-radius:999px; background:var(--badge-fill); color:var(--badge-ink); font-size:.75rem; font-weight:900;
     line-height:18px; text-align:center; }
+  /* P419 · el aviso de la hoja de tareas cuando el servidor retuvo lo privado (entrar, crearla o elegir una nueva). Sólo tokens (R13);
+     el botón es `.fm-nota-btn`, que ya tiene su par de colores medido y 44 px de alto. */
+  .tar-clave { border:1.5px solid var(--sup-borde); border-radius:12px; padding:.8rem .9rem; margin-bottom:.7rem; background:var(--card); }
+  .tar-clave-t { font-weight:800; font-size:.92rem; color:var(--text); line-height:1.35; }
+  .tar-clave-d { font-size:.84rem; color:var(--text-soft); line-height:1.5; margin-top:.25rem; }
   .tar-item { border:1.5px solid var(--sup-borde); border-radius:12px; padding:.7rem .8rem;
     margin-bottom:.55rem; background:var(--card); }
   .tar-item.tar-hecha { opacity:.62; }
@@ -8545,7 +8550,7 @@
 
 <script>
 /* ════════════════ CONFIG ════════════════ */
-const APP_VERSION = '7.79';                 // ← Subí este número en cada actualización
+const APP_VERSION = '7.80';                 // ← Subí este número en cada actualización
 const EVA_PHONE   = '584129089379';        // WhatsApp de EVA
 const SHEETS_DASHBOARD_URL = 'https://script.google.com/macros/s/AKfycbwAM6BtyPn6pAC1D8OzlbkX1PGGWStngBQNGW9TLGOU0LtlUyHudhxcYeR5Wa2s5Uuy/exec';
 const WEB_SILVA = 'https://www.aeroambulanciasilva.com/';   // web de Aeroambulancias Silva
@@ -10243,7 +10248,7 @@ const I18N = {
       acc_cred_aviso:'Aviso de contraseña creada', acc_accesos_admin:'Acceso de administrador actualizado',
       acc_aus_marcada:'Ausencia marcada', acc_aus_anulada:'Ausencia anulada',
       acc_emp_sector:'Sector de la empresa cambiado', acc_emp_marca:'Marca de la empresa cambiada',
-      acc_emp_nivel:'Nivel de riesgo de un cargo cambiado', acc_acceso_panel:'Contraseña de panel creada',
+      acc_emp_nivel:'Nivel de riesgo de un cargo cambiado', acc_acceso_panel:'Contraseña de panel creada', acc_empresa_completada:'Empresa completada en tests anteriores',
       tz_cambio:'Cambio: {q}', tz_antes_general:'antes regía la configuración general',
       tz_antes_ninguno:'antes no había horas configuradas', tz_quien:'tocado por {q}',
       tz_titulo:'Trazabilidad ({n})', tz_exportar:'Exportar como CSV',
@@ -10595,6 +10600,16 @@ const I18N = {
       tar_titulo:'Tus tareas',
       tar_lead:'Lo que tu supervisor o el servicio médico te pidieron, y los avisos de la aplicación.',
       tar_vacio:'No tienes tareas pendientes.',
+      ini_firmada_ret_entrar:'Puede haber una más reciente: entra con tu contraseña para verla.',
+      ini_firmada_ret_crear:'Puede haber una más reciente: crea tu contraseña para verla.',
+      ini_firmada_ret_reiniciada:'Puede haber una más reciente: elige una contraseña nueva para verla.',
+      tar_clave_entrar_t:'Entra con tu contraseña para ver tus tareas', tar_clave_entrar_btn:'Entrar',
+      tar_clave_entrar_d:'Tus tareas y la determinación del servicio médico se ven sólo con tu contraseña, para que nadie más pueda leerlas.',
+      tar_clave_crear_t:'Crea tu contraseña para ver tus tareas', tar_clave_crear_btn:'Crear mi contraseña',
+      tar_clave_crear_d:'Desde el {fecha}, tus tareas y la determinación del servicio médico se ven sólo con tu contraseña. Mientras tanto, la aplicación sigue guardando tus registros.',
+      tar_clave_crear_d_sin:'Tus tareas y la determinación del servicio médico se ven sólo con tu contraseña. Mientras tanto, la aplicación sigue guardando tus registros.',
+      tar_clave_reiniciada_t:'Tu contraseña se reinició', tar_clave_reiniciada_btn:'Elegir una nueva',
+      tar_clave_reiniciada_d:'Elige una nueva para volver a ver tus tareas y la determinación del servicio médico.',
       tar_error:'No pudimos consultar tus tareas. Puede que tengas alguna pendiente sin mostrar. Toca “Actualizar” para volver a intentar.',
       tar_sin_perfil:'Completa tus datos para ver tus tareas.',
       tar_actualizar:'Actualizar', tar_actualizando:'Actualizando…',
@@ -12641,7 +12656,7 @@ const I18N = {
       acc_cred_aviso:'Password-created notice', acc_accesos_admin:'Administrator access updated',
       acc_aus_marcada:'Marked absent', acc_aus_anulada:'Absence removed',
       acc_emp_sector:'Company sector changed', acc_emp_marca:'Company branding changed',
-      acc_emp_nivel:'Risk level of a role changed', acc_acceso_panel:'Dashboard password created',
+      acc_emp_nivel:'Risk level of a role changed', acc_acceso_panel:'Dashboard password created', acc_empresa_completada:'Company filled in on earlier tests',
       tz_cambio:'Change: {q}', tz_antes_general:'the general setting applied before',
       tz_antes_ninguno:'no hours were configured before', tz_quien:'by {q} (device profile)',
       tz_titulo:'Traceability ({n})', tz_exportar:'Export as CSV',
@@ -12962,6 +12977,16 @@ const I18N = {
       tar_titulo:'Your tasks',
       tar_lead:'What your supervisor or the medical service asked of you, and the app\'s notices.',
       tar_vacio:'You have no pending tasks.',
+      ini_firmada_ret_entrar:'There may be a newer one: sign in with your password to see it.',
+      ini_firmada_ret_crear:'There may be a newer one: create your password to see it.',
+      ini_firmada_ret_reiniciada:'There may be a newer one: choose a new password to see it.',
+      tar_clave_entrar_t:'Sign in with your password to see your tasks', tar_clave_entrar_btn:'Sign in',
+      tar_clave_entrar_d:'Your tasks and the medical service determination are shown only with your password, so no one else can read them.',
+      tar_clave_crear_t:'Create your password to see your tasks', tar_clave_crear_btn:'Create my password',
+      tar_clave_crear_d:'From {fecha}, your tasks and the medical service determination are shown only with your password. Meanwhile, the app keeps saving your records.',
+      tar_clave_crear_d_sin:'Your tasks and the medical service determination are shown only with your password. Meanwhile, the app keeps saving your records.',
+      tar_clave_reiniciada_t:'Your password was reset', tar_clave_reiniciada_btn:'Choose a new one',
+      tar_clave_reiniciada_d:'Choose a new one to see your tasks and the medical service determination again.',
       tar_error:'We could not check your tasks. You may have pending ones that are not shown. Tap “Refresh” to try again.',
       tar_sin_perfil:'Complete your details to see your tasks.',
       tar_actualizar:'Refresh', tar_actualizando:'Refreshing…',
@@ -15835,6 +15860,7 @@ function renderInicio(){
       '<div class="ini-firmada-t">' + esc(inf.corto) + '</div>' +
       (det.medico ? '<div class="ini-firmada-x">' + esc(t('ini_firmada_por', { m: det.medico })) + '</div>' : '') +
       (hasta ? '<div class="ini-firmada-x">' + esc(t('an_vigente_hasta', { f: hasta })) + '</div>' : '') +
+      iniFirmadaRetenida() +
     '</div>';
   }
   // J2: desplegable, cerrado por defecto (por dispositivo). Sólo colapsa lo explicativo — la
@@ -28529,7 +28555,10 @@ const HSEQ_ACCION_LABEL = {
   /* P312 · la configuración de la empresa desde el panel */
   empresa_sector:'acc_emp_sector', empresa_marca:'acc_emp_marca', empresa_nivel:'acc_emp_nivel',
   /* F084 · una contraseña de panel creada por la tarea de mantenimiento (sin el valor) */
-  acceso_panel_creado:'acc_acceso_panel'
+  acceso_panel_creado:'acc_acceso_panel',
+  /* P417b · la tarea que le completó la empresa a los tests viejos sin empresa (F125). Se publicó en la GS 2026-12-02.1 sin esta
+     etiqueta: el contrato de P074 la encontró en la suite del navegador (en node no corre). */
+  empresa_completada:'acc_empresa_completada'
 };
 /* P074 · el «de qué a qué» de un cambio de horas, legible: sólo los tramos que cambiaron, con las
    etiquetas de la forma del sector. Es el único `detalle` que Trazabilidad muestra: no es clínico,
@@ -37434,6 +37463,10 @@ function lgnAplicarEntrada(d, cedula, empresaLogin, desdeAdmin){
       showToast(t('lgn_listo'));
       if (typeof seguir === 'function'){ try { seguir(); } catch(e){} }
       else { try { misSincronizar(); } catch(e){} }
+      /* P419 · si las tareas y la determinación estaban retenidas (`motivoClave`), se vuelven a pedir ya con la sesión nueva. Si el login
+         lo abrió la hoja de tareas, el pedido ya salió y esto devuelve el mismo (`tareasCargar` no duplica). try/catch y no `typeof`:
+         `TAREAS` es un `const` declarado más abajo (R16). */
+      try { if (TAREAS.motivoClave) tareasCargar(); } catch(e){}
 }
 
 function lgnEntrar(btn){
@@ -40692,7 +40725,9 @@ function depEnviar(accion, nombre, extra, tipo, btn){
    del servicio médico son privadas de esta persona, y con sólo el nombre —que es público dentro
    de la empresa— cualquiera podría leerlas. La cédula ya la tiene el perfil, así que no se le
    pide nada a la persona. */
-const TAREAS = { lista: [], pendientes: 0, cargando: false, pedidoEn: 0, error: false };   // P188 · `pedidoEn`: cuándo salió el último pedido al servidor · P208 · `error`: el pedido falló (≠ «no hay tareas»)
+/* P419 · `motivoClave`: el servidor retuvo las tareas y la determinación hasta que la persona entre con su contraseña (o la cree, o elija
+   una nueva); `claveDesde`: desde qué día se exige, para decirlo. Tampoco es «no hay tareas». */
+const TAREAS = { lista: [], pendientes: 0, cargando: false, pedidoEn: 0, error: false, motivoClave: '', claveDesde: '' };   // P188 · `pedidoEn`: cuándo salió el último pedido al servidor · P208 · `error`: el pedido falló (≠ «no hay tareas»)
 const TAREAS_RELECTURA_MS = 3600000;   // P188 · al volver a la vista, se vuelve a pedir si pasó más de esto
 
 function tareasPuedeConsultar(){
@@ -40814,6 +40849,56 @@ function notifLocalHecha(id){
   try { haptic(12); } catch(e){}
   tareasPintarBadge(); tareasPintar();
 }
+/* ── P419 · LO PRIVADO PUEDE VENIR RETENIDO ──────────────────────────────────────────────────────
+   Desde la GS 2026-12-04.1, `tareas_mias` entrega las tareas y la determinación del servicio médico con la misma puerta que «Mis
+   estadísticas» (`empleado`, P394b): con la sesión de este teléfono quien tiene contraseña; quien no la creó, hasta la fecha. Si no
+   pasa, contesta `ok` con `motivoClave` y las listas vacías. Lo guardado en el teléfono se conserva (es de la persona), salvo una
+   determinación vencida, y la hoja de tareas dice qué hacer, con su botón. */
+/* P419 · verificador, H5 · retenida, la determinación que el inicio muestra es la que el teléfono guardó: pudo haber una más nueva
+   (que no esté vencida no quiere decir que siga siendo la vigente). Se dice, con lo que la resuelve. try/catch y no `typeof`: el inicio
+   se pinta antes de que `TAREAS` exista (R16). */
+function iniFirmadaRetenida(){
+  const m = (function(){ try { return TAREAS.motivoClave || ''; } catch(e){ return ''; } })();
+  if (!m) return '';
+  const k = m === 'crear_clave' ? 'crear' : (m === 'clave_reiniciada' ? 'reiniciada' : 'entrar');
+  return '<div class="ini-firmada-x ini-firmada-ret">' + esc(t('ini_firmada_ret_' + k)) + '</div>';
+}
+function tareasDetVencida(det){
+  const v = det && det.vigenciaHasta;
+  if (!v) return false;
+  const ms = (typeof v === 'number') ? v : Date.parse(v);
+  return !isNaN(ms) && ms <= Date.now();
+}
+function tareasAvisoClave(){
+  const m = (function(){ try { return TAREAS.motivoClave || ''; } catch(e){ return ''; } })();
+  if (!m) return '';
+  const k = m === 'crear_clave' ? 'crear' : (m === 'clave_reiniciada' ? 'reiniciada' : 'entrar');
+  const fecha = (k === 'crear') ? clvFechaTexto(TAREAS.claveDesde) : '';
+  const d = (k === 'crear' && !fecha) ? t('tar_clave_crear_d_sin') : t('tar_clave_' + k + '_d', { fecha: fecha });
+  return '<div class="tar-clave" role="status">' +
+    '<div class="tar-clave-t">' + esc(t('tar_clave_' + k + '_t')) + '</div>' +
+    '<div class="tar-clave-d">' + esc(d) + '</div>' +
+    '<button type="button" class="fm-nota-btn" onclick="tareasClaveResolver()">' + esc(t('tar_clave_' + k + '_btn')) + '</button>' +
+  '</div>';
+}
+/* Lo que resuelve cada motivo, por los mismos caminos que «Mis estadísticas» (P394b). Al entrar o al crearla, las tareas se vuelven a
+   pedir (`despues`), y también «Mis estadísticas», que es lo que el login hace cuando nadie le pide otra cosa. */
+function tareasClaveResolver(){
+  const m = TAREAS.motivoClave;
+  const p = getProfile() || {};
+  const despues = function(){ try { tareasRefrescar(); } catch(e){} try { misSincronizar(); } catch(e){} };
+  try {
+    if (m === 'crear_clave'){
+      /* `exigida:true` siempre: lo dijo el servidor ahora. La marca guardada puede ser de antes de la fecha (`exigida:false`), y la
+         hoja diría «desde el … la necesitarás» en vez de «la necesitas». */
+      const prev = clvFaltaDe(p.cedula) || {};
+      if (clvPedirAbrir({ falta: true, exigidaDesde: TAREAS.claveDesde || prev.exigidaDesde || '', exigida: true }, despues)) return;
+    } else if (m === 'clave_reiniciada'){
+      if (clvReiniciadaAtender()) return;
+    } else if (lgnAbrir(despues)) return;
+  } catch(e){}
+  showToast(t('err_generico'));
+}
 function tareasCargar(){
   if (!tareasPuedeConsultar()) return Promise.resolve();
   /* ⚠️ P174 · CON UN PEDIDO EN VUELO SE DEVUELVE ESE PEDIDO, no una promesa ya resuelta. Devolver
@@ -40842,10 +40927,16 @@ function tareasCargar(){
      ciegas: una PWA cacheada puede tardar días, y quien todavía no recibió la versión con el campo
      del código queda trabado sin que nadie se entere.
      No identifica nada nuevo: la cédula y la empresa ya viajaban en este mismo pedido. */
+  const tokEnviado = sesPersonaToken(p);   // P419 · H2: para saber, al volver, si entró mientras el pedido viajaba
   const url = SHEETS_DASHBOARD_URL + '?action=tareas_mias'
     + '&empresa=' + encodeURIComponent(p.empresa)
     + '&persona=' + encodeURIComponent(p.nombre)
     + '&cedula=' + encodeURIComponent(p.cedula)
+    /* P419 · la sesión de este teléfono: sin ella, a quien tiene contraseña no le salen sus tareas ni su determinación. Es la misma que
+       manda «Mis estadísticas» (`sesPersonaToken`: sólo si es de la cédula del perfil), y va atada al dispositivo, que hasta acá no
+       viajaba: el freno de `tareas_mias` contaba a todos los teléfonos en la misma clave. */
+    + '&pass=' + encodeURIComponent(tokEnviado)
+    + '&dispositivoId=' + encodeURIComponent(dispositivoId())
     + '&appVersion=' + encodeURIComponent(APP_VERSION)
     + '&_=' + Date.now();
   TAREAS._enVuelo = fetchConReloj(url, { cache:'no-store' })
@@ -40871,8 +40962,23 @@ function tareasCargar(){
         try { if (document.getElementById('tareasOv').classList.contains('show')) tareasPintar(); } catch(e){}
         return;
       }
-      TAREAS.lista = Array.isArray(d.tareas) ? d.tareas : [];
-      TAREAS.pendientes = Number(d.pendientes) || 0;
+      /* 🔒 P419 · LO PRIVADO PUEDE VENIR RETENIDO, y eso tampoco es una lista vacía (ver `tareasAvisoClave`). Con `motivoClave` el
+         servidor manda las listas vacías: pisar con eso lo guardado haría decir «No tienes tareas pendientes» y le borraría del inicio
+         una determinación vigente que ya está en SU teléfono. El resto de la respuesta (el plan, la zona, los roles) se aplica igual. */
+      TAREAS.motivoClave = d.motivoClave ? String(d.motivoClave) : '';
+      TAREAS.claveDesde = (TAREAS.motivoClave === 'crear_clave' && d.exigidaDesde) ? String(d.exigidaDesde) : '';
+      /* 🔒 P419 · verificador, H2 · SI ENTRÓ MIENTRAS EL PEDIDO VIAJABA, SE VUELVE A PEDIR. El login llama a `tareasCargar`, pero con un
+         pedido en vuelo le devuelve ESE (no duplica), y ese pedido salió sin la sesión: la respuesta retenida le diría «Entra con tu
+         contraseña» a quien acaba de entrar. Si la sesión guardada ya no es la que viajó, se pide otra vez; la próxima viaja con la de
+         ahora, así que no se repite. */
+      if (TAREAS.motivoClave){
+        const tokAhora = sesPersonaToken(getProfile() || {});
+        if (tokAhora && tokAhora !== tokEnviado) setTimeout(function(){ try { tareasCargar(); } catch(e){} }, 0);
+      }
+      if (!TAREAS.motivoClave){
+        TAREAS.lista = Array.isArray(d.tareas) ? d.tareas : [];
+        TAREAS.pendientes = Number(d.pendientes) || 0;
+      }
       // J3: el plan del ciclo de la empresa. Se cachea para que el inicio dibuje el ciclo con los
       // MISMOS tramos que ve el supervisor, y para que siga bien sin conexión.
       if (d.cicloPlan) cicloPlanGuardar(d.cicloPlan);
@@ -40888,8 +40994,11 @@ function tareasCargar(){
          único del endpoint que identifica a alguien sin contraseña (nombre + cédula contra la
          nómina), y el empleado no tiene credenciales. El servidor manda el HECHO y nunca la nota
          clínica. Si el endpoint todavía no se actualizó, llega undefined y queda en null: la app
-         se comporta igual que antes. */
-      TAREAS.determinacion = (d.determinacion && d.determinacion.nivel) ? d.determinacion : null;
+         se comporta igual que antes.
+         P419 · desde la GS 2026-12-04.1 sale con la contraseña, como «Mis estadísticas». Retenida, se queda la guardada mientras
+         valga: una vencida se va, porque ya no llega la respuesta que la reemplazaba. */
+      if (!TAREAS.motivoClave) TAREAS.determinacion = (d.determinacion && d.determinacion.nivel) ? d.determinacion : null;
+      else if (tareasDetVencida(TAREAS.determinacion)) TAREAS.determinacion = null;
       /* ⚠️ P101 · LA NÓMINA PUEDE QUITAR EL ROL, Y ES LO ÚNICO QUE PUEDE. El ADR 002 lo dejó
          escrito: la nómina PROPONE (nunca da acceso por sí sola) pero SÍ puede sacar. Si RRHH le
          quita el rol a alguien en la hoja, esa persona tiene que perder el panel — y hasta hoy no
@@ -41043,7 +41152,9 @@ function tareasPintar(){
   const lista = todo.filter(x => x.estado !== 'hecha').concat(todo.filter(x => x.estado === 'hecha'));
   /* P208 · si el pedido falló, se dice. Con avisos locales en pantalla va ARRIBA de ellos y no en
      lugar de la lista: lo local es real y se sigue viendo; lo que falta es lo del servidor. */
-  const err = TAREAS.error ? avisoCarga(t('tar_error')) : '';
+  /* P419 · y si el servidor retuvo lo privado, qué hacer: va arriba de lo guardado y, sin nada guardado, en lugar de «No tienes
+     tareas pendientes», que no se sabe. */
+  const err = (TAREAS.error ? avisoCarga(t('tar_error')) : '') + tareasAvisoClave();
   if (!lista.length){
     cont.innerHTML = err || ('<div class="nom-vacio">' + esc(t('tar_vacio')) + '</div>');
     return;
