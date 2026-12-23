@@ -82,9 +82,11 @@ const P394B_SIN_IDENTIDADES = [['  return ov.porNombreEmpresa[n + "|" + emp] ===
 /* Verificador de P394b (dos vueltas) · la puerta por la cédula; la contraseña donde están los datos; la baja de esa empresa. */
 const P394B_SIN_CEDULA_EN_OTRA = [['    if (!primera) primera = canon;', '']];                 // `credNominaDeCedula_` sólo con la empresa del pedido
 const P394B_SIN_EMPRESA_VACIA = [['    if (!norm(empCred)) return json(empleadoVacio_());', '']];   // sin empresa, como antes: el filtro no recorta
-/* La contraseña buscada en la empresa de la NÓMINA de esa cédula: la primera versión del arreglo (abría los datos de quien se cambió). */
-const P394B_CRED_DE_LA_NOMINA = [['    try { credFila = credBuscar(empCred, cedPedida); } catch (e) { credFila = null; }',
-  '    try { credFila = credBuscar(credNominaDeCedula_(empCred, cedPedida).empresa || empCred, cedPedida); } catch (e) { credFila = null; }']];
+/* La contraseña buscada en la empresa de la NÓMINA de esa cédula: la primera versión del arreglo (abría los datos de quien se cambió).
+   P430 · el `catch` de la línea relanza desde la GS 2026-12-23.2 (una lectura que falla no es «no tiene»); el sabotaje sigue siendo
+   la empresa en la que se busca, no el `catch`. */
+const P394B_CRED_DE_LA_NOMINA = [['    try { credFila = credBuscar(empCred, cedPedida); } catch (e) { throw sesErrorLectura_(e); }',
+  '    try { credFila = credBuscar(credNominaDeCedula_(empCred, cedPedida).empresa || empCred, cedPedida); } catch (e) { throw sesErrorLectura_(e); }']];
 /* El login con la empresa de la nómina cuando la del pedido no está en `Accesos` (la segunda versión): las lecturas decían si la cédula
    estaba en una nómina (tercera vuelta, hallazgo 5). */
 const P394B_LOGIN_POR_NOMINA = [['  var frenoKey = "__persona__" + empresa + "|" + cedula;',

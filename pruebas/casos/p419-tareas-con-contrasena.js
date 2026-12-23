@@ -88,11 +88,13 @@ const P419_SIN_PUERTA = [['    motivoClave = puertaT.motivo; claveDesde = puerta
 const P419_SESION_DE_CUALQUIERA = [['      entra = !!(ses && norm(ses.usuario) === norm(sesClavePersona(empCanon, ced)));', '      entra = !!ses;']];
 const P419_SIN_FECHA = [['    if (desde && hoyFijo_() >= desde) {', '    if (false) {']];
 const P419_SIN_REINICIADA = [['  if (Z2_EXIGIR_CLAVE_PROPIA && cred && cred.estado === "activo" && !String(cred.hash || "").trim()) return { motivo: "clave_reiniciada", desde: "" };\n', '']];
-const P419_CREAR_SIN_NOMINA = [['      if (enNom && enNom.persona) return { motivo: "crear_clave", desde: desde };', '      return { motivo: "crear_clave", desde: desde };']];
+/* P430 · desde la GS 2026-12-23.2 la puerta mira la nómina ANTES que la fecha (la fecha se lee sólo si importa); los dos parches de abajo
+   siguen deshaciendo lo mismo: pedirla sin mirar la nómina, y no mirar las otras nóminas. */
+const P419_CREAR_SIN_NOMINA = [['    var podriaCrearla = !!(enNom && enNom.persona);', '    var podriaCrearla = true;']];
 const P419_SIN_EMPRESA = [['  if (!norm(empCanon)) verificada = false;\n', '']];
 /* Verificador de P419 · H4 (la cédula vacía empareja una fila sin cédula) y H6 (una empresa fuera de `Accesos` no mira las otras nóminas). */
 const P419_CEDULA_VACIA_VERIFICA = [['  if (!ced) verificada = false;\n', '']];
-const P419_SIN_OTRAS_NOMINAS = [['      if (!construirAlias()[norm(p.empresa || "")] && credNominaDeCedula_(empCanon, ced).empresa) return { motivo: "crear_clave", desde: desde };\n', '']];
+const P419_SIN_OTRAS_NOMINAS = [['    if (!podriaCrearla && !construirAlias()[norm(p.empresa || "")] && credNominaDeCedula_(empCanon, ced).empresa) podriaCrearla = true;\n', '']];
 /* La contraseña escrita, como la acepta `empleado`: lo que este prompt decidió NO aceptar. */
 const P419_CON_CONTRASENA_ESCRITA = [['    var token = String(p.pass || ""), entra = false;',
   '    var token = String(p.pass || ""), entra = !!token && !sesEsToken(token) && !!credVerificar(empCanon, ced, token);']];
