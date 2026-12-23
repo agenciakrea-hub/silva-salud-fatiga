@@ -726,8 +726,11 @@ PRUEBAS.caso('✅ F021 · las ranuras de Dirección y del administrador no cambi
     closePortal(true);
 
     /* El administrador · `portalLoginAdmin` guarda su token solo (S4, `recordar:'1'`), y `splashAdmin`
-       vuelve a entrar con él. R19: `validarAcceso` da `{rol:"admin", vista:"medico"}` al `*`. */
+       vuelve a entrar con él. R19: `validarAcceso` da `{rol:"admin", vista:"medico"}` al `*`.
+       P423 · la entrada abre la última vista que eligió en el visor (la primera vez, Dirección): «lo de siempre» de este caso
+       es «Todas las empresas · Servicio médico», así que se siembra esa elección. La primera vez la mide p423. */
     DASH = null;
+    try { localStorage.setItem(K_ADM_VISOR, JSON.stringify({ empresa: '', vista: 'medico' })); } catch (e) {}
     splashAbrirPortal(); admGateModo();
     document.getElementById('pAdminPass').value = P301_ADMIN;
     portalLoginAdmin(document.querySelector('#adminBox .save-btn') || null);

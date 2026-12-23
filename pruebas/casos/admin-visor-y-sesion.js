@@ -114,6 +114,10 @@ PRUEBAS.caso('🔴 la contraseña del administrador se escribe UNA vez: el token
   window.dashRequest = p => { pedidos.push(p); return new Promise(res => { responder = res; }); };
   try {
     localStorage.removeItem(K_DASH_CREDS_ADM);
+    /* P423 · desde ADR 025 la entrada pide la última vista elegida (sin ninguna, la empresa del perfil · Dirección), y el
+       servidor contesta esa vista con su `visor`. `admvPayload` es la respuesta del administrador de siempre: se siembra esa
+       elección para que la respuesta simulada sea la del pedido que sale (R17). */
+    localStorage.setItem(K_ADM_VISOR, JSON.stringify({ empresa:'', vista:'medico' }));
     PRUEBAS.igual(admSesionGuardada(), null, 'guarda: sin sesión guardada');
     splashAdmin();
     PRUEBAS.igual(document.getElementById('adminBox').style.display, '', 'sin sesión, se muestra la pantalla de administración');
@@ -125,6 +129,7 @@ PRUEBAS.caso('🔴 la contraseña del administrador se escribe UNA vez: el token
     portalLoginAdmin(document.querySelector('#adminBox .save-btn'));
     const p0 = pedidos[0];
     PRUEBAS.cierto(!!p0 && p0.usuario === '*' && p0.recordar === '1', '🔴 el ingreso pide la sesión al servidor (recordar:1)');
+    PRUEBAS.cierto(!('verEmpresa' in p0) && !('verVista' in p0), 'guarda: el pedido es el del administrador de siempre, el que contesta `admvPayload`');
     responder(admvPayload({ sesion:'ses_p1.tok' }));
     await admvEspera(() => !!DASH && DASH.rol === 'admin');
     PRUEBAS.igual(JSON.parse(localStorage.getItem(K_DASH_CREDS_ADM) || 'null'), { usuario:'*', token:'ses_p1.tok' }, '🔴 el token queda guardado (nunca la contraseña)');
@@ -231,6 +236,10 @@ PRUEBAS.caso('🔴 sin `sesion` en la respuesta no se guarda NADA; con sesión, 
   let responder = null; window.dashRequest = () => new Promise(res => { responder = res; });
   try {
     localStorage.removeItem(K_DASH_CREDS_ADM);
+    /* P423 · desde ADR 025 la entrada pide la última vista elegida (sin ninguna, la empresa del perfil · Dirección), y el
+       servidor contesta esa vista con su `visor`. `admvPayload` es la respuesta del administrador de siempre: se siembra esa
+       elección para que la respuesta simulada sea la del pedido que sale (R17). */
+    localStorage.setItem(K_ADM_VISOR, JSON.stringify({ empresa:'', vista:'medico' }));
     splashAdmin();
     document.getElementById('pAdminPass').value = 'una-clave';
     portalLoginAdmin(document.querySelector('#adminBox .save-btn'));

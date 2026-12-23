@@ -906,7 +906,7 @@ PRUEBAS.caso('🔴 P393 · H3 de P386 · «Trabajar sobre» con el pedido fallan
 PRUEBAS.caso('⚠️ P393 · H3 de P386 · DISCRIMINADOR · sin la marca (la 7.64), con la red caída «atrás» reintenta y no cierra nunca', () => p386Correr(async B => {
   PRUEBAS.cierto(await p385EntrarAdmin(), 'guarda: entró como administrador');
   PRUEBAS.cierto(await p385Visor('Consorcio HELITEC', 'supervisor'), 'guarda: visor');
-  p386Sabotear('dashAtras', [['if (L && !L.enCasa && !fallo){', 'if (L && !L.enCasa){']]);
+  p386Sabotear('dashAtras', [['if (L && !L.enCasa && !admEnEntrada(L) && !fallo){', 'if (L && !L.enCasa && !admEnEntrada(L)){']]);   // P423 · la línea suma la vista de entrada
   p393Falla('red');
   const uno = await p393AtrasFallando(B), dos = await p393AtrasFallando(B), tres = await p393AtrasFallando(B);
   PRUEBAS.igual([uno.a.cerro, dos.a.cerro, tres.a.cerro], [false, false, false], '⚠️ discriminador · tres «atrás», tres intentos y nunca cierra: los casos de arriba lo ven');

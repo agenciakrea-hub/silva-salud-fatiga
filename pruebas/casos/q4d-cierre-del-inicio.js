@@ -72,7 +72,10 @@ PRUEBAS.caso('⚠️ con la sesión vencida, el gate conserva el USUARIO', () =>
      ni contraseña) y el gate pintado con ese usuario. */
   const oFetch = window.fetchConReloj, oGate = window.openPortalGate, prevCred = localStorage.getItem(K_DASH_CREDS), prevDash = DASH;
   let gates = 0;
-  window.fetchConReloj = () => Promise.resolve({ json: () => Promise.resolve({ ok: false, error: 'Sesión vencida' }) });
+  /* P423 · verificador, H6 · con el texto que manda el `.gs` real (`accionSupervisor`, `if (!acc)`: «Usuario o contraseña
+     incorrecta»), no uno inventado. Desde P423 sólo un rechazo de la credencial vence la sesión (`errEsCredencial`): con
+     «Sesión vencida», que el servidor no manda nunca, este caso medía un error cualquiera, y uno de ésos ya no la borra. */
+  window.fetchConReloj = () => Promise.resolve({ json: () => Promise.resolve({ ok: false, error: 'Usuario o contraseña incorrecta' }) });
   window.openPortalGate = () => { gates++; };
   localStorage.setItem(K_DASH_CREDS, JSON.stringify({ usuario: 'helitec', token: 'ses_viejo' }));
   portalAutoLoginSupervisor({ usuario: 'helitec', token: 'ses_viejo' }, K_DASH_CREDS);

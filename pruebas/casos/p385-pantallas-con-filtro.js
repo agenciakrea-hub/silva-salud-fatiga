@@ -227,8 +227,12 @@ async function p385Hasta(cond, tope) {
 }
 function p385SinEsqueleto() { return !document.querySelector('#dashBody .dsk'); }
 
-/* La entrada real del administrador: «Administrador» → contraseña → «Entrar». */
+/* La entrada real del administrador: «Administrador» → contraseña → «Entrar».
+   P423 · esa entrada abre la última empresa y vista que se eligió en el visor (la primera vez, Dirección). Estos casos miden el
+   administrador de siempre, «Todas las empresas · Servicio médico»: se siembra esa elección, como si la hubiera hecho en el visor.
+   `p385Correr` vacía el `localStorage` al empezar y al terminar cada caso. */
 async function p385EntrarAdmin() {
+  try { localStorage.setItem(K_ADM_VISOR, JSON.stringify({ empresa: '', vista: 'medico' })); } catch (e) {}
   splashAdmin();
   const pass = document.getElementById('pAdminPass');
   if (pass && getComputedStyle(document.getElementById('portalDash')).display === 'none') {

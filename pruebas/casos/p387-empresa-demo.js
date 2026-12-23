@@ -183,6 +183,10 @@ const P387_SABOTAJES = {
   sinNominaDeEjemplo: [['  if (esCuentaDemo) { nomTot = null; nomSinDato = null; nomSinDatoN = null; nomError = ""; }', '  void 0;'],
                        ['    nominaDeEjemplo: esCuentaDemo,', '    nominaDeEjemplo: false,']]
 };
+/* P423 · los casos de OTROS archivos registran acá sus sabotajes del `.gs` (y los retiran con `null`). `P387_SABOTAJES` es `const`, y el
+   corredor carga cada archivo con `eval` indirecto (`correr.js`, `cargarScript`): un `const` de primer nivel no sale de su archivo,
+   una función declarada sí. */
+function p387RegistrarSabotaje(nombre, pares) { if (pares) P387_SABOTAJES[nombre] = pares; else delete P387_SABOTAJES[nombre]; }
 function p387Parchar(gs, cambios) {
   let s = gs || '';
   const faltan = [];
@@ -776,8 +780,13 @@ async function p387AdmEntrar(clave) {
   mostrarVista('mas');
   const box = document.getElementById('admBox'), panel = document.getElementById('admPanel');
   if (box.hidden && panel.hidden) admToggle();
-  document.getElementById('admPass').value = clave || P387_ADMIN;
-  admEntrar(document.querySelector('#admBox .save-btn'));
+  /* P423 · con la sesión de administrador guardada, «Ver como administrador» abre la grilla directo y la persona no escribe nada.
+     Escribir igual en la caja escondida mandaba un segundo pedido con `recordar`, que reemplaza la sesión del teléfono, y el toque
+     siguiente salía con el token viejo (lo encontró `D3`, más abajo: «"Ver como… HSEQ" no abrió»). */
+  if (panel.hidden) {
+    document.getElementById('admPass').value = clave || P387_ADMIN;
+    admEntrar(document.querySelector('#admBox .save-btn'));
+  }
   return PRUEBAS.esperarA(() => !panel.hidden && document.querySelectorAll('#admRoles .adm-rol').length > 0, CARGA_MIN_MS + 3000);
 }
 /* El botón de un rol en la grilla de «Ver como…». */
@@ -860,6 +869,9 @@ PRUEBAS.caso('🔴 P387 · sin credencial (la página se recargó y no hay sesi�
   if (!CTX.hayGs || typeof onDashData !== 'function') { PRUEBAS.cierto(true, 'se saltea (sin app o sin .gs)'); return; }
   return p387Correr(async B => {
     PRUEBAS.cierto(await p387AdmEntrar(), 'guarda: entró el administrador');
+    /* P423 · la contraseña escrita en «Más» ahora deja guardada la sesión. El escenario de este caso es el de una pestaña que
+       entró antes de P423, o un servidor que no la emitió: la sesión guardada se retira a mano. */
+    localStorage.removeItem(K_DASH_CREDS_ADM);
     /* «recargar»: `ADM_PASS` vive en memoria y se pierde; la marca de `sessionStorage` sobrevive */
     ADM_PASS = '';
     PRUEBAS.cierto(admEsAdmin() && !admSesionGuardada(), 'guarda: la marca sigue y no hay sesión guardada');
@@ -911,6 +923,11 @@ PRUEBAS.caso('🔴 P387 · hallazgo 1 · «Ver como…» con una contraseña de 
   if (!CTX.hayGs || typeof onDashData !== 'function') { PRUEBAS.cierto(true, 'se saltea (sin app o sin .gs)'); return; }
   const correr = sabotear => p387Correr(async B => {
     PRUEBAS.cierto(await p387AdmEntrar(), 'guarda: entró el administrador');
+    /* P423 · la contraseña escrita en «Más» ahora deja guardada la SESIÓN, y una sesión no vuelve a mirar la contraseña: un cambio
+       hecho a mano en `Accesos` no la corta (la tarea `accesos_admin_set` sí, porque cierra las sesiones; ADR 025). El escenario de
+       este caso, la contraseña en memoria, sigue existiendo cuando el servidor no emite la sesión: se arma a mano. */
+    localStorage.removeItem(K_DASH_CREDS_ADM);
+    ADM_PASS = P387_ADMIN;
     PRUEBAS.cierto(p387CambiarClaveAdmin(B, 'otra-387'), 'guarda: la contraseña del administrador cambió en el CH');
     if (sabotear) window.admCredencialVencida = () => {};
     const n0 = B.demos().length;

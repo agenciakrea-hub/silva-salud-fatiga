@@ -448,7 +448,8 @@ PRUEBAS.caso('🔴 P386-6 · D9 · en el panel de HSEQ la ← del visor vive ade
 }));
 
 PRUEBAS.caso('⚠️ P386-6 · DISCRIMINADOR · sin el paso de la lente en `dashAtras` (la 7.63), «atrás» en el visor cierra el panel', () => p386Correr(async () => {
-  p386Sabotear('dashAtras', [['if (L && !L.enCasa && !fallo){ visorVolverTodas(); return true; }', '']]);
+  /* P423 · la línea es otra (vuelve a la vista de entrada, que en estos casos es la casa: `p385EntrarAdmin` la siembra); se saca igual */
+  p386Sabotear('dashAtras', [['if (L && !L.enCasa && !admEnEntrada(L) && !fallo){ visorVolverEntrada(); return true; }', '']]);
   PRUEBAS.cierto(await p385EntrarAdmin(), 'guarda: entró como administrador');
   PRUEBAS.cierto(await p385Visor('Consorcio HELITEC', 'supervisor'), 'guarda: visor «Consorcio HELITEC · Supervisor»');
   const a = await p386Atras();
@@ -781,10 +782,13 @@ PRUEBAS.caso('🔴 P386-12 · «Ver como…» · si la simulación no abre, el a
 }));
 
 PRUEBAS.caso('⚠️ P386-12 · DISCRIMINADOR · con el orden de la 7.63 los dos avisos se esconden; y con su `.catch`, lo roto es «sin conexión»', () => p386Correr387(async B => {
+  /* P423 · el `.catch` de `simEntrar` pregunta primero si la carga sigue vigente (la ✕ durante «Ver como…»): el sabotaje la deja
+     y cambia sólo el aviso, que es lo que mide este caso. */
   p386Sabotear('simEntrar', [
     ["simSalir(true); showToast(t('ts_sim_no_abre')); return;", "showToast(t('ts_sim_no_abre')); simSalir(true); return;"],
     ["simSalir(true); showToast(t('sin_conexion'));", "showToast(t('sin_conexion')); simSalir(true);"],
-    [".catch(() => { simSalir(true); showToast(t('ts_sim_no_abre')); });", ".catch(() => { simSalir(true); showToast(t('sin_conexion')); });"]]);
+    [".catch(() => { if (!cargaVigente(carga)) return; simSalir(true); showToast(t('ts_sim_no_abre')); });",
+     ".catch(() => { if (!cargaVigente(carga)) return; simSalir(true); showToast(t('sin_conexion')); });"]]);
   p386Cambiar('showToast', B.prev.showToast);
   const C = p386DemoContesta();
   PRUEBAS.cierto(await p387AdmEntrar(), 'guarda: Más → «Ver como administrador» → contraseña');

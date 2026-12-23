@@ -6827,12 +6827,17 @@
       <div class="st"><svg class="chev" id="admChev" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></div>
     </button>
     <div class="adm-box" id="admBox" hidden>
+      <!-- P423 · el mismo <form> que el acceso de administración de la portada (`adminForm`), con el mismo usuario fijo: es la
+           misma contraseña, y el llavero tiene que verla como una sola. -->
+      <form id="admForm" onsubmit="admEntrar(this.querySelector('.save-btn')); return false;">
+      <input type="text" autocomplete="username" value="Administrador" style="display:none" tabindex="-1" aria-hidden="true" data-fijo="1">
       <div class="field"><label for="admPass" data-i18n="adm_pass">Contraseña de administrador</label>
-        <div class="pw-wrap"><input id="admPass" type="password" autocomplete="off" placeholder="Contraseña (usuario * en Accesos)" data-i18n-attr="placeholder:adm_pass_ph">
+        <div class="pw-wrap"><input id="admPass" type="password" autocomplete="current-password" placeholder="Contraseña (usuario * en Accesos)" data-i18n-attr="placeholder:adm_pass_ph">
           <button type="button" class="pw-eye" onclick="togglePw('admPass',this)" aria-label="Ver contraseña" data-i18n-attr="aria-label:ver_contrasena"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
       </div>
       <div class="portal-err" id="admErr"></div>
-      <button class="save-btn" onclick="admEntrar(this)">Entrar</button>
+      <button class="save-btn" type="submit" data-i18n="entrar">Entrar</button>
+      </form><!-- /admForm -->
     </div>
     <div class="adm-panel" id="admPanel" hidden>
       <div class="adm-sub" data-i18n="adm_sim">Simulador de roles</div>
@@ -8010,12 +8015,21 @@
             <span class="adm-gate-ver" id="admGateVer"></span>
           </div>
           <p class="adm-gate-nota" id="admGateNota"></p>
+          <!-- ⚠️ P423 · UN <form> CON UN USUARIO, para que el iPhone ofrezca guardar la contraseña (F130: «siempre problema con
+               contraseña, usuario o algo nuevo»). Era `autocomplete="off"` y fuera de un formulario: el llavero no la veía nunca. Es la
+               convención de `portalCreds`: el gestor ofrece guardar cuando ve enviarse un formulario con usuario y contraseña. El usuario
+               no se escribe (la cuenta es `*`), así que va oculto y FIJO: «Administrador», el mismo en las dos puertas (esta y la de
+               «Más»), para que el llavero guarde UNA credencial y no la mezcle con las cuatro de la cuenta de empresa, que comparten
+               usuario. Es el patrón del campo oculto de Chromium (`hidden_username.html` en sus pruebas). Sin probar en un iPhone. -->
+          <form id="adminForm" onsubmit="portalLoginAdmin(this.querySelector('.save-btn')); return false;">
+          <input type="text" autocomplete="username" value="Administrador" style="display:none" tabindex="-1" aria-hidden="true" data-fijo="1">
           <div class="field"><label for="pAdminPass" data-i18n="adm_pass">Contraseña de administrador</label>
-            <div class="pw-wrap"><input id="pAdminPass" type="password" autocomplete="off" placeholder="">
+            <div class="pw-wrap"><input id="pAdminPass" type="password" autocomplete="current-password" placeholder="">
               <button type="button" class="pw-eye" onclick="togglePw('pAdminPass',this)" aria-label="Ver contraseña" data-i18n-attr="aria-label:ver_contrasena"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
           </div>
           <div class="portal-err" id="adminErr"></div>
-          <button class="save-btn" onclick="portalLoginAdmin(this)" data-i18n="adm_entrar">Entrar como administrador</button>
+          <button class="save-btn" type="submit" data-i18n="adm_entrar">Entrar como administrador</button>
+          </form><!-- /adminForm -->
           <p class="adm-gate-tec" id="admGateTec"></p>
         </div>
       </div>
@@ -8550,7 +8564,7 @@
 
 <script>
 /* ════════════════ CONFIG ════════════════ */
-const APP_VERSION = '7.81';                 // ← Subí este número en cada actualización
+const APP_VERSION = '7.82';                 // ← Subí este número en cada actualización
 const EVA_PHONE   = '584129089379';        // WhatsApp de EVA
 const SHEETS_DASHBOARD_URL = 'https://script.google.com/macros/s/AKfycbwAM6BtyPn6pAC1D8OzlbkX1PGGWStngBQNGW9TLGOU0LtlUyHudhxcYeR5Wa2s5Uuy/exec';
 const WEB_SILVA = 'https://www.aeroambulanciasilva.com/';   // web de Aeroambulancias Silva
@@ -9815,6 +9829,7 @@ const I18N = {
       ini_firmada_k:'DETERMINACIÓN DEL SERVICIO MÉDICO',
       ini_firmada_por:'Firmada por {m}',
       err_d_tardo:'El servidor tardó más de lo normal en responder. No es tu contraseña: vuelve a intentarlo en un momento.',
+      err_d_fallo:'El servidor no pudo responder. No es tu contraseña: vuelve a intentarlo en un momento.',   // P423 · H6
       dw_dos_meses:'Se necesitan registros de <b>al menos 2 meses distintos</b> para dibujar una evolución. Por ahora hay {q} ({n} registro(s)). A medida que se carguen más tests en otras fechas, el gráfico va a aparecer solo.',
       dw_sin_fecha:'registros sin fecha', dw_un_mes:'registros de un solo mes',
       dw_radar_3:'Se necesitan 3+ indicadores para el radar.',
@@ -12171,6 +12186,7 @@ const I18N = {
       ini_firmada_k:'MEDICAL SERVICE DETERMINATION',
       ini_firmada_por:'Signed by {m}',
       err_d_tardo:'The server took longer than usual to respond. It is not your password: try again in a moment.',
+      err_d_fallo:'The server could not respond. It is not your password: try again in a moment.',   // P423 · H6
       dw_dos_meses:'Records from <b>at least 2 different months</b> are needed to draw a trend. So far there are {q} ({n} record(s)). As more tests are recorded on other dates, the chart will appear on its own.',
       dw_sin_fecha:'undated records', dw_un_mes:'records from a single month',
       dw_radar_3:'3+ indicators are needed for the radar.',
@@ -13471,6 +13487,7 @@ const ERR_SERVIDOR = [
    crudo: nunca se pierde el mensaje, que es lo que esta función vino a proteger desde A1. */
 const ERR_MOTIVO = {
   credenciales:'err_credenciales',   // ya existía como clave del login
+  sesion_no_leida:'err_d_fallo',     // P423 · GS 2026-12-22.1 · no se pudo leer `Sesiones`: no es la contraseña (`sesErrorLectura_`)
   r2:'err_m_r2',                     // el único motivo del .gs con un dígito: el lector del caso no lo veía
   no_existe:'err_m_no_existe', de_baja:'err_m_de_baja', tipo_invalido:'err_m_tipo_invalido',
   fuera_de_ventana:'err_m_fuera_de_ventana', persona_sin_nomina:'err_m_persona_sin_nomina',
@@ -13517,6 +13534,20 @@ function tError(msg){
     if (ERR_SERVIDOR[i][0].test(s)) return t(ERR_SERVIDOR[i][1]);
   }
   return s;   // mensaje que todavía no está mapeado: se muestra tal cual, mejor que perderlo
+}
+/* P423 · verificador, H6 · ¿el servidor RECHAZÓ la credencial (la contraseña o la sesión), o falló por otra cosa? Se lee con la
+   MISMA tabla que traduce el error (`ERR_MOTIVO` y `ERR_SERVIDOR`, la clave `err_credenciales`) y no con una lista propia: es lo
+   que la app ya muestra como «Usuario o contraseña incorrecta». Para `action:'supervisor'` el `.gs` tiene un solo `ok:false`
+   propio, ése (`accionSupervisor`); lo demás son excepciones que `doPost` devuelve como `{ok:false, error}`, y ésas no dicen
+   nada de la sesión.
+   ⚠️ Hasta la GS 2026-12-22.1 eso era falso justo en el paso de autenticación: con token, `validarAcceso` tragaba la excepción
+   de `sesResolver` y contestaba «Usuario o contraseña incorrecta» (verificador, segunda vuelta). Desde esa versión llega como
+   `motivo:"sesion_no_leida"`, que esta función no toma por un rechazo. */
+function errEsCredencial(d){
+  if (!d || d.ok) return false;
+  if (ERR_MOTIVO[String(d.motivo || '')] === 'err_credenciales') return true;
+  const s = String(d.error || '');
+  return ERR_SERVIDOR.some(r => r[1] === 'err_credenciales' && r[0].test(s));
 }
 
 /* Traduce el HTML estático. Los textos que ya viven en el marcado llevan `data-i18n="clave"` y se
@@ -21117,7 +21148,9 @@ function portalOlvidarDispositivo(btn){
   try { localStorage.removeItem(K_DASH_CREDS); } catch(e){}
   try { localStorage.removeItem(K_DASH_CREDS_MED); } catch(e){}
   try { localStorage.removeItem(K_DASH_CREDS_HSEQ); } catch(e){}   // P177 · también la de Dirección
+  const _habiaAdm = !!dashGetCredsAdm();                             // P423 · H4 · lo que el aviso de arriba nombró
   try { localStorage.removeItem(K_DASH_CREDS_ADM); } catch(e){}    // y la del administrador
+  if (_habiaAdm){ try { admOlvidarAca(); } catch(e){} }             // con lo demás que el teléfono guarda de él
   /* ⚠️ EL ANCLA NO SE BORRA ACÁ, y la primera versión de P209 sí lo hacía. Esta función declara que
      «NO toca el perfil de empleado ni los registros pendientes», y `K_GESTIONES`/`K_BITACORA` se
      quedan: borrar sólo el PUNTERO no protege nada —los datos siguen en el teléfono— y en cambio
@@ -21147,6 +21180,30 @@ function portalTieneSesionDeEmpresa(){
 function portalAbrirDirecto(){
   try { openPortal(); } catch(e){ splashMostrar(); }
 }
+/* ⚠️ P423 · EL ARRANQUE DE UN TELÉFONO CON SESIÓN DE ADMINISTRADOR. Devuelve si abrió algo. Es función declarada porque la llama
+   el camino de arranque (R16).
+   · Sin perfil (`conPerfil` falso): lo mismo que tocar «Administrador» en la portada (`splashAdmin`), que con la sesión guardada
+     entra directo. Es el camino que ya existía, sin un toque.
+   · Con perfil: lo mismo que «Estadísticas» → «Administrador», sin pasar por el selector. Salvo que falte el consentimiento:
+     `avanzarAlta` lo está mostrando (es su mismo predicado, `hasConsent`) y va primero. El ofrecimiento obligatorio de rol no
+     se cruza: con sesión de administrador no aparece (ver `avanzarAlta`).
+   · Con la sesión vencida, `portalAutoLoginSupervisor` muestra la pantalla de administración con «Tu sesión terminó»; la ✕
+     vuelve al inicio, y como la ranura queda sin token, la próxima apertura ya no entra por acá. */
+function admAbrirAlArrancar(conPerfil){
+  const ses = admSesionGuardada();
+  if (!ses) return false;
+  /* P423 · verificador, H3 · sin señal no se abre: el pedido falla y dejaba, encima del inicio (que sí anda sin señal), la
+     contraseña con «Sin conexión.». Sin señal, el teléfono abre como antes de P423. */
+  if (!offHayConexion()) return false;
+  if (!conPerfil){ splashAdmin(); return true; }
+  if (!hasConsent()) return false;
+  document.getElementById('portalOverlay').classList.add('show');
+  syncScrollLock();
+  marcarStatsActivo(true);
+  navPush(); _portalApilo = true;              // como `abrirDestinoEstadisticas`: el «atrás» del teléfono lo cierra
+  portalAutoLoginSupervisor(ses, K_DASH_CREDS_ADM);
+  return true;
+}
 
 function openPortalGate(){
   /* Volver al selector es salir de la demostración, aunque el portal no se cierre. Sin esto el
@@ -21158,6 +21215,10 @@ function openPortalGate(){
   const _db = document.getElementById('demoFab'); if (_db) _db.style.display = 'none';
   try { demoVistasCerrar(); } catch(e){}
   cargaCancelar();                    // volver al selector cancela la carga en curso
+  /* P423 · verificador, segunda vuelta, hallazgo 3 · la vista de entrada era del panel que se deja. `portalBackToGate` vuelve al
+     selector sin `closePortal`, y la entrada siguiente puede ser otra cuenta (una fila de `Accesos` con rol admin no pasa por
+     `admEntradaPintar`): con la de antes, su «atrás» la llevaba a la Dirección de la cuenta `*`. */
+  _admEntrada = null;
   portalReponerLoDeEmpresa();
   portalPintarOlvidar();
   document.getElementById('portalGate').style.display = '';
@@ -21264,7 +21325,7 @@ function portalPedidaDeRanura(credKey){
   return credKey === K_DASH_CREDS ? 'supervisor' : (credKey === K_DASH_CREDS_MED ? 'medico' : '');
 }
 // Entra directo a la empresa con las credenciales guardadas (supervisor o servicio médico). Si ya no son válidas, cae al gate.
-function portalAutoLoginSupervisor(c, credKey){
+function portalAutoLoginSupervisor(c, credKey, opc){   // `opc`: sólo para el administrador (ver `admVisorDeEntrada`)
   credKey = credKey || K_DASH_CREDS;
   document.getElementById('portalGate').style.display = 'none';
   document.getElementById('portalDash').style.display = '';
@@ -21276,9 +21337,25 @@ function portalAutoLoginSupervisor(c, credKey){
   const secreto = c.token || c.pass;
   /* P301 · `pedida` sale de la ranura (ver `portalPedidaDeRanura`). Viaja en `params`, que queda en
      `DASH.params`: el refresco y los pedidos que siguen la llevan igual que tras un login. */
-  const params = { action:'supervisor', usuario:c.usuario, empresa:c.usuario, pass:secreto,
+  const params0 = { action:'supervisor', usuario:c.usuario, empresa:c.usuario, pass:secreto,
                    dispositivoId: dispositivoId(), pedida: portalPedidaDeRanura(credKey) };
+  /* P423 · el administrador entra en la última empresa y vista que eligió en el visor (o, la primera vez, en Dirección) */
+  const params = (credKey === K_DASH_CREDS_ADM) ? admParamsEntrada(params0, opc) : params0;
+  /* ⚠️ P423 · verificador, H2 · LA RESPUESTA SE APLICA SÓLO SI NADIE CERRÓ EL PANEL MIENTRAS CARGABA, como en `visorCambiar` y
+     en la entrada del empleado. `closePortal` deja `DASH` en null y cancela la carga, pero esta función no lo preguntaba: la
+     respuesta tardía armaba un panel con el portal ya cerrado. Desde P423 eso pasa al abrir la app (el panel carga encima del
+     inicio y la ✕ se puede tocar durante la carga, P187), y la entrada es del visor: con un `DASH.visor` huérfano,
+     `visorSoloLectura()` frenaba en el inicio lo que escribe el empleado, como la confiabilidad de cada test o la opinión
+     anónima, que encima decía «se envió». */
+  const carga = cargaIniciar({ gate: document.getElementById('portalDash') });
   conBloqueo('#portalDash', dashRequest(params).then(d => {
+    if (!cargaVigente(carga)) return;
+    /* ⚠️ P423 · verificador, H6 · SÓLO UN RECHAZO DE LA CREDENCIAL VENCE LA SESIÓN. Cualquier `ok:false` borraba el token, también
+       el `{ok:false, error}` con que `doPost` devuelve una excepción del servidor (una planilla ocupada, un límite de Google): un
+       tropiezo pasajero sacaba a la persona de su sesión y le pedía la contraseña, y desde P423 este pedido corre en cada apertura
+       del teléfono del administrador. Ahora se avisa que no es la contraseña, con «Reintentar», y la sesión queda. Una respuesta
+       vacía, ídem. El texto crudo de una excepción no se muestra: viene en inglés y puede traer el id de la planilla. */
+    if (!d || (!d.ok && !errEsCredencial(d))){ dashMostrarError(t('err_d_fallo'), function(){ portalAutoLoginSupervisor(c, credKey, opc); }); return; }
     if (!d || !d.ok){                                    // sesión cerrada / contraseña cambiada → volver al gate
       /* ⚠️ Q4d · SE CONSERVA EL USUARIO. Antes se borraba la credencial entera, así que el gate se
          repintaba con los DOS campos vacíos mientras el mensaje decía "escribe tu contraseña para
@@ -21306,15 +21383,26 @@ function portalAutoLoginSupervisor(c, credKey){
     }
     /* Entró con la contraseña vieja guardada: se cambia por un token y se deja de guardarla. */
     if (!c.token && c.pass) dashMigrarCredsAToken(credKey, c.usuario, c.pass);
+    if (credKey === K_DASH_CREDS_ADM){
+      /* P423 · con el visor la respuesta trae el rol de la cuenta mirada, no `admin`: la etiqueta sale de `d.visor`, como en
+         `visorCambiar`. Si la empresa ya no existe, se olvida y se entra a «Todas · Dirección» (ver `admEntradaFallida`). */
+      if (admEntradaFallida(d, params)){ admVisorOlvidar(); showToast(t('ts_visor_empresa_no')); portalAutoLoginSupervisor(c, credKey, { todas: true }); return; }
+      /* ⚠️ Y LA CAÍDA QUEDA RECORDADA. Si no, cuando la empresa que no sirve es la del PERFIL (la vista por defecto, que no se
+         guarda), cada apertura de la app repetía el aviso y los dos pedidos: el perfil sigue diciendo la misma empresa. */
+      if (opc && opc.todas) admVisorRecordar(d, params);
+      admEntradaPintar(d, params, 'medico');
+      return;
+    }
     const label = d.rol==='admin' ? dashScopeTodas() : ((d.registros[0] && d.registros[0].empresa) || c.usuario);
     onDashData(d, label, params, d.vista || (credKey === K_DASH_CREDS_MED ? 'medico' : 'supervisor'));   // vista la decide el servidor según la contraseña usada
   }).catch(err => {
+    if (!cargaVigente(carga)) return;   // H2 · ídem: el panel ya se cerró
     /* Que el pedido TARDE no dice nada sobre la contraseña. Antes cualquier rechazo mandaba al
        login, y con el reloj de I4 eso empezó a pasarle a pedidos lentos pero válidos: la persona
        perdía la sesión y los filtros por un servidor demorado. Un vencimiento deja el panel
        donde está y ofrece reintentar; el resto de los fallos siguen como antes. */
     if (err && err.name === 'AbortError'){
-      dashMostrarError(t('err_d_tardo'), function(){ portalAutoLoginSupervisor(c, credKey); });
+      dashMostrarError(t('err_d_tardo'), function(){ portalAutoLoginSupervisor(c, credKey, opc); });   // P423 · con el mismo `opc`
       return;
     }
     openPortalGate();
@@ -21402,6 +21490,7 @@ function closePortal(todo){
   const _panelAbierto = (document.getElementById('portalDash') || {}).style && document.getElementById('portalDash').style.display !== 'none';
   const _volverAlSelector = _eraDemo && !todo && !!DEMO_PAYLOAD && _panelAbierto;
   DASH = null;
+  _admEntrada = null;                 // P423 · H1 · la vista de entrada era de este panel
   cicloPedidosInvalidar();            // P386 · H7 · el pedido de período (7/30/90) era de este panel
   cargaCancelar();                    // lo que esté cargando ya no se aplica al volver
   stopDashAutoRefresh(); dashNivelesFrenar(); dismissRemember(); dashApplyMarca(null); cicloTickStop();   // P208 · el panel se cerró: el reintento de niveles no sigue pidiendo
@@ -21428,6 +21517,16 @@ function closePortal(todo){
     } catch(e){}
   }
   const dbar = document.getElementById('demoFab'); if (dbar) dbar.style.display = 'none';
+  /* P423 · LO QUE QUEDABA DEL PANEL CERRADO. El bloque del visor, el flotante del administrador y el botón de gestiones se pintan
+     desde `DASH`, y sólo al pintar un panel: con `DASH` en `null` quedaban como los dejó el panel cerrado. La próxima carga los
+     mostraba encima del esqueleto. Medido (2026-12-23): con el panel del administrador cerrado, «Estadísticas» de quien no tiene
+     paneles (`portalAutoLoginEmpleado`) dejaba tocables «Visor del administrador», el flotante del administrador y los dos de
+     gestiones mientras decía «Cargando…»; «Abrir panel de gestiones» abría el cuaderno sin panel detrás. Desde P423 el teléfono
+     del administrador abre su panel en cada arranque, así que cerrarlo y tocar «Estadísticas» es el camino de todos los días.
+     Se apagan con las mismas funciones que los pintan (R21), que con `DASH` en `null` los esconden. */
+  try { visorPintar(); } catch(e){}
+  try { dashUpdateGestFab(); } catch(e){}
+  try { dashUpdateAdmFab(); } catch(e){}
   try { demoVistasCerrar(); } catch(e){}
   /* P187 · el reloj del inicio vuelve a correr: `renderDash` lo apaga cuando el panel no tiene pestaña de
      ciclo (el piloto en «Mis estadísticas») y nadie lo volvía a prender hasta un cambio de visibilidad —
@@ -21519,10 +21618,31 @@ function dashHayFiltro(){
    tick que corra `dashRefresh`, así que una caída breve hacía que, diez minutos después y con la red de vuelta, «atrás» cerrara
    el panel en vez de volver a «Todas». Lo que la marca resuelve es insistir con el botón durante la caída, y eso son segundos. */
 function dashAtras(){
+  /* ⚠️ P423 · verificador, tercera pasada, hallazgo 3 · «ATRÁS» DESHACE PASOS DEL PANEL SÓLO CON EL PANEL A LA VISTA. La ← vuelve al
+     selector (`portalBackToGate` → `openPortalGate`) con `DASH` vivo y la vista de entrada olvidada (segunda vuelta, hallazgo 3). Con
+     el selector delante, el «atrás» del teléfono (`silvaAtras`) llegaba acá, leía la lente del panel escondido, no la encontraba en
+     su entrada y pedía «Todas · Servicio médico», con los nombres de todas las empresas, y `visorCambiar` la dejaba guardada para la
+     apertura siguiente. Antes de esa vuelta la entrada seguía anotada y coincidía: lo salvaba la casualidad. Sin el panel a la vista
+     no hay paso que deshacer, y `silvaAtras` cierra, como siempre. La ← está dentro del panel: con ella, esto nunca corta. */
+  const pd = document.getElementById('portalDash');
+  if (!pd || pd.style.display === 'none') return false;
   const fallo = !!(DASH && DASH._volverFallo && Date.now() - DASH._volverFallo < 30000);
-  if (dashHayFiltro() && !(fallo && dashSoloQuedaEmpresa())){ dashClearOne(); return true; }
+  if (dashHayFiltro() && !(fallo && dashSoloQuedaEmpresa())){
+    /* ⚠️ P423 · verificador, segunda vuelta, hallazgo 1 · «TRABAJAR SOBRE» TAMBIÉN ES UNA VISTA QUE «ATRÁS» DESHACE. Soltar la
+       empresa de trabajo (`dashClear('emp')`) pide la casa, «Todas · Servicio médico», con los nombres de todas las empresas. Si
+       el panel se abrió en otra vista, «atrás» vuelve a ella, como desde el visor (abajo). El chip «‹ Quitar filtro» no pasa por
+       acá (llama a `dashClearOne`): sigue soltando la empresa, que es lo que dice. Con la vuelta fallida (`fallo`), la guarda de
+       arriba ya no entra y «atrás» cierra, como siempre. */
+    if (dashSoloQuedaEmpresa() && admEntradaFueraDeCasa()){ visorVolverEntrada(); return true; }
+    dashClearOne(); return true;
+  }
   const L = adminLente();
-  if (L && !L.enCasa && !fallo){ visorVolverTodas(); return true; }
+  /* ⚠️ P423 · verificador, H1 · «ATRÁS» VUELVE A LA VISTA CON LA QUE SE ABRIÓ EL PANEL, y desde ahí sale. Hasta P423 esa vista era
+     siempre «Todas · Servicio médico», la casa (P386 · D9), así que volver a la casa era volver al principio. Desde P423 el
+     administrador entra en la última vista que eligió o, la primera vez, en Dirección, sin nombres: con la vuelta a la casa, un
+     solo «atrás» desde esa vista lo dejaba en la de los nombres de todas las empresas, y `visorCambiar` la guardaba para cada
+     apertura siguiente. «← Todas las empresas» (`#visorVolver`) sigue llevando a la casa: ése es una elección, no un gesto. */
+  if (L && !L.enCasa && !admEnEntrada(L) && !fallo){ visorVolverEntrada(); return true; }
   return false;
 }
 /* ¿Lo próximo que `dashClearOne` soltaría es la empresa de trabajo, que es lo único que le pide algo al servidor? */
@@ -21558,7 +21678,7 @@ function dashUpdateBackBtn(){
   /* P386 · D9 · y fuera de «Todas · Servicio médico», que es otro paso que «atrás» deshace (`dashAtras`): el
      administrador sin perfil no tenía ← en el visor. La misma lente que decide el gesto decide si se ofrece. */
   const _lente = adminLente();
-  const ver = !!(p.esSupervisor || p.esServicioMedico || dashHayFiltro() || (_lente && !_lente.enCasa));
+  const ver = !!(p.esSupervisor || p.esServicioMedico || dashHayFiltro() || (_lente && !_lente.enCasa && !admEnEntrada(_lente)));   // P423 · H1
   /* P309 · en el panel de HSEQ el ← va ADENTRO del ☰ (la foto, fila 2, decidido por Franco): mismo destino
      (`portalBackToGate`) y misma regla, en otro lugar. Uno de los dos, nunca los dos. El «atrás» del teléfono no pasa
      por acá (`silvaAtras`): sigue igual. */
@@ -21923,11 +22043,26 @@ function gateoAplicar(idBtn){
    El acceso vive en Ajustes, colapsado y con contraseña: no es para el personal, es para revisar
    la app y poder explicarle su lógica a la Dirección sin que nadie tenga que leer código. */
 const K_ADM_OK = 'silva_fatiga_adm_v1';   // sesión de admin en ESTE dispositivo (no da permisos al servidor)
-function admEsAdmin(){ try { return sessionStorage.getItem(K_ADM_OK) === '1'; } catch(e){ return false; } }
+/* ⚠️ P423 · TAMBIÉN CON LA SESIÓN DE ADMINISTRADOR GUARDADA EN EL TELÉFONO. Miraba sólo la marca de esta pestaña, que en el
+   iPhone se borra cada vez que el sistema cierra la app: Rafael escribía la contraseña en cada apertura aunque el teléfono
+   tuviera el token (informe de F130, §2.4). «Ver como…» ya sabía usar el token (`admAuth`); lo que lo frenaba era esta puerta.
+   Si el servidor ya no acepta el token, `admCredencialVencida` lo saca de la ranura y esto vuelve a dar `false`: no hay vuelta. */
+function admEsAdmin(){
+  try { if (sessionStorage.getItem(K_ADM_OK) === '1') return true; } catch(e){}
+  return !!admSesionGuardada();
+}
 // Cierra la sesión de administrador en ESTE dispositivo: hasta ahora, una vez puesta la
 // contraseña quedaba guardada sin límite (bug real reportado — no había forma de "salir de
 // admin" y volver a pedir la contraseña). Vuelve al panel a pedirla de nuevo.
 function admSalir(){
+  /* ⚠️ P423 · ESTE BOTÓN DICE «CERRAR SESIÓN DE ADMINISTRADOR», el mismo texto que el del visor, y sólo borraba la marca de la
+     pestaña: con la sesión guardada en el teléfono (que desde P423 abre «Ver como…» y el arranque), tocarlo no cerraba nada.
+     Hace lo mismo que el del visor (`admRetirar`), con su misma confirmación (R8). Sin sesión guardada no hay nada que el
+     servidor tenga que cerrar, y se sale como siempre, sin preguntar. */
+  if (admSesionGuardada()){
+    if (!confirm(t('adm_salir_confirmar'))) return;
+    admRetirar();
+  }
   try { sessionStorage.removeItem(K_ADM_OK); } catch(e){}
   ADM_PASS = '';
   document.getElementById('admPanel').hidden = true;
@@ -22087,6 +22222,7 @@ function sesionClavesBorrar(){
        la marca sigue ahí: entra como empleada común y nada se lo ofrece. Rompe la garantía de
        P170b («si nunca lo respondió, el arranque lo vuelve a pedir»). */
     K_ROL_OFRECIDO,
+    K_ADM_VISOR,            // P423 · la última empresa y vista del visor: es del administrador que usó el teléfono
     // datos de TERCEROS que quedan en el dispositivo de quien tiene panel
     K_GESTIONES, K_BITACORA, K_CASOS_ODOO, K_REPORTES_VISTOS,
     // colas: se borran DESPUÉS de avisar cuántos registros se pierden (ver cerrarSesionPedir)
@@ -22205,14 +22341,23 @@ function admEntrar(btn){
   if (!pass){ err.textContent = t('adm_ingresa_clave'); return; }
   btnSpin(btn, true, t('adm_verificando'));
   // Se valida contra el MISMO endpoint que el acceso de administrador del portal (usuario '*').
-  // Guardarlo en sessionStorage sólo evita re-escribirla mientras dura la pestaña: no otorga
-  // ningún permiso por sí solo, cada pedido de datos al servidor sigue llevando su contraseña.
-  conBloqueo('#admBox', dashRequest({ action:'supervisor', usuario:'*', empresa:'*', pass:pass, dispositivoId:dispositivoId() })
+  /* ⚠️ P423 · Y SE GUARDA LA SESIÓN, COMO EN LA PORTADA (`portalLoginAdmin`). Antes la contraseña quedaba sólo en memoria y la
+     marca en `sessionStorage`: en el iPhone se perdía al cerrar la app, y el token del teléfono nunca nacía por esta puerta —que
+     es la que Rafael usaba (informe de F130: desde el 18/11 ninguna sesión de administrador se usó, y ésta no deja rastro).
+     `recordar:'1'` le pide al servidor la sesión de ADMINISTRADOR (ADR 007, regla 3). Si no llega (la emisión falló), se sigue
+     como antes: con la contraseña en memoria mientras dure la pestaña. */
+  conBloqueo('#admBox', dashRequest({ action:'supervisor', usuario:'*', empresa:'*', pass:pass, dispositivoId:dispositivoId(), recordar:'1' })
     .then(d => {
       btnSpin(btn, false);
       if (!d || !d.ok){ err.textContent = tError(d); return; }
       try { sessionStorage.setItem(K_ADM_OK, '1'); } catch(e){}
-      ADM_PASS = pass;
+      if (d.sesion){
+        try { localStorage.setItem(K_DASH_CREDS_ADM, JSON.stringify({ usuario:'*', token:d.sesion })); } catch(e){}
+        /* los pedidos que siguen van con el token (`admAuth`), y la contraseña no queda en memoria. H5 · salvo que guardarlo haya
+           fallado: sin token ni contraseña, cada «Ver como…» volvía a pedirla */
+        ADM_PASS = admSesionGuardada() ? '' : pass;
+        try { miRolPintar(); } catch(e){}
+      } else ADM_PASS = pass;
       document.getElementById('admPass').value = '';
       document.getElementById('admBox').hidden = true;
       document.getElementById('admPanel').hidden = false;
@@ -22275,8 +22420,14 @@ function simEntrar(vista){
   document.getElementById('portalDash').style.display = '';
   dashSetMq('dashScope', t('cargando'));
   dashMostrarEsqueleto();
+  /* P423 · verificador, segunda vuelta, hallazgo 5 (de antes de P423) · como `portalAutoLoginSupervisor` (H2): la ✕ durante la
+     carga llama a `closePortal`, que cancela la carga y apaga la simulación. Sin preguntar, la respuesta tardía armaba un `DASH`
+     de la demostración con el portal cerrado —`sectorActual()` pasaba a leer su sector— y arrancaba su refresco; y un error
+     tardío llevaba a «Más» (`simSalir`) a quien ya estaba en otra pantalla. */
+  const carga = cargaIniciar({ gate: document.getElementById('portalDash') });
   dashRequest(paramsSim)
     .then(d => {
+      if (!cargaVigente(carga)) return;
       /* Endpoint viejo, o sesión que el servidor no reconoce: se dice QUÉ pasó, no un aviso
          genérico que manda a nadie a ningún lado.
          ⚠️ P387 · vuelta 2 · CON LA CREDENCIAL DEL ADMINISTRADOR SIN PANEL (`deAdm`), SE OLVIDA Y SE VUELVE A PEDIR
@@ -22309,13 +22460,14 @@ function simEntrar(vista){
       }
     }, () => {
       /* P386 · G · la RED: el pedido no salió o no volvió. Primero se sale, después se avisa (ver arriba). */
+      if (!cargaVigente(carga)) return;
       simSalir(true); showToast(t('sin_conexion'));
     })
     /* ⚠️ P386 · Y LO QUE FALLA AL ABRIR LO QUE SÍ LLEGÓ NO ES LA CONEXIÓN. El `.catch` de una sola pieza atrapaba también
        lo que lanzaba adentro del `.then`: con una respuesta `{ok:true}` incompleta, `onDashData` lanzaba y la pantalla
        decía «No se pudo conectar» (medido en la investigación, `sim_payload_roto`). La red se atiende arriba, en el
        segundo argumento del `.then`; acá llega sólo lo de abrir, y se dice eso. */
-    .catch(() => { simSalir(true); showToast(t('ts_sim_no_abre')); });
+    .catch(() => { if (!cargaVigente(carga)) return; simSalir(true); showToast(t('ts_sim_no_abre')); });
 }
 function simSalir(silencioso){
   /* P187 · `silencioso`: cuando se sale por un ERROR, el toast del error ya está en pantalla y éste
@@ -23129,6 +23281,70 @@ function visorPlegar(abierto){
   try { localStorage.setItem(K_VISOR_ABIERTO, abierto ? '1' : '0'); } catch(e){}
 }
 function visorToggle(){ const c = document.getElementById('visorCuerpo'); if (c) visorPlegar(!!c.hidden); }
+/* ══ P423 · EL TELÉFONO DEL ADMINISTRADOR RECUERDA LA ÚLTIMA EMPRESA Y VISTA DEL VISOR ══════════════════════════════════
+   Franco (F130, panel del 2026-12-22): «recuerda la última empresa y vista (la primera vez, Silva · Dirección, sin nombres)».
+   El panel arrancaba siempre en «Todas las empresas · Servicio médico», la vista con más datos sensibles (nombres y valores
+   clínicos de todas las empresas), y Rafael muestra la app a otras personas.
+   · Se recuerda lo que se ELIGIÓ en el visor (`visorCambiar` con respuesta buena; «← Todas las empresas» también es elegir),
+     y lo que se guarda es lo que CONFIRMÓ el servidor (`d.visor`, con el nombre canónico), no lo pedido.
+   · «Trabajar sobre» no se recuerda: escribe y es otra puerta (ADR 014). Al volver a abrir, el visor manda.
+   · Sin nada guardado: la empresa del perfil de este teléfono · Dirección. Sale del perfil y no de un nombre escrito acá (R14:
+     nunca un `if` por empresa); sin perfil, «Todas las empresas · Dirección». Las dos, sin nombres.
+   · Es estado del cliente, como manda la regla 3 de la ADR 007: la sesión del servidor sigue siendo la del administrador.
+   · Si la empresa pedida ya no existe, se entra a «Todas las empresas · Dirección» y ESA queda recordada (ver `admEntradaFallida`).
+   · Se olvida con «Cerrar sesión» (`sesionClavesBorrar`) y con «Cerrar sesión de administrador» (`admRetirar`).
+   ⚠️ Declarada ARRIBA del arranque y como `const` a propósito: el arranque la lee (`admAbrirAlArrancar`), y a esa altura del
+   script esta línea ya corrió (R16). */
+const K_ADM_VISOR = 'silva_adm_visor_v1';
+const ADM_VISOR_VISTAS = ['supervisor', 'medico', 'direccion', 'hseq'];   // las del selector `#visorVista`
+function admVisorGuardado(){
+  try {
+    const o = JSON.parse(localStorage.getItem(K_ADM_VISOR) || 'null');
+    if (o && typeof o === 'object' && ADM_VISOR_VISTAS.indexOf(o.vista) >= 0) return { empresa: String(o.empresa || ''), vista: o.vista };
+  } catch(e){}
+  return null;
+}
+/* `d` es la respuesta del servidor a un pedido del visor que salió bien. Con `visorError` el servidor NO abrió lo pedido (siguió
+   como administrador): eso no es una elección, y no se guarda. */
+function admVisorRecordar(d, params){
+  if (!d || !d.ok || d.visorError) return;
+  if (!params || params.usuario !== '*') return;                 // sólo el administrador maestro: es el único que entra con esta vista
+  const v = (d.visor && typeof d.visor === 'object') ? d.visor : null;
+  const vista = v ? String(v.vista || '') : 'medico';            // sin visor es «Todas · Servicio médico», el administrador de siempre
+  if (ADM_VISOR_VISTAS.indexOf(vista) < 0) return;
+  try { localStorage.setItem(K_ADM_VISOR, JSON.stringify({ empresa: v ? String(v.empresa || '') : '', vista: vista })); } catch(e){}
+}
+function admVisorOlvidar(){ try { localStorage.removeItem(K_ADM_VISOR); } catch(e){} }
+/* Lo que se pide al entrar como administrador. `opc.todas`: el reintento cuando la empresa ya no existe (ver `admEntradaFallida`). */
+function admVisorDeEntrada(opc){
+  if (opc && opc.todas) return { empresa: '', vista: 'direccion' };
+  const g = admVisorGuardado(); if (g) return g;
+  const p = getProfile() || {};
+  return { empresa: String(p.empresa || '').trim(), vista: 'direccion' };
+}
+/* Los parámetros del pedido de entrada: los de siempre, más los del visor. `pedida` se va, como en `visorCambiar`: la vista la
+   elige el visor. */
+function admParamsEntrada(params, opc){
+  const e = admVisorDeEntrada(opc);
+  const out = Object.assign({}, params);
+  delete out.pedida; delete out.verEmpresa; delete out.verVista;
+  return Object.assign(out, visorParams(e.empresa, e.vista));
+}
+/* ⚠️ SI LA EMPRESA PEDIDA YA NO EXISTE, el servidor no cae en error: sigue como administrador y marca `visorError:"empresa"`
+   (`accesoPanel_`, en el .gs), o sea «Todas · Servicio médico», CON NOMBRES, justo al abrir la app. Se olvida lo guardado, se
+   avisa, y se pide «Todas las empresas · Dirección». El reintento ya no lleva empresa, así que no puede volver a fallar por esto. */
+function admEntradaFallida(d, params){
+  return !!(d && d.ok && d.visorError === 'empresa' && params && params.verEmpresa);
+}
+/* La etiqueta y la vista del panel que se abre al entrar, como las arma `visorCambiar`. */
+function admEntradaPintar(d, params, fallback){
+  const label = (d.visor && d.visor.empresa) ? d.visor.empresa : dashScopeTodas();
+  onDashData(d, label, params, d.vista || fallback || 'medico');
+  /* H1 · la vista de entrada, para que «atrás» vuelva a ella y no a la de los nombres (ver `dashAtras`). Se anota con el panel ya
+     armado (`adminLente` lee `DASH`), así que la ← que `onDashData` acaba de pintar se vuelve a decidir con la entrada puesta. */
+  try { const L = adminLente(); _admEntrada = L ? { empresa: L.empresa, vista: L.vista, enCasa: L.enCasa } : null; } catch(e){ _admEntrada = null; }
+  try { dashUpdateBackBtn(); } catch(e){}
+}
 /* ⚠️ P386 · A · «QUÉ ESTÁ MIRANDO EL ADMINISTRADOR», EN UN SOLO LUGAR (R21).
    El administrador mira una empresa por dos puertas (ADR 014): «Trabajar sobre» (`#dashEmpAdmin`, escribe, queda en
    `DASH.f.emp` con el rol `admin`) y el visor (`#visorEmpresa` + `#visorVista`, sólo lectura, queda en `DASH.visor`).
@@ -23162,6 +23378,22 @@ function visorVolverTodas(){
   const e = document.getElementById('visorEmpresa'), v = document.getElementById('visorVista');
   if (e) e.value = ''; if (v) v.value = 'medico';
   visorCambiar(true);   // P393 · si falla, el próximo «atrás» cierra (ver `dashAtras`)
+}
+/* P423 · verificador, H1 · la vista con la que se abrió el panel del administrador (empresa y vista, como las dice `adminLente`).
+   La anota `admEntradaPintar`, que es por donde pasan las tres entradas (al abrir la app, la sesión guardada y la contraseña); los
+   cambios del visor no la tocan. Sin anotar, la vuelta es a la casa, como antes de P423. R16: `var` sin valor, para no pisarla. */
+var _admEntrada;
+function admEnEntrada(L){
+  const e = _admEntrada;
+  return !!(L && e && L.empresa === e.empresa && L.vista === e.vista);
+}
+/* ¿El panel se abrió en una vista que no es la casa? Con la misma lente que la decide (`adminLente().enCasa`), anotada al entrar. */
+function admEntradaFueraDeCasa(){ const e = _admEntrada; return !!(e && !e.enCasa); }
+function visorVolverEntrada(){
+  const ent = _admEntrada || { empresa: '', vista: 'medico' };
+  const e = document.getElementById('visorEmpresa'), v = document.getElementById('visorVista');
+  if (e) e.value = ent.empresa; if (v) v.value = ent.vista;
+  visorCambiar(true);   // la misma marca de P393: si falla, el próximo «atrás» cierra
 }
 function visorPintar(){
   const b = document.getElementById('visorBloque'); if (!b) return;
@@ -23245,10 +23477,30 @@ function visorPintar(){
    la pestaña Más ni la ← del gate, así que el interruptor va donde él está (revisión adversarial). */
 function admCerrarSesion(btn){
   if (!confirm(t('adm_salir_confirmar'))) return;
-  try { sesionAvisarCierre([K_DASH_CREDS_ADM]); } catch(e){}   // P422 · sólo la de administrador, como dice el aviso
-  try { localStorage.removeItem(K_DASH_CREDS_ADM); } catch(e){}
+  admRetirar();
   try { closePortalUI(); } catch(e){}
   showToast(t('adm_salido'));
+}
+/* P423 · LO QUE RETIRAN LOS DOS «CERRAR SESIÓN DE ADMINISTRADOR» (el del visor y el de «Más»), en un solo lugar. Su aviso dice
+   «Se va a retirar el acceso de administrador de este dispositivo», y hay tres cosas que lo dan: el token (lo cierra también el
+   servidor, P422), la marca de la pestaña con la contraseña en memoria (la de «Más → Ver como administrador»), y lo que el visor
+   recuerda de la última vista. Antes cada botón retiraba una parte: el del visor dejaba vivo «Ver como…» si se había escrito la
+   contraseña ahí, y el de «Más» dejaba vivo el token. */
+function admRetirar(){
+  try { sesionAvisarCierre([K_DASH_CREDS_ADM]); } catch(e){}   // P422 · sólo la de administrador, como dice el aviso
+  admOlvidarAca();
+}
+/* Lo que el teléfono guarda del administrador, sin avisar al servidor: el token, la vista recordada, la marca de la pestaña y la
+   contraseña en memoria. La usan `admRetirar` y «Cerrar sesión en este dispositivo» (`portalOlvidarDispositivo`), que avisa al
+   servidor por su cuenta (P423 · verificador, H4: aquélla borraba el token y dejaba lo demás, y la entrada siguiente abría en la
+   vista recordada). */
+function admOlvidarAca(){
+  try { localStorage.removeItem(K_DASH_CREDS_ADM); } catch(e){}
+  try { admVisorOlvidar(); } catch(e){}
+  try { sessionStorage.removeItem(K_ADM_OK); } catch(e){}
+  ADM_PASS = '';
+  try { const pn = document.getElementById('admPanel'); if (pn) pn.hidden = true; } catch(e){}
+  try { miRolPintar(); } catch(e){}
 }
 function visorInfoToggle(){
   const g = document.getElementById('visorGuia'), b = document.getElementById('visorInfoBtn');
@@ -23296,6 +23548,7 @@ function visorCambiar(volviendo){
       if (!cargaVigente(carga)) return;
       if (!d || !d.ok){ showToast(tError(d)); volverAlDeAntes(); return; }
       if (d.visorError === 'empresa') showToast(t('ts_visor_empresa_no'));
+      admVisorRecordar(d, params);   // P423 · lo elegido queda para la próxima vez que se entre como administrador (no se guarda con `visorError`)
       const label = (d.visor && d.visor.empresa) ? d.visor.empresa : dashScopeTodas();   // P191 · el canónico: es dato (ver dashScopeTodas)
       visorPlegar(false);   // la acción terminó: el visor vuelve a ocupar una línea
       onDashData(d, label, params, d.vista || vis, fIni);
@@ -23366,7 +23619,8 @@ function portalLoginAdmin(btn){
   if (!pass){ errEl.textContent = t('adm_ingresa_clave'); return; }
   /* `recordar:'1'`: el servidor emite la sesión (S4) en la misma respuesta; se guarda el token y
      desde ahora este dispositivo entra directo. La contraseña se usa sólo acá. */
-  const params = { action:'supervisor', usuario:'*', empresa:'*', pass, dispositivoId:dispositivoId(), recordar:'1' };
+  /* P423 · con la última empresa y vista del visor (la primera vez, Dirección): `admParamsEntrada` */
+  const params = admParamsEntrada({ action:'supervisor', usuario:'*', empresa:'*', pass, dispositivoId:dispositivoId(), recordar:'1' });
   const carga = cargaIniciar({ btn: btn, gate: document.getElementById('portalGate') });
   btnSpin(btn, true, t('lgn_entrando'));
   conBloqueo('#portalGate', dashRequest(params)
@@ -23381,8 +23635,22 @@ function portalLoginAdmin(btn){
       if (d.sesion){
         try { localStorage.setItem(K_DASH_CREDS_ADM, JSON.stringify({ usuario:'*', token:d.sesion })); } catch(e){}
         paramsSesion.pass = d.sesion;
+        try { miRolPintar(); } catch(e){}   // P423 · con la sesión de administrador, «Mi acceso al panel» se va
       }
-      onDashData(d, dashScopeTodas(), paramsSesion, 'medico');   // admin = acceso total
+      /* P423 · la empresa ya no existe: se entra a «Todas · Dirección», con la sesión recién llegada. */
+      if (admEntradaFallida(d, paramsSesion)){
+        admVisorOlvidar(); showToast(t('ts_visor_empresa_no'));
+        /* H5 · la sesión que acaba de llegar, aunque guardarla haya fallado (el almacenamiento lleno): releerla la perdía.
+           ⚠️ Verificador, segunda vuelta, hallazgo 4 · SIN SESIÓN (la emisión falló en el servidor), con la contraseña: es lo que
+           llevan igual todos los pedidos que siguen (`paramsSesion.pass`). Antes se pintaba lo que llegó, «Todas · Servicio
+           médico», con nombres, y un «atrás» desde otra vista la dejaba guardada como entrada. La contraseña no se guarda:
+           `portalAutoLoginSupervisor` la usa para el pedido y, si entra, la cambia por una sesión (`dashMigrarCredsAToken`, que
+           guarda sólo el token). */
+        const ses = d.sesion ? { usuario: '*', token: d.sesion } : admSesionGuardada();
+        portalAutoLoginSupervisor(ses || { usuario: '*', pass: paramsSesion.pass }, K_DASH_CREDS_ADM, { todas: true });
+        return;
+      }
+      admEntradaPintar(d, paramsSesion, 'medico');   // admin = acceso total; con el visor, la vista elegida
     })
     .catch(() => { btnSpin(btn, false); errEl.textContent = t('sin_conexion') + '.'; }));
 }
@@ -37188,7 +37456,10 @@ function avanzarAlta(){
      tapada y eligiendo entre quedar afuera o tirar tests ya hechos: R7 rota justo en el arranque y
      justo para la población que más está sin señal. Sin red no se pide, no se marca nada, y el
      próximo arranque con conexión lo vuelve a ofrecer —que es la garantía de P170b intacta. */
-  if (!rolYaOfrecido() && SHEETS_DASHBOARD_URL && !simulando() && offHayConexion()){
+  /* ⚠️ P423 · NI CON SESIÓN DE ADMINISTRADOR EN EL TELÉFONO. El administrador ya ve esos paneles por el visor, y esta pantalla
+     le tapaba la app pidiendo la contraseña de un panel, con «Salir» como única otra salida (que es cerrar sesión). No se marca
+     nada: si la sesión de administrador se cierra, el próximo arranque lo vuelve a ofrecer, que es la garantía de P170b. */
+  if (!rolYaOfrecido() && SHEETS_DASHBOARD_URL && !simulando() && offHayConexion() && !admSesionGuardada()){
     if (rolOfrecerAbrir(true)) return;   // P170 · en el alta, sin «Ahora no»
   }
   /* 5 · Z4 · La contraseña propia. Va ÚLTIMO y sólo una vez por persona: es lo único opcional del
@@ -38330,7 +38601,9 @@ function miRolPintar(){
   const activo = !!(p.esSupervisor || p.esServicioMedico);
   const prop = rolPropuesto(p);
   const hayDonde = !!(p.cedula && p.empresa && SHEETS_DASHBOARD_URL && !simulando());
-  btn.style.display = ((prop || activo) && hayDonde) ? '' : 'none';
+  /* P423 · tampoco con sesión de administrador en el teléfono: esos paneles ya los ve por el visor (ver `avanzarAlta`). Se
+     repinta al guardar o retirar esa sesión (`portalLoginAdmin`, `admEntrar`, `admRetirar`). */
+  btn.style.display = ((prop || activo) && hayDonde && !admSesionGuardada()) ? '' : 'none';
   const ds = document.getElementById('miRolDs');
   if (ds) ds.textContent = activo ? t('mi_rol_d_si') : t('mi_rol_d', { rol: rolNombre(prop) });
 }
@@ -38374,8 +38647,14 @@ function continuarAlta(){ avanzarAlta(); }
    de antes. Y es coherente con Q4c, que ya decidió que lo que autoriza es el token y no el perfil.
    ⚠️ El orden importa: `_complete` PRIMERO. Quien es empleado y además gestiona tiene que ver su
    app, no el panel — el panel lo abre desde Estadísticas cuando quiera. */
+/* ⚠️ P423 · Y EL TELÉFONO DEL ADMINISTRADOR ABRE COMO ADMINISTRADOR (Franco, F130: «su celular es el de admin… y debería de
+   darle menos problema»). Con perfil, `continuarAlta()` corre igual —su inicio queda debajo y la ✕ vuelve a él— y el panel se
+   abre encima; sin perfil, va antes que los paneles de empresa, porque el administrador ya los ve todos. Ver `admAbrirAlArrancar`. */
 if (_complete){
   continuarAlta();
+  admAbrirAlArrancar(true);
+} else if (admAbrirAlArrancar(false)){
+  /* entró como administrador */
 } else if (portalTieneSesionDeEmpresa()){
   portalAbrirDirecto();
 } else {
@@ -38422,7 +38701,10 @@ function appOcupada(){
      el día que se agrega, sin que nadie tenga que acordarse de sumarla acá. */
   const abiertos = document.querySelectorAll('.overlay.show, .ios-modal.show');
   for (let i = 0; i < abiertos.length; i++){
-    const campos = abiertos[i].querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]), textarea');
+    /* P423 · `[data-fijo]`: el usuario oculto de los formularios del administrador (`adminForm`, `admForm`) trae su valor
+       escrito en el HTML para el llavero del teléfono; no es algo que la persona haya tipeado. Sin esta exclusión, con el
+       portal abierto la app no se actualizaba nunca: el campo vive en `#portalOverlay` aunque el gate esté oculto. */
+    const campos = abiertos[i].querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([data-fijo]), textarea');
     for (let j = 0; j < campos.length; j++){
       if (String(campos[j].value || '').trim()) return true;
     }
