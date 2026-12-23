@@ -659,33 +659,14 @@
      cualquier cosa dibujada encima es un salto.
      `display:none` y no `opacity:0`: una transición acá vuelve a introducir el parpadeo. */
   body.listo #preCarga { display: none; }
-  /* Aviso de versión nueva: abajo, sobre la barra de navegación, sin tapar contenido. */
-  /* ⚠️ TRES DEFECTOS CORREGIDOS ACÁ, los tres míos y del mismo día (auditoría 2026-09-03):
-     · `color: var(--card)` sobre `background: var(--sobre-claro)` daba **1,05:1 en tema oscuro** —
-       los dos son el mismo azul oscuro. El texto y la × desaparecían y quedaba un rectángulo con un
-       botón naranja flotando. `--sobre-claro` es TINTA para superficies claras, no fondo.
-     · Sin `width`, un `position:fixed` con `left:50%` calcula su ancho contra lo que queda a la
-       derecha: la barra medía **207 px** en un teléfono, con el mensaje partido en seis renglones.
-       El `max-width` no llegaba a aplicarse nunca. `.dash-remember` ya tenía la fórmula correcta.
-     · A `bottom:5.2rem` se montaba sobre el cartel de "recordar dispositivo" (5rem) y le tapaba los
-       botones — el MISMO choque que ya se pagó con `.gest-fab` y por el que ese cartel está a 5rem.
-       Va arriba de esa franja, que está reservada.
-       ⚠️ P392 · 9,2rem TAMPOCO ALCANZA con el cartel a la vista: el cartel arranca a 5rem pero mide
-       ~154 px, y la barra le quedaba en el medio. Con el cartel abierto, `versionBarraUbicar()` le
-       pone un `bottom` propio, encima de él; este 9,2rem es la posición del resto del tiempo. */
-  .ver-nueva { position: fixed; left: 50%; transform: translateX(-50%); bottom: 9.2rem; z-index: 1100;   /* P187 · era 60: se muestra sólo con un overlay (1000) abierto y nacía tapada; 1100 = el toast */
-    display: flex; align-items: center; gap: .5rem;
-    width: calc(100% - 2rem); max-width: 460px; box-sizing: border-box;
-    background: var(--sobre-claro); color: var(--sobre-claro-txt); border-radius: 12px;
-    padding: .5rem .6rem .5rem .8rem; box-shadow: 0 8px 24px rgba(0,0,0,.28); font-size: .78rem; }
-  .ver-nueva span { flex: 1; min-width: 0; }
-  .ver-nueva button { min-height: 44px; padding: 0 .7rem; border: none; border-radius: 8px;
-    font-family: inherit; font-weight: 700; font-size: .76rem; cursor: pointer; flex-shrink: 0;
-    background: var(--orange-solido); color: var(--sobre-claro-txt); transition: transform .12s ease; }
-  /* Respuesta al toque: con guantes y red mala, sin acuse la gente toca tres veces. */
-  .ver-nueva button:active { transform: scale(.97); }
-  .ver-nueva .vn-x { background: transparent; color: inherit; font-size: 1.1rem; padding: 0 .4rem;
-    min-width: 44px; opacity: .8; }
+  /* ⚠️ P322 · LA TAPA DE «VOLVER A ABRIR». Al volver del fondo después de una apertura (`versionAlVolver`), la app tapa con
+     ESTA MISMA pantalla mientras el worker revisa si hay versión nueva: si la hay, recarga debajo y la persona ve abrir la app,
+     no refrescarse (F065). Encima de todas las ventanas (la más alta es 1200) y SÍ toma los toques: con `pointer-events:none`
+     un toque atravesaría el logo y apretaría un botón que la persona no ve.
+     Hasta P322 acá vivía la barra «Hay una versión nueva · Actualizar» (`.ver-nueva`). Se fue: en la sesión ya no se recarga, así
+     que no había nada que ofrecer. Su historia (contraste en oscuro, el ancho, el choque con el cartel de recordar de P392) está
+     en git, en la versión 7.82. */
+  body.listo.abriendo #preCarga, body.abriendo #preCarga { display: flex; z-index: 2000; pointer-events: auto; }
 
   html { background: var(--navy-deep); -webkit-text-size-adjust: 100%; overflow-x: hidden;
     overscroll-behavior-y: none; }
@@ -8564,7 +8545,7 @@
 
 <script>
 /* ════════════════ CONFIG ════════════════ */
-const APP_VERSION = '7.82';                 // ← Subí este número en cada actualización
+const APP_VERSION = '7.83';                 // ← Subí este número en cada actualización
 const EVA_PHONE   = '584129089379';        // WhatsApp de EVA
 const SHEETS_DASHBOARD_URL = 'https://script.google.com/macros/s/AKfycbwAM6BtyPn6pAC1D8OzlbkX1PGGWStngBQNGW9TLGOU0LtlUyHudhxcYeR5Wa2s5Uuy/exec';
 const WEB_SILVA = 'https://www.aeroambulanciasilva.com/';   // web de Aeroambulancias Silva
@@ -9631,9 +9612,6 @@ const I18N = {
          y el servicio se está expandiendo a plantas (R14). "Ausente" funciona en los dos. */
       hs_no_tocaba:'{n} personas estuvieron ausentes hoy y no se cuentan en la cobertura.',
       hs_no_tocaba_1:'1 persona estuvo ausente hoy y no se cuenta en la cobertura.',
-      ver_nueva:'Hay una versión nueva de la app.', ver_nueva_btn:'Actualizar',
-      ver_nueva_enviando_1:'Hay una versión nueva. Enviando 1 registro antes de actualizar…',   // P193
-      ver_nueva_enviando_n:'Hay una versión nueva. Enviando {n} registros antes de actualizar…',
       aus_marcar:'Marcar como ausente hoy', aus_marcar_corto:'Marcar ausente',
       aus_quitar:'Volver a contarlo hoy', aus_no_guardia:'No está hoy', aus_vuelve:'Volver a contar',
       aus_puesta:'{p} no se cuenta hoy', aus_quitada:'{p} vuelve a contarse hoy',
@@ -12000,9 +11978,6 @@ const I18N = {
       idc_cob_filtro:'With a filter, how many people are still unmeasured is unknown: the percentage only covers people with data.',
       hs_no_tocaba:'{n} people were absent today and are not counted in coverage.',
       hs_no_tocaba_1:'1 person was absent today and is not counted in coverage.',
-      ver_nueva:'A new version of the app is available.', ver_nueva_btn:'Update',
-      ver_nueva_enviando_1:'A new version is available. Sending 1 record before updating…',
-      ver_nueva_enviando_n:'A new version is available. Sending {n} records before updating…',
       aus_marcar:'Mark as absent today', aus_marcar_corto:'Mark absent',
       aus_quitar:'Count them again today', aus_no_guardia:'Off today', aus_vuelve:'Count again',
       aus_puesta:'{p} is not counted today', aus_quitada:'{p} counts again today',
@@ -14963,10 +14938,6 @@ function offAltoPublicar(){
         try { dashDesplegablesAjustar(); } catch(e){}
         try { dashCabAjustar(); } catch(e){}
       }
-      /* Y la barra de «versión nueva» (P392), que se ubica arriba de la pregunta de «¿recordar este dispositivo?»: la reserva
-         sube la pregunta, y con la barra ya ubicada la tapaba entera (375×667: barra en 363–423, pregunta en 383–417;
-         verificador de la fase 3). Ella sola mira la clase del cartel de recordar y del portal, no la del cartel de envíos. */
-      try { versionBarraUbicar(); } catch(e){}
     }
   } catch(e){}
   offVigilar();
@@ -16176,6 +16147,10 @@ function cicloDetenidoRevisarAlVolver(){
 function cicloDetenidoRevisarAhora(){
     try {
       if (document.hidden){ cicloDetenidoRevisarAlVolver(); return; }   // oculta: se revisa apenas vuelva a verse
+      /* P322 · verificador, H3 · con la tapa de la apertura puesta (`versionAlVolver`) el aviso saldría DEBAJO y quedaría marcado
+         como visto sin que nadie lo viera; y si la apertura recarga, ya no vuelve a salir. Se reintenta en 1,5 s: la tapa dura lo que
+         tarda el worker (con su seguro de 9 s), y si recarga, la página nueva revisa sola al pintar el inicio. */
+      if (document.body.classList.contains('abriendo')){ cicloDetenidoRevisar(); return; }
       const plan = cicloPlan(cicloYo());
       const ciclos = cicloAgruparTodos(cicloMioAll(), cicloTotalMin(plan) * 60000) || [];
       const ahora = Date.now();
@@ -20955,9 +20930,13 @@ const TOAST_REPONER_MAX_MS = 15 * 60000;   // pasado esto en segundo plano, el a
 function toastAnotarAlOcultarse(){
   if (_toastVivo && Date.now() < _toastVivo.hasta){ _toastVivo.ocultoEn = Date.now(); _toastPendiente = _toastVivo; }
 }
+/* P322 · ¿el toast pendiente se repone al volver? Lo preguntan los dos que necesitan saberlo igual: `toastReponerAlVolver`, que lo
+   repone, y `appOcupada`, que con un «Deshacer» por reponer no deja recargar. Una sola cuenta (R21): si las dos derivaran el tope de
+   15 minutos por su lado, un día una repondría el botón que la otra ya dio por vencido. */
+function toastSeRepondra(p){ return !!p && (Date.now() - (p.ocultoEn || 0)) <= TOAST_REPONER_MAX_MS; }
 function toastReponerAlVolver(){
   const p = _toastPendiente; _toastPendiente = null;
-  if (!p || (Date.now() - (p.ocultoEn || 0)) > TOAST_REPONER_MAX_MS){ hideToast(); return; }
+  if (!toastSeRepondra(p)){ hideToast(); return; }
   const boton = p.boton;
   showToast(p.msg, p.ms);
   if (boton){ document.getElementById('toast').appendChild(boton); if (_toastVivo) _toastVivo.boton = boton; }
@@ -21266,11 +21245,11 @@ function openPortalGate(){
      Precargar un nombre de usuario no autoriza nada —entrar sigue necesitando la contraseña— así
      que no hay razón para pedirle perfil a esto. */
   if (c && c.usuario){                                  // credenciales recordadas → prefill
-    document.getElementById('pEmpresa').value = c.usuario;
+    campoPrecargar(document.getElementById('pEmpresa'), c.usuario);   // P322 · marcado: no frena la actualización
     /* S4: la contraseña ya NO se rellena, porque ya no se guarda. Con `autocomplete` puesto, quien
        la tenga en el gestor del sistema la ve ofrecida ahí — cifrada y detrás de la biometría, en
        vez de en claro adentro de la app. `c.pass` sólo existe en dispositivos sin migrar. */
-    document.getElementById('pPass').value = c.pass || '';
+    campoPrecargar(document.getElementById('pPass'), c.pass || '');
     if (btnEntrar) btnEntrar.textContent = t('pg_entrar_a', { x: c.usuario });   // ya está todo cargado: un solo toque
     const pq0 = document.getElementById('portalPorQue'); if (pq0) pq0.hidden = true;   // P178 · ya lo sabe
     /* P177 · y si la vista previa ya no está entre sus paneles, se cae al primero que sí. */
@@ -21287,7 +21266,7 @@ function openPortalGate(){
        no hay nada que elegir; con varios sí, y ahí sigue abriendo en «Mis estadísticas».
        Y el botón nombra la empresa: el campo «Usuario» ya sabía la respuesta y aun así decía
        «Entrar» a secas, como si faltara algo más por decidir. */
-    if (puedeEmpresa && p && p.empresa) document.getElementById('pEmpresa').value = p.empresa;
+    if (puedeEmpresa && p && p.empresa) campoPrecargar(document.getElementById('pEmpresa'), p.empresa);
     const unicoP = (panelesG.length === 1) ? panelesG[0] : null;
     if (btnEntrar) btnEntrar.textContent = (p && p.empresa && unicoP) ? t('pg_entrar_a', { x: p.empresa }) : t('entrar');
     const pq = document.getElementById('portalPorQue');
@@ -38677,7 +38656,8 @@ consentSync();   // si quedó una aceptación sin enviar (se firmó antes de exi
    "no se puede actualizar nunca".
    Pero recargar SIEMPRE tampoco: quien está a mitad de un PVT pierde 90 segundos de medición.
    Entonces se recarga sola salvo que haya algo que se pierda, y en ese caso se reintenta al
-   terminar. Función declarada porque la llama el camino de arranque (R16). */
+   terminar. Función declarada porque la llama el camino de arranque (R16).
+   P322 · desde acá sólo se recarga al VOLVER A ABRIR la app (`versionAlVolver`); esto decide si esa apertura puede. */
 function appOcupada(){
   /* El PVT mide milisegundos de reacción: recargarlo por la mitad tira el test entero.
      ⚠️ Se exige que el overlay esté ABIERTO además de que `#pvtRun` esté visible. `display`
@@ -38700,16 +38680,64 @@ function appOcupada(){
      Se pregunta por el CONTENIDO, no por una lista de ids: así una pantalla nueva queda cubierta
      el día que se agrega, sin que nadie tenga que acordarse de sumarla acá. */
   const abiertos = document.querySelectorAll('.overlay.show, .ios-modal.show');
+  const puertaUsada = portalPuertaYaUsada();   // P322 · verificador, H1
   for (let i = 0; i < abiertos.length; i++){
     /* P423 · `[data-fijo]`: el usuario oculto de los formularios del administrador (`adminForm`, `admForm`) trae su valor
        escrito en el HTML para el llavero del teléfono; no es algo que la persona haya tipeado. Sin esta exclusión, con el
        portal abierto la app no se actualizaba nunca: el campo vive en `#portalOverlay` aunque el gate esté oculto. */
     const campos = abiertos[i].querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([data-fijo]), textarea');
     for (let j = 0; j < campos.length; j++){
-      if (String(campos[j].value || '').trim()) return true;
+      const v = String(campos[j].value || '');
+      /* P322 · lo que escribió la APP (`campoPrecargar`) no se pierde al recargar: la app lo vuelve a poner. Cuenta en cuanto
+         la persona lo cambia. Sin esto, el usuario que `openPortalGate` precarga frenaba la actualización de toda la sesión
+         a quien usa el panel (lo midió P301): el campo vive en `#portalOverlay`, abierto mientras se mira el panel. */
+      if (campos[j].dataset && campos[j].dataset.precargado !== undefined && v === campos[j].dataset.precargado) continue;
+      if (puertaUsada && campos[j].closest('#portalGate')) continue;
+      if (v.trim()) return true;
     }
   }
+  /* P322 · verificador, H3 · UN «DESHACER» VIVO TAMBIÉN ES ALGO EN CURSO. Los dos que hay (la ausencia y la operación del panel,
+     `showToastAccion`) duran 4 s, y si la persona se fue de la app con uno a la vista, P188 se lo repone al volver, hasta 15 minutos
+     después. Recargar se lo quitaba; y con la tapa puesta (z 2000, el toast va en 1100) el repuesto vencía debajo si el worker
+     tardaba. Se mira el pendiente (al volver, antes de reponerlo: `versionAlVolver` corre primero) y el que está a la vista. Esa
+     vuelta no actualiza; la apertura siguiente, sí. El aviso SIN botón no frena: no deja nada sin hacer. */
+  try {
+    if (_toastPendiente && _toastPendiente.boton && toastSeRepondra(_toastPendiente)) return true;
+    if (_toastVivo && _toastVivo.boton && Date.now() < _toastVivo.hasta) return true;
+  } catch(e){}
   return false;
+}
+/* P322 · verificador, H1 · ¿Lo tecleado en la puerta del panel (usuario y contraseña) YA SE USÓ, y el teléfono guarda la sesión que
+   lo reemplaza? Entonces recargar no pierde nada: se vuelve a ese panel sin escribir la contraseña. Sin esto, quien entraba
+   ESCRIBIENDO no se actualizaba nunca mientras tuviera el panel abierto: entrar no vacía los campos (el gestor de contraseñas los
+   lee) y `#portalOverlay` queda abierto todo ese rato.
+   «Guarda la sesión» se pregunta a los mismos que la usan para volver a entrar: `rolCredGuardada` (la ranura que escribe
+   `dashSaveCreds`, derivada igual de `DASH.vista`) y `admSesionGuardada` (`openPortal`, `splashAdmin`, `admAbrirAlArrancar`).
+   ⚠️ Sin sesión guardada («Ahora no», o el administrador sin la que emite el servidor) lo tecleado es lo único que tiene para
+   volver a entrar, y sigue contando: recargar le pediría la contraseña otra vez. La demostración no trae usuario: cuenta siempre.
+   ⚠️ Y sólo con el panel A LA VISTA, abierto con ESE usuario: con la puerta a la vista, o con otro usuario tecleado (un segundo
+   intento que no entró), lo de la puerta es lo que la persona está haciendo.
+   Función declarada (R16); `DASH` es `let`, así que va adentro del `try` (R16: `typeof` no protege de la zona muerta). */
+function portalPuertaYaUsada(){
+  try {
+    const dash = document.getElementById('portalDash');
+    if (!dash || dash.style.display === 'none' || !DASH || !DASH.params) return false;
+    const usuario = String(DASH.params.usuario || '');
+    if (!usuario) return false;
+    if (usuario === '*') return !!admSesionGuardada();
+    const escrito = document.getElementById('pEmpresa');
+    if (!escrito || String(escrito.value || '').trim() !== usuario) return false;
+    const v = DASH.vista;
+    const c = rolCredGuardada(v === 'medico' ? 'medico' : (v === 'hseq' ? 'hseq' : 'supervisor'));
+    return !!(c && c.usuario === usuario);
+  } catch(e){ return false; }
+}
+/* P322 · Escribe en un campo un valor que pone la APP, no la persona, y lo marca para `appOcupada()`. Se marca con lo que
+   quedó en el campo (no con `v`): un `maxlength` o el tipo del campo pueden cambiar lo que se asignó. */
+function campoPrecargar(el, v){
+  if (!el) return;
+  el.value = v;
+  el.dataset.precargado = el.value;
 }
 
 /* ⚠️ P193 · LOS ENVÍOS EN VUELO TAMBIÉN FRENAN LA RECARGA. `appOcupada()` mira pantallas con algo escrito; esto mira
@@ -38737,148 +38765,82 @@ function enviosEnVuelo(){
 /* El único `location.reload()` de la actualización: una indirección para que las pruebas puedan medir cuándo se
    recarga sin recargar de verdad. */
 function versionRecargar(){ location.reload(); }
-/* ════ P191 · UNA SOLA RECARGA POR VERSIÓN ════
-   El flujo normal era: el SW sirve la app cacheada, revalida, manda `version-nueva` → `versionAplicar()` → recarga
-   (la app ya es la nueva) → el `sw.js` nuevo se instala → `controllerchange` → OTRA recarga, de una app que ya era la
-   nueva. Con la cola arrancando, la segunda mostraba «Enviando N registros antes de actualizar…» unos segundos.
-   Ahora, al cambiar de controlador, la app le PREGUNTA al worker nuevo qué `APP_VERSION` tiene en su caché (el SW
-   contesta por el puerto del MessageChannel: ver `version?` en sw.js) y recarga sólo si es MÁS NUEVA que la cargada:
-   · la misma → ya es ésta, no hay nada que aplicar;
-   · más vieja → el caché del worker nació con una copia atrasada (CDN): recargar sería volver atrás; la revalidación
-     de la próxima apertura lo corrige;
-   · más nueva, o no contesta a tiempo → `versionAplicar()`, la misma puerta de siempre (el default es el de antes). */
-const VERSION_PREGUNTA_MS = 1500;
-function versionPreguntarAlSW(tope){
-  return new Promise(resolve => {
-    let listo = false;
-    const fin = v => { if (listo) return; listo = true; resolve(v); };
-    try {
-      const ctrl = navigator.serviceWorker && navigator.serviceWorker.controller;
-      if (!ctrl) return fin(null);
-      const canal = new MessageChannel();
-      canal.port1.onmessage = ev => fin((ev.data && ev.data.tipo === 'version' && ev.data.app) ? String(ev.data.app) : null);
-      ctrl.postMessage({ tipo: 'version?' }, [canal.port2]);
-      setTimeout(() => fin(null), tope || VERSION_PREGUNTA_MS);
-    } catch(e){ fin(null); }
-  });
-}
-// ¿`a` es más nueva que `b`? Compara por tramos numéricos ('6.70' > '6.69', '7.0' > '6.99'). Con algo que no sea
-// una versión devuelve false: la duda no dispara una recarga sola, y la falta de respuesta ya recarga por su lado.
-function versionEsMasNueva(a, b){
-  const pa = String(a || '').split('.').map(Number), pb = String(b || '').split('.').map(Number);
-  if (!pa.length || pa.some(isNaN) || pb.some(isNaN)) return false;
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++){
-    const x = pa[i] || 0, y = pb[i] || 0;
-    if (x !== y) return x > y;
-  }
-  return false;
-}
-// Devuelve la promesa con la decisión ('ya-es-esta' | 'mas-vieja' | 'aplicar') para poder medirla.
-function versionAlCambiarControlador(tope){
-  return versionPreguntarAlSW(tope).then(app => {
-    if (app && app === APP_VERSION) return 'ya-es-esta';
-    if (app && !versionEsMasNueva(app, APP_VERSION)) return 'mas-vieja';
-    versionAplicar();
-    return 'aplicar';
-  });
-}
-/* Aplica la versión nueva. Si hay algo en curso —una pantalla con datos o un envío viajando—, avisa con la barra y
-   reintenta cada 2 s en vez de rendirse: así el caso "estaba ocupado" termina actualizando igual, sin depender de que
-   nadie toque nada, y sin abortar un envío. */
-var versionEspera;
-function versionAplicar(){
-  if (!appOcupada() && !enviosEnVuelo()){ versionRecargar(); return; }
-  try { versionNuevaAvisar(); } catch(e){}
-  /* Se guarda el temporizador y no se instala dos veces: sin esto quedaba uno nuevo por cada
-     aviso, corriendo por el resto de la sesión sin que nadie los pudiera apagar. */
-  if (versionEspera) return;
-  versionEspera = setInterval(versionEsperaTick, 2000);
-}
-function versionEsperaTick(){
-  try { versionAvisoPintar(); } catch(e){}
-  if (appOcupada() || enviosEnVuelo()) return;
-  if (versionEspera){ clearInterval(versionEspera); versionEspera = null; }
-  versionRecargar();
+
+/* ════ P322 · LA APP SE ACTUALIZA AL ABRIR, Y NUNCA MIENTRAS SE USA ════                                   (2026-12-23)
+   Franco (F065): «que se fuerce actualizar cuando la persona abre la app (que no se vea tipo que se refresca, que
+   simplemente tarde un poco más en abrir pero que actualice bien; o sea, si está usándola no debe actualizarse ahí porque
+   le corta lo que hace)».
+   · ABRIRLA DE CERO lo resuelve el worker (`appNavegar`, en sw.js): decide qué versión servir ANTES de pintar, con un
+     pedido condicional y tope. No hay recarga al abrir.
+   · VOLVER DEL FONDO después de un rato también es abrirla: el teléfono no cierra la app al cambiar de aplicación, y quien
+     la deja minimizada no la abriría «de cero» nunca. Es la misma definición de P394b (`CLV_APERTURA_MIN`, 10 minutos).
+     Si no hay nada en curso, `versionAlVolver` tapa con la pantalla de arranque, le pregunta al worker y, si hay una
+     versión nueva, recarga DEBAJO de la tapa: la persona ve abrir la app, no refrescarse.
+   · EN LA SESIÓN NO SE RECARGA NUNCA. Una versión que llega en el medio (un despliegue, el `sw.js` nuevo) queda guardada
+     en el worker para la próxima apertura, y la app no hace nada.
+   Hasta acá (P092 → P191 → P193 → P392) la app recargaba apenas no hubiera nada en curso, con una barra «Hay una versión
+   nueva · Actualizar» para cuando sí lo había, y cortaba lo que la persona hacía aunque no hubiera escrito nada: estaba
+   leyendo su resultado, o en el medio de elegir. Esa barra se fue; su historia está en git, en la versión 7.82. */
+var _versionOcultaDesde;   // R16 · sin asignar. Cuándo se fue la app al fondo: lo anota el oyente de `visibilitychange`
+var _versionTapaSeguro;    // R16 · sin asignar. El reloj que destapa sola si el worker no termina de contestar
+/* Lo que se espera el «revisando» del worker. Uno de antes de P322 no conoce `revisar` y no contesta nada: sin esto, la
+   pantalla quedaría tapada hasta el seguro. Generoso a propósito: un worker detenido tarda en despertar, y rendirse antes
+   de tiempo deja pasar la versión nueva (la toma la apertura siguiente, pero ésta ya no). */
+const VERSION_ACUSE_MS = 1500;
+/* Y el resultado: el tope total del worker para bajar una versión nueva (`RED_TOTAL_MS`, 6 s) más margen. */
+const VERSION_REVISION_MS = 8000;
+
+/* La tapa: la misma pantalla de arranque (`#preCarga`), encima de todo y tomando los toques. Con el seguro: pase lo que pase
+   con el worker, a los VERSION_REVISION_MS + 1 s se destapa sola. Una app tapada para siempre es peor que una vieja. */
+function versionTapar(si){
+  try {
+    if (_versionTapaSeguro){ clearTimeout(_versionTapaSeguro); _versionTapaSeguro = null; }
+    document.body.classList.toggle('abriendo', !!si);
+    if (si) _versionTapaSeguro = setTimeout(() => versionTapar(false), VERSION_REVISION_MS + 1000);
+  } catch(e){}
 }
 
-/* El aviso de "hay una versión nueva". Sólo se ve si `versionAplicar()` encontró la app ocupada;
-   es la salida manual para quien quiera cortar el test y actualizar ya. P193 · si lo que frena es un envío en vuelo,
-   lo dice («Enviando N registros antes de actualizar…»), y el botón espera a que termine en vez de abortarlo. */
-function versionNuevaAvisar(){
-  if (document.getElementById('verNuevaBar')) return;
-  const b = document.createElement('div');
-  b.id = 'verNuevaBar';
-  b.className = 'ver-nueva';
-  b.innerHTML = '<span id="verNuevaTx"></span>' +
-    '<button type="button" id="verNuevaBtn" onclick="versionRecargarAhora(this)">' + esc(t('ver_nueva_btn')) + '</button>' +
-    '<button type="button" class="vn-x" onclick="this.parentNode.remove()" aria-label="' + esc(t('cerrar')) + '">×</button>';
-  document.body.appendChild(b);
-  versionAvisoPintar();
+/* Le pregunta al worker si hay una versión más nueva que ÉSTA (`APP_VERSION`). Resuelve con lo que contestó el worker
+   ('nueva' | 'igual' | 'sin-red' | 'tope' | 'error' | 'mas-vieja' | 'no-es-la-app' | 'sin-guardado') o con
+   'sin-acuse' (no contestó: un worker viejo) y 'sin-respuesta' (acusó y no terminó a tiempo). Nunca rechaza. */
+function versionPreguntarRevisar(ctrl){
+  return new Promise(resolve => {
+    let listo = false, acuse = false;
+    const fin = v => { if (listo) return; listo = true; resolve(v); };
+    try {
+      const canal = new MessageChannel();
+      canal.port1.onmessage = ev => {
+        const d = ev.data || {};
+        if (d.tipo === 'revisando'){ acuse = true; return; }
+        if (d.tipo === 'revisado') fin(String(d.estado || 'error'));
+      };
+      ctrl.postMessage({ tipo: 'revisar', app: APP_VERSION }, [canal.port2]);
+      setTimeout(() => { if (!acuse) fin('sin-acuse'); }, VERSION_ACUSE_MS);
+      setTimeout(() => fin('sin-respuesta'), VERSION_REVISION_MS);
+    } catch(e){ fin('error'); }
+  });
 }
-function versionAvisoPintar(){
-  const tx = document.getElementById('verNuevaTx'); if (!tx) return;
-  const n = enviosEnVuelo();
-  tx.textContent = n ? t(n === 1 ? 'ver_nueva_enviando_1' : 'ver_nueva_enviando_n', { n: n }) : t('ver_nueva');
-  versionBarraUbicar();   // P392 · después del texto: el alto de la barra cambia con él
-}
-/* P392 · LA BARRA VA ENCIMA DEL CARTEL DE «RECORDAR», NO EN EL MEDIO.
-   El cartel (`.dash-remember`) está a 5rem del fondo de la hoja del portal y mide ~154 px a 390 de ancho: llega hasta
-   ~14,6rem. La barra estaba a 9,2rem —el arreglo del 2026-09-03 la subió «arriba de esa franja», contando sólo dónde
-   ARRANCA el cartel— y le tapaba la pregunta y la bajada: se veían «Sí, recordar» y «Ahora no» sin lo que preguntan, y
-   es la decisión de dejar este dispositivo con la sesión abierta. Medido a 390×844: barra 637-697, cartel 610-764.
-   El alto del cartel cambia con el ancho y con el idioma, así que ningún `bottom` fijo sirve: con el cartel a la vista se
-   mide dónde empieza y la barra va justo encima; sin él, vuelve a la posición del CSS.
-   ⚠️ Se mide con `offsetTop` y no con `getBoundingClientRect`: la hoja y el cartel ENTRAN deslizándose con un `transform`,
-   y el rectángulo a mitad de camino no es el final (en la suite se midió el cartel 231 px más abajo, en el primer cuadro).
-   ⚠️ La referencia es el alto del overlay del portal, que es `fixed` como la barra: las dos se miden contra la misma caja,
-   también cuando la barra del navegador del teléfono aparece o se esconde. */
-function versionBarraUbicar(){
-  const b = document.getElementById('verNuevaBar');
-  if (!b) return;
-  const ov = document.getElementById('portalOverlay');
-  const c = document.getElementById('dashRemember');
-  let arriba = 0, el = c;
-  if (ov && c && ov.classList.contains('show') && c.classList.contains('show')){
-    while (el && el !== ov){
-      arriba += el.offsetTop;
-      el = el.offsetParent;
-      if (el && el !== ov) arriba += el.clientTop;
+
+/* Volver del fondo. `estuvoMs` es cuánto estuvo oculta. Devuelve la promesa con lo que decidió, para poder medirlo:
+   'no-es-apertura' (menos de CLV_APERTURA_MIN) · 'ocupada' (algo en curso: ni se tapa) · 'sin-worker' · 'recarga' ·
+   'ocupada-al-decidir' (había una nueva, pero en lo que tardó el worker empezó un envío) · o lo que contestó el worker.
+   ⚠️ SE VUELVE A MIRAR AL DECIDIR. La tapa toma los toques, así que la persona no pudo escribir nada; pero un envío de la
+   cola sí puede arrancar solo en ese tiempo (`online`, el reintento), y recargar lo abortaría (P193). */
+function versionAlVolver(estuvoMs){
+  if (!(estuvoMs >= CLV_APERTURA_MIN * 60000)) return Promise.resolve('no-es-apertura');
+  if (appOcupada() || enviosEnVuelo()) return Promise.resolve('ocupada');
+  const ctrl = navigator.serviceWorker && navigator.serviceWorker.controller;
+  if (!ctrl) return Promise.resolve('sin-worker');
+  versionTapar(true);
+  return versionPreguntarRevisar(ctrl).then(r => {
+    if (r === 'nueva'){
+      if (!appOcupada() && !enviosEnVuelo()){ versionRecargar(); return 'recarga'; }
+      versionTapar(false);
+      return 'ocupada-al-decidir';
     }
-  }
-  const alto = ov ? ov.offsetHeight : 0;
-  if (el !== ov || !alto || !c.offsetHeight){ b.style.bottom = ''; return; }
-  /* Si no entra entera arriba del cartel (una pantalla muy baja, acostada), queda entera en la pantalla aunque lo roce:
-     cortada por arriba escondería el botón de actualizar. */
-  const abajo = Math.min(alto - arriba + 10, alto - b.offsetHeight - 8);
-  b.style.bottom = Math.max(0, Math.round(abajo)) + 'px';
-}
-/* P392 · El cartel aparece y se va por varios caminos (`offerRemember`, `dismissRemember`, el guardado, y el portal que
-   se cierra con el cartel puesto): se escucha la CLASE del cartel y la del portal, no a cada camino, así uno nuevo queda
-   cubierto el día que se agregue. Y el cambio de tamaño, porque el alto del cartel depende del ancho. */
-const _versionBarraObs = new MutationObserver(versionBarraUbicar);
-['dashRemember', 'portalOverlay'].forEach(id => {
-  const el = document.getElementById(id);
-  if (el) _versionBarraObs.observe(el, { attributes:true, attributeFilter:['class'] });
-});
-window.addEventListener('resize', versionBarraUbicar);
-/* El botón de la barra: con envíos en vuelo, el cargador y la espera; sin envíos, recarga en el acto.
-   ⚠️ La espera vuelve a preguntar `appOcupada()` antes de recargar (verificador): en los segundos que tarda el envío la
-   persona pudo abrir la opinión anónima y escribir, y una recarga «pedida hace 40 s» se lo llevaría puesto. Y no hay
-   tope desde el toque: el tope es por envío (`ENVIO_VUELO_MAX_MS` en `enviosEnVuelo`), así un botón del ciclo tocado a
-   los 95 s de la espera no queda abortado a los 100. Si la persona sigue escribiendo, la barra sigue ahí y el tick de
-   `versionAplicar` recarga cuando termine; el botón sólo adelanta lo que la app haría sola. */
-var _versionRecargaPedida;
-function versionRecargarAhora(btn){
-  if (!enviosEnVuelo() && !appOcupada()){ versionRecargar(); return; }
-  if (btn) btnSpin(btn, true, t('cargando'));
-  _versionRecargaPedida = Date.now();
-  versionRecargarCuandoLibre();
-}
-function versionRecargarCuandoLibre(){
-  if (!_versionRecargaPedida) return;
-  if (enviosEnVuelo() || appOcupada()){ setTimeout(versionRecargarCuandoLibre, 500); return; }
-  _versionRecargaPedida = 0;
-  versionRecargar();
+    versionTapar(false);
+    return r;
+  }, () => { versionTapar(false); return 'error'; });
 }
 
 function appRevelar(ver){
@@ -41921,8 +41883,19 @@ document.addEventListener('visibilitychange', () => {
      verdad, no leyendo el commit.
      Anotarlo al OCULTARSE es además lo correcto conceptualmente: lo que hay que comparar es el día
      en que la app se fue a segundo plano contra el día en que volvió. */
-  if (document.hidden){ try { _diaPintado = todayStr(); } catch(e){} try { toastAnotarAlOcultarse(); } catch(e){} return; }   // P188
+  if (document.hidden){
+    try { _diaPintado = todayStr(); } catch(e){}
+    try { toastAnotarAlOcultarse(); } catch(e){}   // P188
+    _versionOcultaDesde = Date.now();             // P322 · para saber, al volver, si esto fue «volver a abrirla»
+    return;
+  }
   if (!document.hidden){
+    /* P322 · VOLVER DESPUÉS DE UN RATO ES ABRIR LA APP, y abrirla es el momento de actualizarla. Va PRIMERO: si hay versión
+       nueva, la tapa cubre la pantalla en este mismo cuadro, antes de que se vea nada de lo que repintan las líneas de
+       abajo. Lo de abajo corre igual (debajo de la tapa): si al final no había nada nuevo, al destapar ya está al día. */
+    const _estuvo = _versionOcultaDesde ? Date.now() - _versionOcultaDesde : 0;
+    _versionOcultaDesde = 0;
+    try { versionAlVolver(_estuvo); } catch(e){ try { versionTapar(false); } catch(e2){} }
     /* ⚠️ P174 · SI CAMBIÓ EL DÍA, TAMBIÉN SE REPINTA EL INICIO. `refreshStates()` relee
        `getReports()`, que hace el reset diario, así que las tarjetas vuelven a pendientes — pero
        «Lo que te toca ahora» se quedaba diciendo «Estás al día · No te queda nada pendiente por
@@ -41951,10 +41924,10 @@ document.addEventListener('visibilitychange', () => {
        quedó abierta desde ayer, se minimiza y vuelve hoy con el ciclo ya pasado de 24 h — el chip
        decía «en curso» y el aviso salía recién al tocar un botón. Diferido e idempotente: gratis. */
     try { cicloDetenidoRevisar(); } catch(e){}
-    /* Volver al frente es EL momento de chequear si hay versión nueva: es cuando la persona va a
-       usar la app. Es gratis (el navegador compara el sw.js y corta si no cambió) y es lo único
-       que corre de verdad en un celular. Si hay versión nueva, el flujo sigue solo:
-       skipWaiting → claim → controllerchange → recarga. */
+    /* Volver al frente es EL momento de chequear si hay un `sw.js` nuevo: es cuando la persona va a usar la app. Es
+       gratis (el navegador compara el sw.js y corta si no cambió) y es lo único que corre de verdad en un celular.
+       P322 · el worker nuevo se instala y toma el control (skipWaiting → claim), y la app NO recarga: lo que trae lo sirve
+       la próxima apertura. */
     if (swReg){ try { swReg.update(); } catch(e){} }
     // Sólo se vuelve a pedir al servidor si CAMBIÓ EL DÍA mientras la app estaba minimizada/en
     // segundo plano. Minimizar y volver el mismo día (celular o escritorio) NO debe gastar un
@@ -41973,17 +41946,13 @@ document.getElementById('toast').addEventListener('click', hideToast);   // toca
    declaración sin valor se iza y no pisa nada, y para cuando el evento corra ya está asignada. */
 var swReg;
 if ('serviceWorker' in navigator){
-  /* ⚠️ P191 (verificador) · EL OYENTE DEL MENSAJE VA ANTES DE `load`, NO ADENTRO. El SW sirve el index del caché,
-     revalida y manda `version-nueva` en cuanto la red contesta —medido a los 97 ms— y `load` llega recién cuando
-     terminaron el logo, el manifest y los íconos (1,5 s con latencia). Con el oyente adentro de `load`, ese mensaje
-     se perdía: la sesión quedaba con la versión vieja, sin barra, hasta la próxima apertura. Se registra al nivel
-     superior: `versionAplicar` es una función declarada (izada), así que no hay zona muerta (R16). */
-  let avisoVersion = false;
+  /* El oyente va ANTES de `load` (P191): un mensaje del worker que llega antes se perdería.
+     P194 · `abrir` es el toque en una notificación.
+     ⚠️ P322 · `version-nueva` YA NO SE ATIENDE. Lo mandaba el worker cuando lo servido no era lo último, y la app recargaba
+     en el medio de la sesión: es lo que Franco pidió que no pasara («si está usándola no debe actualizarse ahí»). El worker
+     de P322 ya no lo manda; uno anterior (`v591`) puede mandarlo durante la transición, y se ignora. */
   navigator.serviceWorker.addEventListener('message', ev => {
-    if (ev.data && ev.data.tipo === 'abrir'){ try { pushAbrir(ev.data.ir); } catch(e){} return; }   // P194 · toque en una notificación
-    if (!ev.data || ev.data.tipo !== 'version-nueva' || avisoVersion) return;
-    avisoVersion = true;
-    versionAplicar();
+    if (ev.data && ev.data.tipo === 'abrir'){ try { pushAbrir(ev.data.ir); } catch(e){} return; }
   });
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').then(reg => {
@@ -42007,27 +41976,10 @@ if ('serviceWorker' in navigator){
       }
     }).catch(()=>{});
 
-    /* ⚠️ LA CONTRAPARTE DEL CACHÉ-PRIMERO. El service worker ahora sirve la app desde el caché al
-       instante y revalida por detrás, que es lo que saca los segundos de pantalla azul al abrir.
-       Eso sólo es aceptable si, cuando lo servido NO es lo último, se dice. Sin este aviso estaría
-       cambiando "arranca lento" por "puede quedar pegada una versión vieja", que es el error más
-       caro que tuvo este proyecto.
-       Se avisa una sola vez y sin interrumpir: un cartel que tapa la pantalla al abrir la app se
-       aprende a cerrar sin leer, y entonces el día que importe tampoco se lee. */
-    let controladorEnCurso = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (controladorEnCurso) return; controladorEnCurso = true;
-      /* ⚠️ ESTA RECARGA ERA INCONDICIONAL, Y EL CHEQUEO AL VOLVER AL FOCO LA VOLVIÓ FRECUENTE.
-         Antes casi no se disparaba en celular; ahora `swReg.update()` corre en cada
-         `visibilitychange`, así que este camino pasó a ser el normal. Escenario real: alguien a
-         los 40 segundos de un PVT de 90 atiende una llamada y vuelve → update → hay sw nuevo →
-         skipWaiting → claim → controllerchange → recarga, y se pierden los 90 segundos que
-         `appOcupada()` existe para proteger. Va por la misma puerta que todo lo demás.
-         P191 · y antes de ir, pregunta si hace falta: si el worker nuevo sirve la misma versión que ya
-         está cargada, no recarga (era la SEGUNDA recarga de cada actualización). Si no recarga, el
-         candado se suelta: el próximo cambio de controlador vuelve a preguntar. */
-      versionAlCambiarControlador().then(r => { if (r !== 'aplicar') controladorEnCurso = false; });
-    });
+    /* ⚠️ P322 · EL CAMBIO DE CONTROLADOR NO RECARGA. Hasta acá, cuando el `sw.js` nuevo tomaba el control (`clients.claim`),
+       la app preguntaba su versión y recargaba si era más nueva (P191): pasaba al volver del fondo —el `swReg.update()` de
+       `visibilitychange`—, con la persona ya mirando la app. Ahora el worker nuevo guarda su versión y la sirve la próxima
+       apertura (`versionAlVolver`, o abrirla de cero). No hay nada que escuchar acá. */
   });
 }
 </script>

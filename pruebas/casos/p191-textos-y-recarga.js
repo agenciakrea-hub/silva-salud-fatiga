@@ -309,7 +309,10 @@ PRUEBAS.caso('🔴 P191 · contrato sw.js ↔ index.html: el worker lee APP_VERS
   sw.oyentes.install({ waitUntil: p => { instalado = p; } }); await instalado;
   const app = sw.pedidos.filter(r => /\/index\.html$|\/$/.test(r.url)), resto = sw.pedidos.filter(r => !/\/index\.html$|\/$/.test(r.url));
   PRUEBAS.cierto(sw.pedidos.length >= 6 && sw.pedidos.every(r => r instanceof Request), 'guarda: install pide los ' + sw.pedidos.length + ' assets como Request');
-  PRUEBAS.cierto(app.length === 2 && app.every(r => r.cache === 'reload'), '🔴 la app (./ e index.html) se pide con cache:"reload" (salta el caché HTTP de max-age=600)');
+  /* P322 · era «./ e index.html»: `./` salió de la instalación porque la navegación se sirve siempre de `./index.html` y esa copia
+     no la leía nadie (una descarga entera de más por publicación, medida en el banco de actualización). */
+  PRUEBAS.cierto(app.length === 1 && /\/index\.html$/.test(app[0].url) && app[0].cache === 'reload',
+    '🔴 la app (./index.html, una sola vez) se pide con cache:"reload" (salta el caché HTTP de max-age=600) · ' + app.map(r => r.url.replace(location.origin, '')).join(', '));
   PRUEBAS.cierto(resto.length >= 4 && resto.every(r => r.cache === 'default'), 'y los demás assets como antes (default): con señal débil un ícono que no responda no puede tirar el install entero');
   /* caché sin index (worker recién nacido sin nada): contesta null */
   const sw2 = await p191SwFalso(null);
@@ -318,47 +321,23 @@ PRUEBAS.caso('🔴 P191 · contrato sw.js ↔ index.html: el worker lee APP_VERS
   PRUEBAS.cierto(!!contesto && contesto.app === null, 'sin index en el caché contesta app:null');
 });
 
-/* Un controlador de mentira puesto como propiedad propia de navigator.serviceWorker (tapa el getter del prototipo);
-   contesta por el puerto real del MessageChannel. `app === undefined` = no contesta nunca. */
-function p191ConControlador(app, paso){
-  const sw = navigator.serviceWorker;
-  const falso = app === undefined ? { postMessage: () => {} } : { postMessage: (m, ports) => { if (m && m.tipo === 'version?') ports[0].postMessage({ tipo: 'version', app: app }); } };
-  Object.defineProperty(sw, 'controller', { value: falso, configurable: true });
-  const oAplicar = window.versionAplicar; let aplicadas = 0; window.versionAplicar = () => { aplicadas++; };
-  return paso(() => aplicadas).finally(() => { delete sw.controller; window.versionAplicar = oAplicar; });
-}
-
-PRUEBAS.caso('🔴 P191 · al cambiar de controlador: misma versión → NO recarga (era la segunda recarga); más vieja → no; más nueva o sin respuesta → versionAplicar()', async () => {
-  PRUEBAS.cierto(!!(navigator.serviceWorker), 'guarda: hay serviceWorker en este navegador');
-  await p191ConControlador(APP_VERSION, async aplicadas => {
-    const r = await versionAlCambiarControlador();
-    PRUEBAS.igual(r, 'ya-es-esta', '🔴 el worker nuevo sirve la MISMA versión que la cargada → «ya-es-esta»');
-    PRUEBAS.igual(aplicadas(), 0, 'y versionAplicar no corre (antes: recarga incondicional)');
-  });
-  await p191ConControlador('6.60', async aplicadas => {
-    const r = await versionAlCambiarControlador();
-    PRUEBAS.igual(r, 'mas-vieja', 'el worker nace con una copia atrasada → «mas-vieja»: no vuelve atrás');
-    PRUEBAS.igual(aplicadas(), 0, 'y no recarga');
-  });
-  await p191ConControlador('99.0', async aplicadas => {
-    const r = await versionAlCambiarControlador();
-    PRUEBAS.igual(r, 'aplicar', 'DISCRIMINADOR · una versión más nueva → «aplicar»');
-    PRUEBAS.igual(aplicadas(), 1, 'y versionAplicar corre una vez');
-  });
-  await p191ConControlador(undefined, async aplicadas => {
-    const r = await versionAlCambiarControlador(40);
-    PRUEBAS.igual(r, 'aplicar', 'DISCRIMINADOR · sin respuesta en el tope → «aplicar» (el default es el de antes)');
-    PRUEBAS.igual(aplicadas(), 1, 'y versionAplicar corre');
-  });
-  PRUEBAS.cierto(versionEsMasNueva('6.70', '6.69') && versionEsMasNueva('7.0', '6.99') && !versionEsMasNueva('6.69', '6.69') && !versionEsMasNueva('6.68', '6.69') && !versionEsMasNueva('x', '6.69'), 'versionEsMasNueva: 6.70>6.69, 7.0>6.99, igual no, menor no, basura no');
-  /* y el oyente real de controllerchange usa esta decisión (no se puede disparar un controllerchange en la suite) */
+PRUEBAS.caso('🔴 P191 → P322 · el cambio de controlador ya no recarga: la app no escucha `controllerchange`', async () => {
+  /* P191 decidía acá si el worker nuevo traía una versión más nueva y, si la traía, recargaba en el medio de la sesión (era la
+     segunda recarga de cada actualización, y la que llegaba con la persona ya mirando: el `swReg.update()` de volver del
+     fondo instalaba el `sw.js` nuevo, que toma el control solo). Desde P322 la app no recarga nunca en la sesión (F065): el
+     worker nuevo guarda su versión y la sirve la próxima apertura. No se puede disparar un `controllerchange` en la suite
+     (no hay worker registrado), así que se lee el bloque de registro de la fuente REAL. */
   const src = await (await fetch('/index.html?v=' + Date.now())).text();
-  const i = src.indexOf("addEventListener('controllerchange'");
-  PRUEBAS.cierto(i > 0 && src.slice(i, i + 1600).indexOf('versionAlCambiarControlador()') > 0, 'el oyente de controllerchange llama a versionAlCambiarControlador()');
-  PRUEBAS.cierto(src.slice(i, i + 1600).indexOf('versionAplicar();') < 0, 'y ya no llama a versionAplicar() directo');
-  /* verificador: el oyente de `message` (version-nueva) tiene que registrarse ANTES de `load`, no adentro — el SW
-     manda el aviso a los ~100 ms y `load` puede llegar a 1,5 s con latencia: el mensaje se perdía */
-  const bloque = src.slice(src.indexOf("if ('serviceWorker' in navigator)"));
+  const i0 = src.indexOf("if ('serviceWorker' in navigator)");
+  PRUEBAS.cierto(i0 > 0, 'guarda: el bloque de registro del worker está en la fuente');
+  const bloque = src.slice(i0, src.indexOf('</script>', i0));
+  PRUEBAS.igual(bloque.indexOf("addEventListener('controllerchange'"), -1, '🔴 no hay oyente de controllerchange');
+  PRUEBAS.cierto(typeof window.versionAlCambiarControlador === 'undefined' && typeof window.versionAplicar === 'undefined',
+    'y las funciones que recargaban en la sesión ya no existen');
+  /* DISCRIMINADOR · el recorte llega hasta el oyente de `load`, que es donde vivía el de `controllerchange` (7.82): un recorte
+     corto daría «no hay oyente» sin haber mirado. */
+  PRUEBAS.cierto(bloque.indexOf("serviceWorker.register('./sw.js')") > 0, 'DISCRIMINADOR · el recorte incluye el registro, donde estaba el oyente');
+  /* el oyente de `message` sigue ANTES de `load` (P191): un mensaje temprano del worker (`abrir`, P194) no se pierde */
   const iMsg = bloque.indexOf("addEventListener('message'"), iLoad = bloque.indexOf("addEventListener('load'");
-  PRUEBAS.cierto(iMsg > 0 && iLoad > 0 && iMsg < iLoad, '🔴 el oyente de «version-nueva» se registra antes del de load (no adentro)');
+  PRUEBAS.cierto(iMsg > 0 && iLoad > 0 && iMsg < iLoad, 'el oyente de mensajes del worker se registra antes del de load (no adentro)');
 });

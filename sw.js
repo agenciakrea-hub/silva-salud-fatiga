@@ -3,11 +3,13 @@
    ▸ SUBÍ ESTE NÚMERO CADA VEZ QUE ACTUALICES LA APP  ◂
    (debe coincidir conceptualmente con APP_VERSION del index.html)
    ═══════════════════════════════════════════════════════════════ */
-const VERSION = 'v591';
+const VERSION = 'v592';
 const CACHE = 'silva-fatiga-' + VERSION;
 
 const ASSETS = [
-  './',
+  /* ⚠️ P322 · `./` YA NO SE GUARDA. Desde P322 la navegación a la raíz y a `index.html` se sirve siempre de `./index.html`
+     (`APP_URL`, `appNavegar`): la copia de `./` no la leía nadie y costaba bajar la app entera una vez más en cada publicación
+     (medido con el banco de actualización, `pruebas/banco-actualizacion.js`, E3: tres descargas completas, dos de la instalación). */
   './index.html',
   './manifest.json',
   './logo.png',
@@ -49,23 +51,212 @@ self.addEventListener('install', event => {
    misma que ya tiene cargada, no recarga: antes el flujo normal era mensaje `version-nueva` → recarga (ya nueva)
    → el `sw.js` nuevo se instala → `controllerchange` → SEGUNDA recarga de una app que ya era la nueva. Se contesta
    por el puerto que manda la app (MessageChannel), no por `postMessage` a todos los clientes, para que la respuesta
-   llegue a quien preguntó y sólo a él. */
+   llegue a quien preguntó y sólo a él.
+   ⚠️ P322 · `version?` QUEDA POR LAS PÁGINAS VIEJAS. Desde P322 la app no recarga en la sesión y ya no pregunta esto para
+   decidir; pero una app de antes que siga abierta en un teléfono, cuando este worker la toma (`clients.claim`), lo pregunta en
+   su `controllerchange`. Sin respuesta, su código viejo recargaría «por las dudas».
+   P322 · `revisar`: la app vuelve del fondo después de una apertura (`versionAlVolver`) y pregunta si hay versión nueva. Se
+   contesta DOS veces por el mismo puerto: `revisando` en el acto —así la app distingue a un worker viejo, que no conoce este
+   mensaje y no contesta nada, y no deja la pantalla tapada esperándolo— y `revisado` con el resultado. */
 self.addEventListener('message', event => {
-  if (!event.data || event.data.tipo !== 'version?' || !event.ports || !event.ports[0]) return;
+  const d = event.data;
+  if (!d || !event.ports || !event.ports[0]) return;
   const puerto = event.ports[0];
-  event.waitUntil(
-    caches.open(CACHE)
-      .then(c => c.match('./index.html'))
-      .then(r => r ? r.text() : '')
-      .then(txt => { puerto.postMessage({ tipo: 'version', app: swAppVersionDe(txt) }); })
-      .catch(() => { puerto.postMessage({ tipo: 'version', app: null }); })
-  );
+  if (d.tipo === 'version?'){
+    event.waitUntil(
+      caches.open(CACHE)
+        .then(c => c.match('./index.html'))
+        .then(r => r ? r.text() : '')
+        .then(txt => { puerto.postMessage({ tipo: 'version', app: swAppVersionDe(txt) }); })
+        .catch(() => { puerto.postMessage({ tipo: 'version', app: null }); })
+    );
+    return;
+  }
+  if (d.tipo === 'revisar'){
+    try { puerto.postMessage({ tipo: 'revisando' }); } catch (e) {}
+    let soltar;
+    event.waitUntil(new Promise(r => { soltar = r; }));
+    appRevisarParaLaApp(String(d.app || ''), soltar)
+      .then(r => { try { puerto.postMessage({ tipo: 'revisado', estado: r.estado, app: r.app || null }); } catch (e) {} });
+  }
 });
 /* Lee `APP_VERSION` del texto del index. La forma exacta (`const APP_VERSION = '6.69';`) la vigila la suite
    (`p191-textos-y-recarga.js`, contrato sw ↔ index): si alguien la cambia, falla ahí y no en producción. */
 function swAppVersionDe(txt) {
   const m = /const APP_VERSION = '([0-9][0-9.]*)'/.exec(String(txt || ''));
   return m ? m[1] : null;
+}
+/* ¿`a` es más nueva que `b`? Por tramos numéricos: '6.70' > '6.69', '7.0' > '6.99'. Con algo que no sea una versión, false.
+   Era `versionEsMasNueva` del index (P191), que la app ya no usa desde P322: decide el worker.
+   ⚠️ '7.9' es MENOR que '7.83': la versión sube de a centésimos, y una que «baja» el worker la toma por una réplica vieja. */
+function swVersionEsMasNueva(a, b) {
+  const pa = String(a || '').split('.').map(Number), pb = String(b || '').split('.').map(Number);
+  if (!pa.length || pa.some(isNaN) || pb.some(isNaN)) return false;
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const x = pa[i] || 0, y = pb[i] || 0;
+    if (x !== y) return x > y;
+  }
+  return false;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════════════════════
+   P322 · LA APP SE ACTUALIZA AL ABRIR, Y NUNCA MIENTRAS SE USA                         (2026-12-23)
+   Franco: «que se fuerce actualizar cuando la persona abre la app (que no se vea tipo que se refresca, que simplemente tarde
+   un poco más en abrir pero que actualice bien; o sea, si está usándola no debe actualizarse ahí porque le corta lo que hace)».
+
+   Hasta acá el worker servía la app guardada AL INSTANTE y revalidaba por detrás: la versión nueva llegaba después, con la app
+   vieja ya pintada, y la app RECARGABA a la vista —a veces con la persona usándola—. Ahora DECIDE ANTES DE PINTAR: le pregunta
+   al hosting con un pedido CONDICIONAL (el ETag de lo guardado) y sirve la versión correcta. No hay recarga al abrir.
+   · Lo común, sin nada nuevo: el hosting contesta 304, sin cuerpo (medido 2026-12-23: 0 bytes en 24 ms). Cuesta un viaje de ida
+     y vuelta. Antes cada apertura bajaba la app entera (1.011.654 bytes comprimidos) porque la revalidación era `no-store` sin
+     condicional.
+   · Hay versión nueva: se espera a que baje entera, con tope, y se sirve ésa.
+   · La red no contesta a tiempo (señal débil, red muerta pero «conectada»): al tope se sirve lo guardado. La revisión SIGUE en
+     segundo plano (`waitUntil`): si trae una nueva, queda guardada para la próxima apertura. A la app abierta no se le avisa:
+     en la sesión no se recarga nunca, y un aviso sólo serviría para que una app de antes de P322 recargara en el medio
+     (lo hacía con `version-nueva`, que este worker ya no manda).
+   · Sin conexión (`navigator.onLine === false`) o con el hosting caído (el `fetch` falla en el acto): lo guardado, sin esperar.
+   Medido con un worker real en Chrome 159 (docs/specs/P322/investigacion.md): el 304 de un condicional manual con `no-store` le
+   llega al worker; un `respondWith` que espera arranca bien la página; lo que pasa el tope termina en segundo plano.
+   ⚠️ Un mensaje mandado DURANTE la navegación se pierde (la página todavía no existe): por eso, al volver del fondo, la app
+   PREGUNTA (`revisar`) en vez de esperar un aviso. */
+const RED_RESPUESTA_MS = 1500;    // lo que se espera la respuesta del hosting al abrir (un 304 es un viaje de ida y vuelta)
+const RED_TOTAL_MS = 6000;        // y en total, cuando hay versión nueva y hay que bajarla entera (1 MB a 2 Mbps son 4 s)
+const RED_FONDO_MS = 90000;       // lo que puede seguir en segundo plano: después se aborta (un worker despierto gasta batería)
+const REVISION_FRESCA_MS = 15000; // una revisión recién terminada vale para la navegación que la sigue (la recarga de `revisar`)
+const APP_URL = './index.html';
+let _revisadaEn = 0;              // memoria del worker: se pierde si el navegador lo apaga, y entonces se revisa de nuevo
+
+function swTope(promesa, ms, valor) {
+  return Promise.race([promesa, new Promise(r => setTimeout(() => r(valor), Math.max(0, ms)))]);
+}
+
+/* Guarda la app que trajo la red SALVO que lo guardado EN ESTE MOMENTO sea más nuevo. Devuelve si la guardó.
+   ⚠️ P322 · verificador, H2 · NO ALCANZA CON COMPARAR CONTRA LO QUE HABÍA AL EMPEZAR. Dos revisiones se solapan: una apertura con
+   señal débil que pasó el tope sigue bajando en el fondo (hasta RED_FONDO_MS), y otra apertura, o un `revisar`, baja mientras
+   tanto una versión más nueva y la guarda. Cuando la primera termina, su versión es más nueva que la que ELLA tenía al empezar
+   y la guardaba ENCIMA: la app volvía atrás (medido con el `sw.js` real: 7.84 guardada, 7.83 encima, la apertura siguiente
+   servía la 7.83). Por eso se relee el caché justo antes de guardar, y las escrituras van DE A UNA (`_appGuardando`): con dos
+   relecturas antes de cualquier `put`, la carrera volvería a abrirse. */
+let _appGuardando = Promise.resolve();
+function appGuardarSiNoVuelveAtras(cache, resp, vNueva) {
+  const paso = _appGuardando.then(async () => {
+    const actual = await cache.match(APP_URL);
+    const vActual = actual ? swAppVersionDe(await actual.text()) : null;
+    if (vActual && swVersionEsMasNueva(vActual, vNueva)) return false;
+    await cache.put(APP_URL, resp);
+    return true;
+  });
+  _appGuardando = paso.catch(() => {});
+  return paso;
+}
+
+/* Revisa la app guardada contra el hosting. Devuelve dos promesas que NUNCA rechazan:
+   · `cabeceras`: '304' | '200' | 'error' | 'sin-red', apenas contesta el hosting;
+   · `fin`: { estado, app }, con estado 'igual' | 'nueva' | 'mas-vieja' | 'no-es-la-app' | 'error' | 'sin-red'. Con 'nueva' la
+     app nueva ya quedó guardada.
+   ⚠️ NUNCA VUELVE ATRÁS. Una réplica atrasada del CDN puede contestar con una copia más vieja (P191 la vio en la instalación):
+   eso es 'mas-vieja' y no se guarda. Y lo que no trae `APP_VERSION` no es la app (una página de error con 200): tampoco.
+   Con el MISMO texto y un ETag nuevo (un despliegue cambia la fecha de todos los archivos aunque el index no cambie) se guarda
+   igual, para que el próximo condicional dé 304 en vez de volver a bajarla entera. */
+function appRevisar(cache, guardado, textoGuardado) {
+  const h = {};
+  const etag = guardado && guardado.headers.get('etag');
+  const lm = guardado && guardado.headers.get('last-modified');
+  if (etag) h['If-None-Match'] = etag; else if (lm) h['If-Modified-Since'] = lm;
+  let avisarCab;
+  const cabeceras = new Promise(r => { avisarCab = r; });
+  /* ⚠️ EL RELOJ CUBRE TAMBIÉN EL CUERPO. `fetchConTope` (el de los avisos, más abajo) apaga su reloj cuando llegan las
+     cabeceras: con la señal débil, el MEGA del cuerpo podía quedar colgado mientras el `waitUntil` mantenía despierto al worker. */
+  const ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
+  const reloj = setTimeout(() => { try { if (ctrl) ctrl.abort(); } catch (e) {} }, RED_FONDO_MS);
+  const fin = fetch(APP_URL, Object.assign({ cache: 'no-store', headers: h }, ctrl ? { signal: ctrl.signal } : {})).then(async resp => {
+    if (resp.status === 304) { avisarCab('304'); _revisadaEn = Date.now(); return { estado: 'igual', app: swAppVersionDe(textoGuardado) }; }
+    if (!resp.ok) { avisarCab('error'); return { estado: 'error' }; }
+    avisarCab('200');
+    const nuevo = await resp.clone().text();
+    const vNueva = swAppVersionDe(nuevo);
+    if (!vNueva) return { estado: 'no-es-la-app' };
+    const vVieja = swAppVersionDe(textoGuardado);
+    if (vVieja && swVersionEsMasNueva(vVieja, vNueva)) return { estado: 'mas-vieja', app: vNueva };
+    if (!(await appGuardarSiNoVuelveAtras(cache, resp, vNueva))) return { estado: 'mas-vieja', app: vNueva };   // H2
+    _revisadaEn = Date.now();
+    return { estado: nuevo === textoGuardado ? 'igual' : 'nueva', app: vNueva };
+  }).catch(() => { avisarCab('sin-red'); return { estado: 'sin-red' }; })
+    .then(r => { clearTimeout(reloj); return r; });
+  return { cabeceras: cabeceras, fin: fin };
+}
+
+/* Espera la revisión con los dos topes: la respuesta del hosting hasta RED_RESPUESTA_MS y, si hay versión nueva, el cuerpo hasta
+   RED_TOTAL_MS contado desde el principio. Devuelve el estado ('tope' si no llegó). */
+async function appRevisarConTopes(rev, t0) {
+  const cab = await swTope(rev.cabeceras, RED_RESPUESTA_MS - (Date.now() - t0), 'tope');
+  if (cab !== '200') return { estado: cab === '304' ? 'igual' : cab };
+  return swTope(rev.fin, RED_TOTAL_MS - (Date.now() - t0), { estado: 'tope' });
+}
+
+/* La navegación a la app. `soltar` libera el `waitUntil` del evento: se llama cuando termina TODO, también lo que pasó el tope. */
+async function appNavegar(event, soltar) {
+  let fondo = null;
+  try {
+    const cache = await caches.open(CACHE);
+    const guardado = await cache.match(APP_URL);
+    if (!guardado) {
+      /* Sin nada guardado (el navegador vació el almacenamiento): no queda otra que esperar a la red. Se guarda sólo si es la
+         app: una página de error con 200 quedaría servida en cada apertura sin red. */
+      const deLaRed = await fetch(event.request, { cache: 'no-store' }).catch(() => null);
+      if (deLaRed && deLaRed.ok) {
+        try { const v = swAppVersionDe(await deLaRed.clone().text()); if (v) await appGuardarSiNoVuelveAtras(cache, deLaRed.clone(), v); } catch (e) {}
+      }
+      return deLaRed || fetch(event.request);
+    }
+    /* ⚠️ EL TEXTO SE LEE ANTES DE ENTREGAR LA RESPUESTA. `respondWith` BLOQUEA el body de lo que se devuelve, así que un
+       `guardado.clone()` posterior lanza `Response body is already used` — y como el `.catch` de la revalidación se lo
+       tragaba, el `cache.put` no corría NUNCA: el caché no se actualizaba y el aviso de versión nueva no se mandaba jamás. */
+    if (Date.now() - _revisadaEn < REVISION_FRESCA_MS) return guardado;
+    if (self.navigator && self.navigator.onLine === false) return guardado;
+    const textoGuardado = await guardado.clone().text();
+    const t0 = Date.now();
+    const rev = appRevisar(cache, guardado, textoGuardado);
+    fondo = rev.fin;                 // lo que pase el tope sigue solo, y deja la nueva guardada para la próxima apertura
+    const r = await appRevisarConTopes(rev, t0);
+    if (r.estado === 'nueva') {
+      const nueva = await cache.match(APP_URL);
+      if (nueva) return nueva;
+    }
+    return guardado;
+  } finally {
+    if (fondo) fondo.catch(() => {}).then(soltar, soltar); else soltar();
+  }
+}
+
+/* `revisar`, que pide la app al volver del fondo (P322). Contesta { estado, app }:
+   · 'nueva' si lo guardado ya es más nuevo que la app abierta (lo trajo una apertura que pasó el tope, o el `sw.js` nuevo), sin
+     ir a la red; o si la red trajo una más nueva que la abierta;
+   · 'igual' si no hay nada más nuevo que la abierta. ⚠️ Se compara con LA ABIERTA, no con lo guardado: si el worker nuevo nació
+     con una copia atrasada (P191) y la red trae la que la app ya está mostrando, eso no es «nueva» para ella, y recargar no le
+     cambiaría nada;
+   · 'sin-red' · 'error' · 'tope' · 'mas-vieja' · 'no-es-la-app' · 'sin-guardado': no recarga. */
+async function appRevisarParaLaApp(appAbierta, soltar) {
+  let fondo = null;
+  try {
+    const cache = await caches.open(CACHE);
+    const guardado = await cache.match(APP_URL);
+    if (!guardado) return { estado: 'sin-guardado' };
+    const texto = await guardado.clone().text();
+    const vG = swAppVersionDe(texto);
+    if (vG && appAbierta && swVersionEsMasNueva(vG, appAbierta)) return { estado: 'nueva', app: vG };
+    if (self.navigator && self.navigator.onLine === false) return { estado: 'sin-red' };
+    const rev = appRevisar(cache, guardado, texto);
+    fondo = rev.fin;
+    const r = await appRevisarConTopes(rev, Date.now());
+    if (r.estado === 'nueva' && r.app && appAbierta && !swVersionEsMasNueva(r.app, appAbierta)) return { estado: 'igual', app: r.app };
+    return r;
+  } catch (e) {
+    return { estado: 'error' };
+  } finally {
+    if (fondo) fondo.catch(() => {}).then(soltar, soltar); else soltar();
+  }
 }
 
 // Borra cachés viejos y toma control sin esperar
@@ -82,64 +273,30 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
 
-  // ── HTML / navegación: SIEMPRE a la red (ignora caché HTTP del browser).
-  //    Así nunca queda una versión vieja pegada. Si no hay red, usa el caché.
+  // ── HTML / navegación a la app: decide ANTES de pintar (P322, ver `appNavegar`).
   if (event.request.mode === 'navigate') {
-    /* ⚠️ CACHÉ PRIMERO, RED DETRÁS — y este cambio es el que de verdad resuelve lo que Franco
-       reportó: "se ponía azul el fondo durante unos segundos, vacío, con el link arriba".
+    /* ⚠️ LA HISTORIA DE ESTE BLOQUE, PORQUE CADA VERSIÓN ARREGLÓ ALGO REAL:
+       · Fue red-primero con un tope de 2,5 s: Franco reportó «se ponía azul el fondo durante unos segundos, vacío, con el link
+         arriba». Ese hueco ya lo tapa `#preCarga` (index.html, 2026-09-03), que pinta el logo en el primer cuadro.
+       · Pasó a caché-primero con revalidación detrás: abría al instante, pero la versión nueva llegaba DESPUÉS, con la app vieja
+         ya pintada, y la app recargaba a la vista y a veces con la persona usándola (F065).
+       · P322: condicional con tope. Lo común, un 304 sin cuerpo, cuesta un viaje de ida y vuelta; lo nuevo se sirve directo.
+       ⚠️ LA PROMESA QUE NO SE ROMPE: «nunca queda una versión vieja pegada» es el error más caro que tuvo este proyecto. La
+       revisión corre en CADA apertura, y lo que pasa el tope termina en segundo plano para la siguiente. */
 
-       Ese link lo pinta el navegador: cuando se abre una PWA, Chrome muestra el origen del sitio
-       mientras la página todavía no pintó nada. No se puede quitar desde la app. Lo único que se
-       puede hacer es que la página pinte ANTES, y para eso hay que dejar de esperar a la red.
-
-       Antes esto era red-primero (con un tope de 2,5 s que agregué y no alcanzó): el arranque
-       quedaba atado a la latencia del hosting. Ahora se responde con lo cacheado en el acto —
-       milisegundos— y la red corre por detrás para dejar la versión nueva lista.
-
-       ⚠️ LA PROMESA QUE NO SE ROMPE: "nunca queda una versión vieja pegada" es el error más caro que
-       tuvo este proyecto. Se sostiene por otro lado: la revalidación SIEMPRE corre, guarda la
-       versión nueva, y `sw.js` avisa a la app cuando lo que se sirvió no es lo último. La app lo
-       muestra y ofrece recargar. O sea: se ve al instante, y si hay algo nuevo se dice — en vez de
-       hacer esperar a todos, siempre, por si acaso. */
-    event.respondWith((async () => {
-      const cache = await caches.open(CACHE);
-
-      /* ⚠️ SE PIDE LA URL PEDIDA, NO SIEMPRE `./index.html`. Antes esto respondía con la app para
-         CUALQUIER navegación dentro del scope: abrir `/pruebas/panel.html` en el mismo origen
-         devolvía la app en vez del panel, y la suite dejaba de poder correrse hasta desregistrar el
-         service worker a mano. Sólo la navegación a la raíz se sirve desde el caché de la app. */
-      const url = new URL(event.request.url);
-      const esLaApp = url.pathname.endsWith('/') || url.pathname.endsWith('/index.html');
-      if (!esLaApp) {
-        return fetch(event.request).catch(() => cache.match(event.request));
-      }
-
-      const guardado = await cache.match('./index.html');
-      /* ⚠️ EL TEXTO SE LEE ANTES DE ENTREGAR LA RESPUESTA. `respondWith` BLOQUEA el body de lo que
-         se devuelve, así que un `guardado.clone()` posterior lanza `Response body is already used`
-         — y como el `.catch` de la revalidación se lo tragaba, el `cache.put` no corría NUNCA: el
-         caché no se actualizaba y el aviso de versión nueva no se mandaba jamás. O sea que la
-         promesa que este bloque declara innegociable ("nunca queda una versión vieja pegada") se
-         rompía en silencio, que es la peor forma de romperla. */
-      const textoViejo = guardado ? await guardado.clone().text() : null;
-
-      const deLaRed = fetch(event.request, { cache: 'no-store' }).then(async resp => {
-        if (resp && resp.ok) {
-          const nuevo = await resp.clone().text();
-          await cache.put('./index.html', resp.clone());
-          /* Sólo se avisa si de verdad cambió. Avisar en cada apertura sería un cartel que se
-             aprende a cerrar sin leer, y entonces el día que importe tampoco se va a leer. */
-          if (textoViejo && nuevo !== textoViejo) {
-            const clientes = await self.clients.matchAll({ type: 'window' });
-            clientes.forEach(c => c.postMessage({ tipo: 'version-nueva' }));
-          }
-        }
-        return resp;
-      }).catch(() => null);
-
-      /* Primera visita: no hay nada cacheado y no queda otra que esperar a la red. */
-      return guardado || (await deLaRed) || fetch(event.request);
-    })());
+    /* ⚠️ SE PIDE LA URL PEDIDA, NO SIEMPRE `./index.html`. Antes esto respondía con la app para CUALQUIER navegación dentro
+       del scope: abrir `/pruebas/panel.html` en el mismo origen devolvía la app en vez del panel, y la suite dejaba de poder
+       correrse hasta desregistrar el service worker a mano. Sólo la navegación a la raíz se sirve desde el caché de la app. */
+    const url = new URL(event.request.url);
+    const esLaApp = url.pathname.endsWith('/') || url.pathname.endsWith('/index.html');
+    if (!esLaApp) {
+      event.respondWith(fetch(event.request).catch(() => caches.open(CACHE).then(c => c.match(event.request))));
+      return;
+    }
+    let soltar;
+    event.waitUntil(new Promise(r => { soltar = r; }));
+    /* Si algo de adentro tira (el caché, el almacenamiento lleno), la navegación no puede quedar en un error de red: va a la red. */
+    event.respondWith(appNavegar(event, soltar).catch(() => { soltar(); return fetch(event.request); }));
     return;
   }
 

@@ -21,7 +21,9 @@ PRUEBAS.caso('appOcupada() mira elementos que EXISTEN de verdad', () => {
      `dash-vacio`…). Un `getElementById` que devuelve null no tira error: `appOcupada()` devolvería
      `false` siempre, la app recargaría en medio de un PVT, y todo se vería funcionando. */
   PRUEBAS.cierto(typeof appOcupada === 'function', 'appOcupada() está declarada');
-  PRUEBAS.cierto(typeof versionAplicar === 'function', 'versionAplicar() está declarada');
+  /* P322 · `versionAplicar` (recargar en la sesión apenas no hubiera nada en curso) se fue: ahora sólo se recarga al volver a
+     abrir la app, y quien decide si esa apertura puede es `versionAlVolver`, con la misma `appOcupada()`. */
+  PRUEBAS.cierto(typeof versionAlVolver === 'function', 'versionAlVolver() está declarada');
   PRUEBAS.existe('#pvtRun',      '⚠️ el panel del PVT en curso — si no existe, appOcupada() es ciega');
   PRUEBAS.existe('#testOverlay', '⚠️ el overlay del cuestionario — idem');
 });

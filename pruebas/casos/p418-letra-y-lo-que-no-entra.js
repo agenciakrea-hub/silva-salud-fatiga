@@ -404,45 +404,8 @@ PRUEBAS.caso('🔴 con una ventana abierta y el cartel de envíos a la vista, el
   }
 });
 
-PRUEBAS.caso('🔴 la barra de «versión nueva» no tapa la pregunta de «¿recordar este dispositivo?» cuando el cartel de envíos aparece DESPUÉS de ubicarla (375×667, 393×852)', () => {
-  /* P392 ubica la barra arriba de la pregunta de recordar, pero sólo cuando cambia la clase de esa caja o del portal, o al girar.
-     El cartel de envíos, que ahora sube esa pregunta con su reserva, no dispara nada de eso: con la barra ya puesta la tapaba
-     entera (34 de 34 px a 375×667; verificador de la fase 3). El derecho: `offAltoPublicar` llama `versionBarraUbicar` cuando
-     el alto del cartel cambia. Dos órdenes: barra puesta sin cartel y el cartel aparece (el que falló), y cartel primero. */
-  const po = document.getElementById('portalOverlay'), dr = document.getElementById('dashRemember');
-  const original = versionBarraUbicar;
-  let txt = null; try { txt = localStorage.getItem(K_TEXTO); } catch (e) {}
-  const medir = (orden, sabotaje) => {
-    p418Cartel(false);
-    if (orden === 'B') p418Cartel(true);
-    po.classList.add('show'); syncScrollLock(); dr.classList.add('show');
-    versionNuevaAvisar(); void document.body.offsetWidth;   // la barra queda bien ubicada al crearla: lo que se mide es lo que pasa DESPUÉS
-    if (sabotaje) window.versionBarraUbicar = function () {};
-    if (orden === 'A') { p418Cartel(true); void document.body.offsetWidth; }
-    const vb = document.getElementById('verNuevaBar'), a = vb.getBoundingClientRect(), q = dr.querySelector('span').getBoundingClientRect();
-    const tapa = Math.max(0, Math.min(a.bottom, q.bottom) - Math.max(a.top, q.top));
-    const c = document.elementFromPoint(q.left + 6, q.top + q.height / 2);
-    const r = { barra: vb.getBoundingClientRect().height > 0, tapa: Math.round(tapa), enLaPregunta: c ? (c.closest('#verNuevaBar') ? 'barra' : c.closest('#dashRemember') ? 'recordar' : (c.id || c.className)) : null };
-    try { vb.remove(); } catch (e) {} dr.classList.remove('show'); po.classList.remove('show'); syncScrollLock(); p418Cartel(false);
-    return r;
-  };
-  try {
-    p418Arrancar();
-    [[375, 667], [393, 852]].forEach(([w, h]) => [1, 3].forEach(n => { fijarTamanoTexto(n);
-      PRUEBAS.enVentana(w, h, () => ['A', 'B'].forEach(o => { const r = medir(o), tag = w + '×' + h + ' letra ' + n + ' orden ' + o;
-        PRUEBAS.cierto(r.barra, 'guarda: a ' + tag + ' la barra de versión está a la vista');
-        PRUEBAS.igual(r.tapa, 0, '🔴 a ' + tag + ', la barra no tapa la pregunta · ' + r.tapa + ' px');
-        PRUEBAS.igual(r.enLaPregunta, 'recordar', 'y sobre la pregunta lo que se toca es la pregunta · ' + r.enLaPregunta); })); }));
-    fijarTamanoTexto(1);   // DISCRIMINADOR: ubicada la barra, el cartel no la vuelve a ubicar (como en la primera 7.78)
-    const d = PRUEBAS.enVentana(375, 667, () => medir('A', true));
-    PRUEBAS.cierto(d.tapa > 0, 'DISCRIMINADOR · si el cartel no hace volver a ubicar la barra, tapa la pregunta · ' + d.tapa + ' px');
-  } finally {
-    window.versionBarraUbicar = original;
-    try { const vb = document.getElementById('verNuevaBar'); if (vb) vb.remove(); dr.classList.remove('show'); po.classList.remove('show'); p418Cartel(false); } catch (e) {}
-    try { localStorage.clear(); if (txt !== null) localStorage.setItem(K_TEXTO, txt); } catch (e) {}
-    aplicarTamanoTexto(); syncScrollLock(); p418Limpiar(null);
-  }
-});
+/* P322 · acá vivía «la barra de versión nueva no tapa la pregunta de recordar cuando el cartel de envíos aparece después».
+   La barra se fue con P322: en la sesión la app ya no recarga, así que no había nada que ofrecer. */
 
 PRUEBAS.caso('🔴 «La app de la persona» acostada con letra grande y el cartel de envíos: «Salir de la demostración» se alcanza desplazando la hoja', () => {
   /* El cartel le saca su lugar a la hoja, y la hoja recortaba (`overflow: hidden`): acostado con letra Grande o Muy grande

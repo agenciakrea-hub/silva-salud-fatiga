@@ -340,15 +340,9 @@ PRUEBAS.caso('🟡 marcar una tarea hecha guarda la caché: el próximo arranque
   }
 });
 
-PRUEBAS.caso('🟡 la barra de «versión nueva» queda por encima de los overlays (se muestra justo cuando hay uno abierto)', () => {
-  const b = document.createElement('div'); b.className = 'ver-nueva'; document.body.appendChild(b);
-  const ov = document.createElement('div'); ov.className = 'overlay show'; document.body.appendChild(ov);
-  try {
-    const z = Number(getComputedStyle(b).zIndex), zo = Number(getComputedStyle(ov).zIndex);
-    PRUEBAS.cierto(zo >= 1000, 'guarda: el overlay mide ' + zo);
-    PRUEBAS.cierto(z > zo, '🟡 la barra (' + z + ') está por encima del overlay (' + zo + ') · antes: 60, nacía tapada');
-  } finally { b.remove(); ov.remove(); }
-});
+/* P322 · acá vivía «la barra de versión nueva queda por encima de los overlays». La barra se fue con P322 (en la sesión ya no se
+   recarga); lo que ahora tiene que quedar encima de todo es la tapa de «volver a abrir», y eso lo mide `p322-se-actualiza-al-abrir.js`
+   contra el inventario de todo lo que se fija a la pantalla, no contra un overlay. */
 
 PRUEBAS.caso('🔴 la leyenda de «Tu actividad» dice «Nada» (la clave act_nada estaba duplicada y ganaba «Todavía no registraste nada»); ninguna clave del diccionario está repetida', async () => {
   PRUEBAS.igual(t('act_nada'), 'Nada', '🔴 act_nada = «Nada»');

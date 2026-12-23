@@ -268,245 +268,35 @@ PRUEBAS.caso('los textos del login están en los dos idiomas (R14, R1)', () => {
 
 PRUEBAS.grupo('U2b · el service worker no puede dejar una versión pegada');
 
-/* El arranque se acortó sirviendo la app desde el caché al instante en vez de esperar a la red. Eso
-   es lo que de verdad saca los segundos de pantalla azul —el navegador muestra el link del sitio
-   mientras la página no pintó— pero sólo es aceptable si, cuando lo servido NO es lo último, se
-   dice. Sin el aviso estaríamos cambiando "arranca lento" por "puede quedar pegada una versión
-   vieja", que es el error más caro que tuvo este proyecto. */
+/* El arranque se acortó sirviendo la app desde el caché al instante en vez de esperar a la red. Eso sólo era aceptable si,
+   cuando lo servido NO era lo último, se decía: acá vivían cinco casos de la barra «Hay una versión nueva · Actualizar» y tres
+   de sus defectos (U2c: el contraste en oscuro, el ancho de 207 px, el choque con el cartel de recordar).
+   P322 (2026-12-23) cambió el mecanismo entero: el worker decide qué versión servir ANTES de pintar (un pedido condicional
+   con tope), y en la sesión la app no recarga nunca —es lo que pidió Franco en F065—. La barra no tiene papel y se fue. La
+   promesa de este grupo («nunca una versión vieja pegada») la sostiene ahora la revisión en cada apertura, y la mide
+   `p322-se-actualiza-al-abrir.js` con el `sw.js` real. Acá queda lo que esta promesa NO puede costar: que la app se recargue
+   sola mientras alguien la usa. */
 
-PRUEBAS.caso('⚠️ el sw avisa cuando lo que sirvió no es lo último', async () => {
-  const r = await fetch('/sw.js').then(x => x.text()).catch(() => '');
-  PRUEBAS.alMenos(r.length, 100, 'tiene que poder leerse sw.js');
-  PRUEBAS.cierto(/postMessage\(\{\s*tipo:\s*'version-nueva'/.test(r),
-    '⚠️ el service worker tiene que avisarle a la app cuando hay versión nueva');
-  PRUEBAS.cierto(/nuevo !== textoViejo/.test(r),
-    'y sólo cuando de verdad cambió: avisar en cada apertura es un cartel que se aprende a cerrar sin leer');
-  PRUEBAS.cierto(/cache\.put\('\.\/index\.html'/.test(r),
-    'y la revalidación tiene que guardar la versión nueva, o el aviso no serviría de nada');
-});
-
-PRUEBAS.caso('⚠️ la app escucha ese aviso y ofrece actualizar', () => {
-  /* P183 · antes buscaba `'version-nueva'` en la fuente. Ahora se le manda a la app el mismo
-     mensaje que manda el service worker y se mira si aparece el cartel. */
-  const prev = document.getElementById('verNuevaBar'); if (prev) prev.remove();
-  const oAplicar = window.versionAplicar; let aplicadas = 0;
-  try {
-    window.versionAplicar = () => { aplicadas++; versionNuevaAvisar(); };
-    if (!navigator.serviceWorker) { PRUEBAS.cierto(true, 'sin service worker en este navegador: se saltea'); return; }
-    navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { tipo: 'version-nueva' } }));
-    PRUEBAS.alMenos(aplicadas, 1, '⚠️ la app escucha el aviso del sw · sin esto avisa al vacío y la versión vieja se queda para siempre');
-    PRUEBAS.cierto(!!document.getElementById('verNuevaBar'), 'y muestra el cartel');
-    navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { tipo: 'otra-cosa' } }));
-    PRUEBAS.igual(aplicadas, 1, 'DISCRIMINADOR · otro mensaje no dispara nada');
-  } finally { window.versionAplicar = oAplicar; const b = document.getElementById('verNuevaBar'); if (b) b.remove(); }
-});
-
-PRUEBAS.caso('⚠️ pero NO recarga sola', () => {
-  /* Alguien puede estar a mitad de un test de reacción de 90 segundos. Recargarle la app debajo le
-     hace perder el trabajo — la clase de "mejora" que se paga cara. Decide la persona. */
-  /* P183 · antes leía `String(versionNuevaAvisar)`. Ahora se muestra el cartel y se comprueba que
-     la página SIGUE (una marca puesta antes sobrevive) y que la recarga está sólo en un botón. */
-  const prev = document.getElementById('verNuevaBar'); if (prev) prev.remove();
+PRUEBAS.caso('⚠️ un aviso de versión nueva del worker NO recarga la app ni muestra nada (P322)', () => {
+  /* Un worker anterior a P322 (`v591`) todavía puede mandar `version-nueva` durante la transición. Antes eso recargaba la app
+     en el acto si no había nada en curso. Se le manda a la app el mismo mensaje que mandaba el worker, por el camino real
+     (un MessageEvent en navigator.serviceWorker), y se mira que la página SIGA: una marca puesta antes sobrevive. */
+  if (!navigator.serviceWorker) { PRUEBAS.cierto(true, 'sin service worker en este navegador: se saltea'); return; }
+  const oRec = window.versionRecargar, oAbrir = window.pushAbrir;
+  let recargas = 0, abiertos = 0;
+  window.versionRecargar = () => { recargas++; };
+  window.pushAbrir = () => { abiertos++; };
   window.__u1Marca = 'sigo-viva';
-  versionNuevaAvisar();
-  const bar = document.getElementById('verNuevaBar');
-  return new Promise(res => setTimeout(res, 120)).then(() => {
-    PRUEBAS.igual(window.__u1Marca, 'sigo-viva', '⚠️ mostrar el aviso NO recarga sola: la persona puede estar a mitad de un test de reacción');
-    /* P193 · el botón pasa por `versionRecargarAhora` (espera un envío en vuelo antes de recargar) y ésta por `versionRecargar`, que es el `location.reload()` */
-    PRUEBAS.cierto(!!bar && [...bar.querySelectorAll('button')].some(b => /versionRecargarAhora|location\.reload/.test(b.getAttribute('onclick') || '')), 'y la recarga está en un botón, que decide la persona');
-    PRUEBAS.cierto(/location\.reload\(\)/.test(versionRecargar.toString()), 'y ese botón termina en location.reload()');
-  }).finally(() => { delete window.__u1Marca; const b = document.getElementById('verNuevaBar'); if (b) b.remove(); });
-});
-
-PRUEBAS.caso('⚠️ el aviso no aparece hasta que haga falta, y se puede cerrar', () => {
-  PRUEBAS.falso(!!document.getElementById('verNuevaBar'),
-    'en una app al día no puede haber ningún cartel');
-  const previo = document.getElementById('verNuevaBar');
-  if (previo) previo.remove();
-  versionNuevaAvisar();
-  const b = document.getElementById('verNuevaBar');
-  try {
-    PRUEBAS.cierto(!!b, 'al llamarlo, aparece');
-    versionNuevaAvisar();
-    PRUEBAS.igual(document.querySelectorAll('#verNuevaBar').length, 1,
-      '⚠️ y no se apila si el aviso llega dos veces');
-    const cerrar = b.querySelector('.vn-x');
-    PRUEBAS.cierto(!!cerrar, 'tiene que poder cerrarse: no puede tapar la app para siempre');
-    PRUEBAS.alMenos(Math.round(b.querySelector('button').getBoundingClientRect().height), 44,
-      'y sus botones se tocan con guantes');
-  } finally { if (b) b.remove(); }
-});
-
-PRUEBAS.caso('los textos del aviso están en los dos idiomas (R14)', () => {
-  ['ver_nueva','ver_nueva_btn'].forEach(k => {
-    const v = t(k); PRUEBAS.cierto(!!v && v !== k, 'falta ' + k);
-  });
-});
-
-PRUEBAS.grupo('U2c · la barra de versión nueva (defectos de la auditoría)');
-
-/* ⚠️ LOS TRES DEFECTOS DE ESTE COMPONENTE ERAN MÍOS Y DEL MISMO DÍA. Lo agregué sin revisarlo y una
-   auditoría los encontró a los diez minutos. Como el service worker manda ese aviso después de cada
-   publicación, era lo primero que iba a ver todo el mundo. */
-
-function u2cAbrir(){
-  const previo = document.getElementById('verNuevaBar');
-  if (previo) previo.remove();
-  versionNuevaAvisar();
-  return document.getElementById('verNuevaBar');
-}
-
-PRUEBAS.caso('⚠️ se lee en tema OSCURO (daba 1,05:1, o sea invisible)', () => {
-  /* El defecto: `background: var(--sobre-claro)` con `color: var(--card)`. Los dos son el mismo azul
-     oscuro en tema oscuro, así que el texto y la × desaparecían y quedaba un rectángulo con un botón
-     naranja flotando. `--sobre-claro` es TINTA para superficies claras; usarlo de fondo con otro
-     token oscuro encima es cómo se llega a 1:1. */
-  const b = u2cAbrir();
-  const rgba = c => { const m = String(c).match(/[\d.]+/g) || [0,0,0,1];
-    return { r:+m[0], g:+m[1], b:+m[2], a: m.length > 3 ? +m[3] : 1 }; };
-  const lum = c => { const g = v => { v/=255; return v <= 0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4); };
-    return 0.2126*g(c.r) + 0.7152*g(c.g) + 0.0722*g(c.b); };
-  const ratio = (x,y) => { const [h,l] = x > y ? [x,y] : [y,x]; return (h+0.05)/(l+0.05); };
-  const flojos = [];
-  try {
-    /* P184 · `PRUEBAS.enTema` comprueba que el tema llegó a la resolución de estilos y restaura solo. */
-    ['claro','oscuro'].forEach(tema => PRUEBAS.enTema(tema, () => {
-      void document.body.offsetWidth;
-      const cs = getComputedStyle(b), bg = rgba(cs.backgroundColor);
-      const rt = ratio(lum(rgba(cs.color)), lum(bg));
-      if (rt < 4.5) flojos.push(tema + '/texto: ' + rt.toFixed(2) + ':1');
-      const bt = b.querySelector('button'), bs = getComputedStyle(bt);
-      const rb = ratio(lum(rgba(bs.color)), lum(rgba(bs.backgroundColor)));
-      if (rb < 4.5) flojos.push(tema + '/botón: ' + rb.toFixed(2) + ':1');
-    }));
-  } finally {
-    b.remove();
-  }
-  PRUEBAS.igual(flojos, [], 'nada por debajo de 4,5:1 — ' + flojos.join(' | '));
-});
-
-PRUEBAS.caso('⚠️ ocupa el ancho de la pantalla, no 207 px', () => {
-  /* Un `position:fixed` con `left:50%` y SIN `width` calcula su ancho de ajuste contra lo que queda
-     a la derecha: la mitad de la pantalla. La barra medía 207 px en un teléfono, con el mensaje
-     partido en seis renglones verticales, y el `max-width` no llegaba a aplicarse nunca. */
-  const b = u2cAbrir();
-  const malos = [];
-  try {
-    [[320,640],[375,812],[768,1024]].forEach(([w,h]) => {
-      PRUEBAS.enVentana(w, h, () => {
-        const r = b.getBoundingClientRect();
-        const esperado = Math.min(w - 32, 460);
-        if (Math.abs(r.width - esperado) > 4) malos.push(w + ': mide ' + Math.round(r.width) + ', esperaba ~' + esperado);
-        /* Alto: una barra de una o dos líneas, no una columna. */
-        if (r.height > 90) malos.push(w + ': alto ' + Math.round(r.height) + ' px — el texto se está apilando');
-      });
-    });
-  } finally { b.remove(); }
-  PRUEBAS.igual(malos, [], 'el ancho tiene que seguir a la pantalla — ' + malos.join(' | '));
-});
-
-PRUEBAS.caso('⚠️ no se monta sobre el cartel de "recordar dispositivo"', async () => {
-  /* Estaba a `bottom:5.2rem` con z-index 60, y el cartel de recordar está a 5rem con z-index 5:
-     le tapaba los botones. Es el MISMO choque que ya se pagó con `.gest-fab`, y por el que ese
-     cartel está justamente a 5rem — esa franja está reservada.
-     ⚠️ P392 · Y A 9,2rem TAMPOCO ALCANZABA. El cartel no es una franja: mide ~154 px desde esos 5rem, así que la barra
-     quedaba en el medio y le tapaba la pregunta y la bajada. Se veían «Sí, recordar» y «Ahora no» sin lo que preguntan.
-     Este caso no lo veía porque casi nunca medía: el cartel vive DENTRO de `#portalOverlay`, y con el portal cerrado
-     mide 0×0 (el mismo agujero que documenta `s4b`). Medía sólo cuando otro caso dejaba el portal abierto, y entonces
-     el resultado dependía de si la entrada del cartel había terminado: rojo en 2 de 4 corridas el 2026-11-04, y verde
-     el 2026-11-12 con el cartel congelado 231 px más abajo, en el primer cuadro de su deslizamiento.
-     Ahora abre el portal como `s4b`, muestra el cartel por el camino real (`offerRemember`) y la barra por el suyo
-     (`versionNuevaAvisar`), en los DOS órdenes —en el segundo, la barra se entera por el observador, que es
-     asíncrono—, mide cada ancho con su cambio de tamaño y dentro de `sinAnimaciones`, y si algo mide cero, FALLA. */
-  const ov = document.getElementById('portalOverlay');
-  const dash = document.getElementById('portalDash');
-  const cartel = document.getElementById('dashRemember');
-  PRUEBAS.cierto(!!(ov && cartel), 'tienen que existir el portal y el cartel para comparar');
-  if (!ov || !cartel) return;
-  const ovTenia = ov.classList.contains('show'), cartelTenia = cartel.classList.contains('show');
-  const dashTenia = dash ? dash.style.display : null;
-  const pendientesTenia = DASH_PENDING_CREDS;
-  const previa = document.getElementById('verNuevaBar');
-  if (previa) previa.remove();
-  /* Los tamaños de R12, un teléfono chico (donde el cartel es más alto) y tres acostados: 640×360 y 667×375 caen en la rama
-     de 600 a 760 px, donde la hoja es de 88vh y está centrada, y que ningún otro tamaño de acá tocaba (verificador de P392).
-     Acostado no entran la barra, el cartel y el encabezado: la barra queda sobre la mitad de abajo de «Nómina» y
-     «Actualizar» mientras el cartel está a la vista (medido el 2026-11-12; la ✕ sigue libre). Lo que este caso exige ahí
-     es lo de siempre: que no tape el cartel y que no se salga de la pantalla. */
-  const tamanos = PRUEBAS.VENTANAS.concat([{ w: 320, h: 568, q: 'teléfono chico' },
-    { w: 640, h: 360, q: 'acostado, rama 600-760' }, { w: 667, h: 375, q: 'acostado, rama 600-760' },
-    { w: 568, h: 320, q: 'acostado, chico' }]);
-  const malos = [];
-  function medirAhora(que){
-    PRUEBAS.sinAnimaciones(() => {
-      const b = document.getElementById('verNuevaBar');
-      if (!b){ malos.push(que + ': no hay barra'); return; }
-      const rb = b.getBoundingClientRect(), rc = cartel.getBoundingClientRect();
-      if (rb.height < 20 || rc.height < 40){
-        malos.push(que + ': no se pudo medir (barra ' + Math.round(rb.height) + ' px, cartel ' + Math.round(rc.height) + ' px)');
-        return;
-      }
-      if (rb.bottom > rc.top && rb.top < rc.bottom) malos.push(que + ': se pisan · barra ' +
-        Math.round(rb.top) + '-' + Math.round(rb.bottom) + ', cartel ' + Math.round(rc.top) + '-' + Math.round(rc.bottom));
-      if (rb.top < 0) malos.push(que + ': la barra se sale por arriba (' + Math.round(rb.top) + ')');
-    });
-  }
-  function medirTamanos(orden){
-    tamanos.forEach(v => PRUEBAS.enVentana(v.w, v.h, () => {
-      /* La pestaña oculta no entrega en el acto el `resize` del cambio de tamaño: se entrega acá, el mismo evento que
-         escucha la app. Si nadie lo escucha, la barra queda donde la dejó el tamaño anterior, y esto lo ve. */
-      window.dispatchEvent(new Event('resize'));
-      medirAhora(orden + ' ' + v.w + 'x' + v.h);
-    }));
-  }
-  /* Cada mecanismo tiene una medición que depende SÓLO de él. Si las tres se tomaran después de un `resize`, el oyente
-     de tamaño taparía a los otros dos: el caso daría verde sin la llamada directa y sin el observador. */
-  try {
-    ov.classList.add('show');
-    if (dash) dash.style.display = '';
-    /* 1 · El cartel primero y la barra después, en momentos distintos: el cartel aparece al entrar al panel y la barra
-       llega cuando cambia el service worker. El `await` deja pasar al observador ANTES de que exista la barra, así
-       que lo que se mide en el acto es la llamada directa de `versionAvisoPintar`. */
-    offerRemember('u2c-prueba', 'x');
-    await Promise.resolve();
-    versionNuevaAvisar();
-    medirAhora('cartel→barra, en el acto');
-    medirTamanos('cartel→barra');
-    /* 2 · La barra primero y el cartel después: la barra puede estar desde antes de entrar al panel. Lo que se mide
-       antes de cualquier `resize` es el observador de la clase del cartel. */
-    dismissRemember();
-    const b1 = document.getElementById('verNuevaBar');
-    if (b1) b1.remove();
-    versionNuevaAvisar();
-    await Promise.resolve();
-    offerRemember('u2c-prueba', 'x');
-    await Promise.resolve();
-    medirAhora('barra→cartel, en el acto');
-    medirTamanos('barra→cartel');
-    /* 3 · Cuando el cartel se va, la barra vuelve a su lugar de siempre. */
-    dismissRemember();
-    await Promise.resolve();
-    const b2 = document.getElementById('verNuevaBar');
-    PRUEBAS.igual(b2 ? b2.style.bottom : '(sin barra)', '',
-      'sin el cartel, la barra vuelve a la posición del CSS (sin `bottom` propio)');
-    /* 4 · Y también cuando se cierra el portal con el cartel puesto: el cartel queda con su clase, pero ya no se ve. */
-    offerRemember('u2c-prueba', 'x');
-    await Promise.resolve();
-    const b3 = document.getElementById('verNuevaBar');
-    PRUEBAS.cierto(!!(b3 && b3.style.bottom), 'con el cartel de vuelta, la barra vuelve a subir');
-    ov.classList.remove('show');
-    await Promise.resolve();
-    PRUEBAS.igual(b3 ? b3.style.bottom : '(sin barra)', '',
-      'con el portal cerrado, la barra vuelve a la posición del CSS aunque el cartel conserve su clase');
-  } finally {
-    const b = document.getElementById('verNuevaBar');
-    if (b) b.remove();
-    DASH_PENDING_CREDS = pendientesTenia;
-    cartel.classList.toggle('show', cartelTenia);
-    ov.classList.toggle('show', ovTenia);
-    if (dash) dash.style.display = dashTenia;
-  }
-  PRUEBAS.igual(malos, [], 'la barra y el cartel no se pueden pisar, en ningún ancho ni en ningún orden — ' + malos.join(' | '));
+  return new Promise(res => {
+    navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { tipo: 'version-nueva' } }));
+    setTimeout(res, 120);
+  }).then(() => {
+    PRUEBAS.igual([recargas, window.__u1Marca], [0, 'sigo-viva'], '⚠️ el aviso no recarga: la persona puede estar a mitad de un test de reacción');
+    PRUEBAS.falso(!!document.getElementById('verNuevaBar') || !!document.querySelector('.ver-nueva'), 'y no aparece ninguna barra');
+    /* DISCRIMINADOR · el oyente de la app SÍ recibe lo que se despacha así: un toque en una notificación (`abrir`, P194) llega. */
+    navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { tipo: 'abrir', ir: 'inicio' } }));
+    PRUEBAS.igual(abiertos, 1, 'DISCRIMINADOR · el mismo camino entrega `abrir` al oyente: el mensaje llega y la app elige no recargar');
+  }).finally(() => { window.versionRecargar = oRec; window.pushAbrir = oAbrir; delete window.__u1Marca; });
 });
 
 PRUEBAS.caso('⚠️ el seguro del pre-arranque NO puede ser una animación', () => {

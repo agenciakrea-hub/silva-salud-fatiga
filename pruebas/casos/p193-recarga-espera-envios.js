@@ -2,18 +2,35 @@ PRUEBAS.grupo('P193 (2026-09-18) · la actualización de versión espera los env
 
 /* Auditoría de uso real #33: `versionAplicar` recargaba sin mirar la red. Un primer envío abortado por la recarga no
    corre su `.catch` (no queda ni en el CH ni en el teléfono); un reintento `no-cors` abortado que sí llegó se reenvía
-   (fila duplicada en la hoja clínica). Camino real: `enviarConCola` con la red controlable, `versionAplicar()`,
-   `versionEsperaTick()` (lo que corre el temporizador) y el botón de la barra; `versionRecargar` espiada. */
+   (fila duplicada en la hoja clínica). Camino real: `enviarConCola` con la red controlable y `versionRecargar` espiada.
+   P322 · desde acá la app sólo recarga al VOLVER A ABRIRLA (`versionAlVolver`), y esa puerta mira los mismos envíos: los
+   casos de la barra y de su botón («Actualizar») se fueron con ella; los que quedan miden `versionAlVolver` con un worker de
+   mentira que contesta `revisar` como el real (el contrato con el `sw.js` real lo mide `p322-se-actualiza-al-abrir.js`). */
 
 function p193Tick(){ return (async () => { for (let i = 0; i < 12; i++) await null; })(); }
 /* R18 · en la suite, los envíos que el candado de red cortó quedan «en vuelo» para siempre (sus marcas nunca se
    sueltan): se limpian los tres candados antes de medir, y se dejan limpios al salir */
 function p193Limpiar(){
-  const b = document.getElementById('verNuevaBar'); if (b) b.remove();
-  if (versionEspera){ clearInterval(versionEspera); versionEspera = null; }
-  _versionRecargaPedida = 0;
+  try { versionTapar(false); } catch(e){}
   [_colaEnVuelo, _empEnVuelo, _gestEnVuelo].forEach(m => { Object.keys(m).forEach(k => { delete m[k]; }); });
 }
+/* P322 · un worker de mentira como controlador, que contesta `revisar` como el real: el acuse en el acto y el resultado cuando
+   la prueba lo pide (`contestar('nueva')`), o en el acto si se le pasa `estado`. Tapa el getter del prototipo con una propiedad
+   propia y la saca al terminar (como `p191ConControlador`). */
+function p193ConWorker(estado, paso){
+  const sw = navigator.serviceWorker;
+  let contestar = null, preguntas = 0;
+  const falso = { postMessage: (m, ports) => {
+    if (!m || m.tipo !== 'revisar') return;
+    preguntas++;
+    ports[0].postMessage({ tipo: 'revisando' });
+    contestar = e => ports[0].postMessage({ tipo: 'revisado', estado: e });
+    if (estado) contestar(estado);
+  } };
+  Object.defineProperty(sw, 'controller', { value: falso, configurable: true });
+  return Promise.resolve().then(() => paso(e => { if (contestar) contestar(e); }, () => preguntas)).finally(() => { delete sw.controller; });
+}
+const P193_APERTURA = 11 * 60000;   // más que CLV_APERTURA_MIN: volver del fondo cuenta como abrir la app
 
 PRUEBAS.caso('🔴 P193 · un envío en vuelo cuenta (también el PRIMERO, no sólo los reintentos): enviosEnVuelo lo ve mientras viaja y deja de verlo al confirmarse', async () => {
   const oReloj = window.fetchConReloj; let responder = null;
@@ -31,68 +48,65 @@ PRUEBAS.caso('🔴 P193 · un envío en vuelo cuenta (también el PRIMERO, no s�
   } finally { window.fetchConReloj = oReloj; p193Limpiar(); try { localStorage.clear(); Object.keys(prevLS).forEach(k => localStorage.setItem(k, prevLS[k])); } catch(e){} }
 });
 
-PRUEBAS.caso('🔴 P193 · con un envío en vuelo, la versión nueva NO recarga: avisa con la barra («Enviando 1 registro…») y recarga sola cuando el envío termina', async () => {
+PRUEBAS.caso('🔴 P193 → P322 · con un envío en vuelo, volver a abrir la app NO recarga ni la tapa; terminado el envío, la apertura siguiente sí', async () => {
   const oReloj = window.fetchConReloj, oRec = window.versionRecargar; let responder = null, recargas = 0;
   window.fetchConReloj = () => new Promise(res => { responder = res; }); window.versionRecargar = () => { recargas++; };
   const test = document.getElementById('testOverlay');
   try {
     p193Limpiar(); test.classList.remove('show');
     PRUEBAS.cierto(!appOcupada(), 'guarda: la app no está ocupada por una pantalla (si lo estuviera, esperaría por eso y no por la red)');
-    const p = enviarConCola('https://script.google.com/macros/s/p193-prueba/exec?test=estres&p=1');
-    versionAplicar();   // llega el mensaje «version-nueva» del service worker en medio del envío
-    PRUEBAS.igual(recargas, 0, '🔴 no recarga con el envío en vuelo (antes: location.reload() en el acto → envío abortado)');
-    const bar = document.getElementById('verNuevaBar');
-    PRUEBAS.cierto(!!bar, 'la barra de versión nueva aparece');
-    PRUEBAS.igual(bar.querySelector('#verNuevaTx').textContent, t('ver_nueva_enviando_1'), 'y dice por qué espera · ' + t('ver_nueva_enviando_1'));
-    PRUEBAS.cierto(!!versionEspera, 'y el temporizador de reintento está armado');
-    versionEsperaTick();
-    PRUEBAS.igual(recargas, 0, 'un tick con el envío todavía en vuelo: sigue sin recargar');
-    responder({ ok: true, type: 'opaque', text: () => Promise.resolve('') }); await p; await p193Tick();
-    versionEsperaTick();
-    PRUEBAS.igual(recargas, 1, '🔴 terminado el envío, el siguiente tick recarga');
-    PRUEBAS.igual(versionEspera, null, 'y el temporizador se apaga');
-    PRUEBAS.cierto(typeof I18N.en._.ver_nueva_enviando_1 === 'string' && /\{n\}/.test(I18N.es._.ver_nueva_enviando_n) && /\{n\}/.test(I18N.en._.ver_nueva_enviando_n), 'textos en es y en, singular y plural (como el cartel offline)');
+    await p193ConWorker('nueva', async (contestar, preguntas) => {
+      const p = enviarConCola('https://script.google.com/macros/s/p193-prueba/exec?test=estres&p=1');
+      const r = await versionAlVolver(P193_APERTURA);
+      PRUEBAS.igual(r, 'ocupada', '🔴 con el envío en vuelo, la apertura no recarga (antes: location.reload() en el acto → envío abortado)');
+      PRUEBAS.igual([recargas, preguntas()], [0, 0], 'y ni le pregunta al worker');
+      PRUEBAS.falso(document.body.classList.contains('abriendo'), 'ni tapa la pantalla');
+      responder({ ok: true, type: 'opaque', text: () => Promise.resolve('') }); await p; await p193Tick();
+      const r2 = await versionAlVolver(P193_APERTURA);
+      PRUEBAS.igual([r2, recargas], ['recarga', 1], 'DISCRIMINADOR · terminado el envío, la apertura siguiente sí recarga');
+    });
   } finally { window.fetchConReloj = oReloj; window.versionRecargar = oRec; p193Limpiar(); }
 });
 
-PRUEBAS.caso('P193 · sin nada en vuelo ni ocupado, recarga en el acto; con un test abierto, espera por la pantalla (como antes)', () => {
+PRUEBAS.caso('P193 → P322 · sin nada en vuelo ni ocupado, la apertura recarga; con un test abierto, no (como antes)', async () => {
   const oRec = window.versionRecargar; let recargas = 0; window.versionRecargar = () => { recargas++; };
   const test = document.getElementById('testOverlay');
   try {
     p193Limpiar(); test.classList.remove('show');
-    versionAplicar();
-    PRUEBAS.igual(recargas, 1, 'DISCRIMINADOR · libre: recarga en el acto');
-    PRUEBAS.igual(document.getElementById('verNuevaBar'), null, 'sin barra');
-    /* ocupada por una pantalla: la barra dice «hay una versión nueva» (no «enviando») */
-    test.classList.add('show');
-    versionAplicar();
-    PRUEBAS.igual(recargas, 1, 'con un test abierto no recarga');
-    PRUEBAS.igual(document.getElementById('verNuevaTx').textContent, t('ver_nueva'), 'y la barra dice «hay una versión nueva»');
-    test.classList.remove('show');
-    versionEsperaTick();
-    PRUEBAS.igual(recargas, 2, 'cerrado el test, el tick recarga');
+    await p193ConWorker('nueva', async () => {
+      PRUEBAS.igual(await versionAlVolver(P193_APERTURA), 'recarga', 'DISCRIMINADOR · libre: recarga');
+      PRUEBAS.igual(recargas, 1, 'una vez');
+      test.classList.add('show');
+      PRUEBAS.igual(await versionAlVolver(P193_APERTURA), 'ocupada', 'con un test abierto no recarga');
+      PRUEBAS.igual(recargas, 1, 'y la cuenta no se movió');
+    });
   } finally { window.versionRecargar = oRec; test.classList.remove('show'); p193Limpiar(); try { syncScrollLock(); } catch(e){} }
 });
 
-PRUEBAS.caso('🟡 P193 · el botón «Actualizar» de la barra tampoco aborta un envío: muestra el cargador y recarga cuando el envío termina', async () => {
+PRUEBAS.caso('🟡 P193 → P322 · un envío que ARRANCA mientras el worker revisa frena la recarga: se vuelve a mirar al decidir, y se destapa', async () => {
+  /* Era el caso del botón «Actualizar» que esperaba y volvía a preguntar antes de recargar (verificador de P193). La tapa toma
+     los toques, así que la persona no puede abrir nada mientras el worker revisa; lo que sí puede arrancar solo en ese tiempo
+     es un envío de la cola (`online`, el reintento). */
   const oReloj = window.fetchConReloj, oRec = window.versionRecargar; let responder = null, recargas = 0;
   window.fetchConReloj = () => new Promise(res => { responder = res; }); window.versionRecargar = () => { recargas++; };
   try {
     p193Limpiar();
-    const p = enviarConCola('https://script.google.com/macros/s/p193-prueba/exec?test=kss&p=2');
-    versionNuevaAvisar();
-    const btn = document.getElementById('verNuevaBtn');
-    PRUEBAS.cierto(!!btn && /versionRecargarAhora/.test(btn.getAttribute('onclick')), 'guarda: el botón pasa por versionRecargarAhora (antes: location.reload() a secas)');
-    btn.click();
-    PRUEBAS.igual(recargas, 0, '🟡 con el envío en vuelo, no recarga');
-    PRUEBAS.cierto(btn.classList.contains('btn-loading'), 'y el botón muestra el cargador');
-    responder({ ok: true, type: 'opaque', text: () => Promise.resolve('') }); await p; await p193Tick();
-    versionRecargarCuandoLibre();   // lo que corre el temporizador de 500 ms
-    PRUEBAS.igual(recargas, 1, 'terminado el envío, recarga');
-    /* DISCRIMINADOR · sin envío en vuelo, el botón recarga en el acto */
-    p193Limpiar(); versionNuevaAvisar();
-    document.getElementById('verNuevaBtn').click();
-    PRUEBAS.igual(recargas, 2, 'DISCRIMINADOR · libre: recarga en el acto');
+    await p193ConWorker(null, async contestar => {
+      const pr = versionAlVolver(P193_APERTURA);
+      PRUEBAS.cierto(document.body.classList.contains('abriendo'), 'guarda: mientras el worker revisa, la pantalla está tapada');
+      const p = enviarConCola('https://script.google.com/macros/s/p193-prueba/exec?test=kss&p=2');
+      contestar('nueva');
+      PRUEBAS.igual(await pr, 'ocupada-al-decidir', '🟡 había una versión nueva, pero arrancó un envío: no recarga');
+      PRUEBAS.igual(recargas, 0, 'y no recargó');
+      PRUEBAS.falso(document.body.classList.contains('abriendo'), 'y destapa: la persona sigue con la versión que tenía');
+      responder({ ok: true, type: 'opaque', text: () => Promise.resolve('') }); await p; await p193Tick();
+    });
+    /* DISCRIMINADOR · el mismo recorrido sin el envío del medio recarga */
+    await p193ConWorker(null, async contestar => {
+      const pr = versionAlVolver(P193_APERTURA);
+      contestar('nueva');
+      PRUEBAS.igual([await pr, recargas], ['recarga', 1], 'DISCRIMINADOR · sin el envío, la misma respuesta recarga');
+    });
   } finally { window.fetchConReloj = oReloj; window.versionRecargar = oRec; p193Limpiar(); }
 });
 
@@ -131,22 +145,5 @@ PRUEBAS.caso('🟢 P193 · dos envíos con la MISMA url (el operacional no lleva
   } finally { window.fetchConReloj = oReloj; p193Limpiar(); try { localStorage.clear(); Object.keys(prevLS).forEach(k => localStorage.setItem(k, prevLS[k])); } catch(e){} }
 });
 
-PRUEBAS.caso('🟡 P193 · el botón «Actualizar» que quedó esperando vuelve a preguntar si hay algo escrito antes de recargar (verificador): la opinión que se abrió mientras tanto no se pierde', async () => {
-  const oReloj = window.fetchConReloj, oRec = window.versionRecargar; let responder = null, recargas = 0;
-  window.fetchConReloj = () => new Promise(res => { responder = res; }); window.versionRecargar = () => { recargas++; };
-  const op = document.getElementById('opinionOv'), ta = op.querySelector('textarea');
-  try {
-    p193Limpiar();
-    const p = enviarConCola('https://script.google.com/macros/s/p193-prueba/exec?test=kss&p=4');
-    versionNuevaAvisar(); document.getElementById('verNuevaBtn').click();
-    PRUEBAS.igual(recargas, 0, 'guarda: esperando el envío');
-    /* mientras espera, la persona abre la opinión anónima y escribe */
-    op.classList.add('show'); if (ta) ta.value = 'algo que no se puede reconstruir';
-    responder({ ok: true, type: 'opaque', text: () => Promise.resolve('') }); await p; await p193Tick();
-    versionRecargarCuandoLibre();
-    PRUEBAS.igual(recargas, 0, '🟡 terminado el envío, NO recarga: hay algo escrito (antes se lo llevaba puesto)');
-    if (ta) ta.value = ''; op.classList.remove('show');
-    versionRecargarCuandoLibre();
-    PRUEBAS.igual(recargas, 1, 'cerrada la opinión, recarga');
-  } finally { window.fetchConReloj = oReloj; window.versionRecargar = oRec; if (ta) ta.value = ''; op.classList.remove('show'); p193Limpiar(); try { syncScrollLock(); } catch(e){} }
-});
+/* P322 · acá vivía «el botón Actualizar que quedó esperando vuelve a preguntar si hay algo escrito»: el botón se fue con la barra.
+   Lo que medía (volver a mirar al decidir) lo mide ahora «un envío que ARRANCA mientras el worker revisa», más arriba. */
