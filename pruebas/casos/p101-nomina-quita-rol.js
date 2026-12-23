@@ -128,8 +128,8 @@ PRUEBAS.caso('🔴 un rol MAL ESCRITO no le quita el panel a nadie', () => {
      que «Superviosr» —o un teléfono que quedó en esa columna por un pegado corrido— viajaba como
      una degradación deliberada.
      Y la quita no es cosmética: el cliente apaga `esSupervisor`, borra las DOS credenciales
-     guardadas y `sesionAvisarCierre()` invalida en el servidor los tokens del panel Y el de la
-     sesión personal. Llega solo, porque `tareasCargar()` corre en cada apertura de la app. */
+     guardadas y `sesionAvisarCierre()` invalida en el servidor los tokens del panel (desde P422, sólo
+     los que borra: la sesión personal sigue). Llega solo, porque `tareasCargar()` corre en cada apertura de la app. */
   const r = p101Pedir(p101Env(['Helitec','Ana Suárez','V-111','Op','P','F','34','','','Sí','','Superviosr','4']));
   PRUEBAS.igual(r.rolNomina, null,
     '🔴 un valor que el sistema no entiende NO viaja · antes salía como "empleado" y le sacaba el panel');

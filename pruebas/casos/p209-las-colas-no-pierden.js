@@ -668,7 +668,9 @@ PRUEBAS.caso('🔴 EL USO · «Olvidar este dispositivo» avisa y NO aborta al c
       PRUEBAS.igual(vistos.length, 2, '🔴 cancelar el aviso de pendientes NO aborta: se llega igual al confirm de olvidar');
       PRUEBAS.igual(vistos[0], t('pg_olvidar_pendientes_nada', { n: 1 }),
         'y el primero es el que dice que la app no los puede enviar desde aquí');
-      PRUEBAS.igual(vistos[1], t('pg_olvidar_confirmar'), 'y el segundo es el de siempre');
+      /* P422 · verificador, H2 · este caso guarda una sesión de ADMINISTRADOR como la credencial a retirar, y desde P422 el aviso de olvidar la
+         nombra cuando la hay: lo que se mide sigue siendo que el segundo aviso es el de olvidar. */
+      PRUEBAS.igual(vistos[1], t('pg_olvidar_confirmar_adm'), 'y el segundo es el de olvidar (con administrador guardado, el que lo nombra)');
       /* ⚠️ ESTO NO ALCANZA COMO DISCRIMINADOR si el segundo confirm cortó antes: el cuerpo que
          podría borrar no corrió. Se mide de nuevo DEJÁNDOLO pasar, que es el camino donde de verdad
          importa que las colas sobrevivan. */

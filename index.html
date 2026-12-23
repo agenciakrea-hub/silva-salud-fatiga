@@ -8550,7 +8550,7 @@
 
 <script>
 /* ════════════════ CONFIG ════════════════ */
-const APP_VERSION = '7.80';                 // ← Subí este número en cada actualización
+const APP_VERSION = '7.81';                 // ← Subí este número en cada actualización
 const EVA_PHONE   = '584129089379';        // WhatsApp de EVA
 const SHEETS_DASHBOARD_URL = 'https://script.google.com/macros/s/AKfycbwAM6BtyPn6pAC1D8OzlbkX1PGGWStngBQNGW9TLGOU0LtlUyHudhxcYeR5Wa2s5Uuy/exec';
 const WEB_SILVA = 'https://www.aeroambulanciasilva.com/';   // web de Aeroambulancias Silva
@@ -9511,6 +9511,7 @@ const I18N = {
       ts_guardado_disp:'Guardado en este dispositivo',
       pg_olvidar:'Cerrar sesión en este dispositivo',
       pg_olvidar_confirmar:'Se va a retirar el acceso al panel de esta empresa en este dispositivo. Tendrás que escribir la contraseña la próxima vez. ¿Continuar?',
+      pg_olvidar_confirmar_adm:'Se va a retirar de este dispositivo el acceso a los paneles de esta empresa y también el de administrador. Tendrás que escribir las contraseñas la próxima vez. ¿Continuar?',
       pg_olvidado:'Sesión cerrada en este dispositivo',
       ts_recordar_sin_red:'Necesitas conexión para recordar este dispositivo. Vuelve a intentarlo.',
       ts_recordar_error:'No se pudo recordar este dispositivo. Puedes intentarlo la próxima vez.',
@@ -11884,6 +11885,7 @@ const I18N = {
       ts_guardado_disp:'Saved on this device',
       pg_olvidar:'Sign out on this device',
       pg_olvidar_confirmar:'This will remove access to the company dashboard on this device. You will need to enter the password next time. Continue?',
+      pg_olvidar_confirmar_adm:'This will remove from this device the access to this company\'s dashboards and the administrator access too. You will need to enter the passwords next time. Continue?',
       pg_olvidado:'Signed out on this device',
       ts_recordar_sin_red:'You need a connection to remember this device. Please try again.',
       ts_recordar_error:'This device could not be remembered. You can try again next time.',
@@ -20518,6 +20520,14 @@ function saveProfile(){
   const perfil = Object.assign({}, getProfile() || {}, {
                    nombre, cedula, id_piloto, esPiloto, esSupervisor, esServicioMedico,
                    empresa, departamento, cargo, sexo, edad, telefono, email });
+  /* 🔒 P422 · verificador, H1 · LA SESIÓN PROPIA DE OTRA PERSONA, en un teléfono compartido. Si la sesión propia guardada es de OTRA
+     cédula (otra persona completó el alta acá sin «Cerrar sesión»), se cierra en el servidor y se borra del teléfono. Antes la mataba de
+     rebote el cierre total de `sesionAvisarCierre()`; desde P422 quedaba viva, con su token guardado al lado de la cédula de su dueña.
+     Va acá, antes de que se separen los dos caminos (con y sin contraseña de panel), para cubrir los dos. */
+  try {
+    const sesP = sesPersonaGuardada(), digP = x => String(x || '').replace(/\D/g, '');
+    if (sesP && sesP.token && digP(sesP.cedula) !== digP(cedula)) { sesionAvisarCierre([K_SES_PERSONA]); localStorage.removeItem(K_SES_PERSONA); }
+  } catch(e){}
   const finalizar = () => { setProfile(perfil); sincronizarRegistro(perfil); paintProfile(); renderSections(); closeSetup(); showToast(editing ? t('f_datos_act') : t('f_listo_reportar'));
     // B4: recién ahora vienen consentimiento y tamaño. Al EDITAR datos no corresponde: esa
     // persona ya hizo el recorrido y sólo vino a corregir un teléfono.
@@ -20579,7 +20589,10 @@ function saveProfile(){
   /* ⚠️ SE AVISA AL SERVIDOR ANTES DE BORRAR. Borrar el token sin anularlo dejaba la sesión viva en
      el CH para siempre —no caduca— y sin nadie que tenga el token para cerrarla. Es el mismo orden
      que `cerrarSesion()` documenta como el único válido. */
-  if (!esSupervisor || !esServicioMedico){ try { sesionAvisarCierre(); } catch(e){} }
+  /* P422 · sólo las que se borran acá abajo: la sesión propia y la de administrador siguen (antes un empleado que guardaba su perfil
+     perdía la suya en el servidor). */
+  const cierraP = [].concat(!esSupervisor ? [K_DASH_CREDS, K_DASH_CREDS_HSEQ] : [], !esServicioMedico ? [K_DASH_CREDS_MED] : []);
+  if (cierraP.length){ try { sesionAvisarCierre(cierraP); } catch(e){} }
   if (!esSupervisor){ try { localStorage.removeItem(K_DASH_CREDS); } catch(e){} }             // dejó de ser supervisor → no auto-login
   if (!esServicioMedico){ try { localStorage.removeItem(K_DASH_CREDS_MED); } catch(e){} }
   /* P179 · la de Dirección va con la de supervisor: el formulario de perfil no tiene casilla propia
@@ -21092,13 +21105,15 @@ function portalOlvidarDispositivo(btn){
   if (pend > 0 && confirm(msgOlv)){
     try { gestPush(true); bitPush(true); casosOdooPush(true); } catch(e){}
   }
-  if (!confirm(t('pg_olvidar_confirmar'))) return;
+  /* P422 · verificador, H2 · cada botón dice lo que cierra: si hay una sesión de administrador guardada, también se va (es la salida de la
+     portada, donde entra el administrador), y el aviso de siempre decía sólo «el acceso al panel de esta empresa». */
+  if (!confirm(t(dashGetCredsAdm() ? 'pg_olvidar_confirmar_adm' : 'pg_olvidar_confirmar'))) return;
   if (btn) btnSpin(btn, true, t('guardando'));
   /* Se avisa al servidor, pero el borrado local NO espera la respuesta ni depende de ella: si no
      hay señal, la persona igual tiene que poder sacar su sesión de un teléfono prestado. El token
      queda vivo del lado del servidor hasta que alguien lo cierre, y eso es preferible a dejarlo
      además en el dispositivo. */
-  try { sesionAvisarCierre(); } catch(e){}
+  try { sesionAvisarCierre([K_DASH_CREDS, K_DASH_CREDS_MED, K_DASH_CREDS_HSEQ, K_DASH_CREDS_ADM]); } catch(e){}   // P422 · las que borra
   try { localStorage.removeItem(K_DASH_CREDS); } catch(e){}
   try { localStorage.removeItem(K_DASH_CREDS_MED); } catch(e){}
   try { localStorage.removeItem(K_DASH_CREDS_HSEQ); } catch(e){}   // P177 · también la de Dirección
@@ -22119,11 +22134,23 @@ function cerrarSesionPedir(){
    `reload` no se puede reemplazar en un navegador moderno (probado: la prueba recargaba la app de
    verdad a mitad de la suite y se llevaba puesta la corrida entera). Dos: deja el orden a la vista
    en una sola línea, y el orden es lo único que hace que esto funcione. */
-function sesionAvisarCierre(){
+/* 🔒 P422 · F130 · CADA SALIDA CIERRA EN EL SERVIDOR SÓLO LO QUE BORRA DEL TELÉFONO. Hasta acá esta función cerraba SIEMPRE las cinco
+   ranuras (los tres paneles, el administrador y la sesión propia), y la llamaban seis caminos: guardar el perfil sin un rol, olvidar el
+   panel, cerrar la sesión de administrador, la nómina que quita un rol (los dos caminos) y cerrar sesión. Cada uno borraba del teléfono
+   UNA parte y el servidor mataba las cinco: las que quedaban en el teléfono eran tokens muertos, y el síntoma aparecía después y en otra
+   pantalla («Tu sesión terminó», o el login pidiendo la contraseña propia). A Rafael, que tiene las cinco en su teléfono, le pasaba
+   «siempre algo nuevo» (informe: `docs/specs/F130/investigacion.md`). Hasta un empleado que guardaba su perfil perdía su sesión propia.
+   Ahora cada llamador le pasa las MISMAS claves de `localStorage` que borra, así lo que se cierra allá y lo que se borra acá no pueden
+   separarse. Sin argumento, las cinco: es `cerrarSesion`, el resguardo del teléfono compartido. Una clave que no está en la lista se
+   ignora: cada llamador tiene su caso (`p422-cada-boton-cierra-lo-suyo.js`). */
+function sesionAvisarCierre(claves){
   try {
     /* P179 · la de Dirección también: su token no caduca solo, así que si no se avisa acá queda
        vivo en el CH para siempre y sin nadie que pueda cerrarlo. */
-    [dashGetCreds(), dashGetCredsMed(), dashGetCredsHseq(), dashGetCredsAdm(), sesPersonaGuardada()].forEach(c => {
+    const ranuras = [[K_DASH_CREDS, () => dashGetCreds()], [K_DASH_CREDS_MED, () => dashGetCredsMed()], [K_DASH_CREDS_HSEQ, () => dashGetCredsHseq()],
+                     [K_DASH_CREDS_ADM, () => dashGetCredsAdm()], [K_SES_PERSONA, () => sesPersonaGuardada()]];
+    const cuales = Array.isArray(claves) ? ranuras.filter(r => claves.indexOf(r[0]) >= 0) : ranuras;
+    cuales.map(r => r[1]()).forEach(c => {
       if (!c || !c.token || !SHEETS_DASHBOARD_URL) return;
       fetch(SHEETS_DASHBOARD_URL, { method:'POST', keepalive:true,
         body: JSON.stringify({ action:'sesion_cerrar', token:c.token, dispositivoId: dispositivoId() }) })
@@ -23218,7 +23245,7 @@ function visorPintar(){
    la pestaña Más ni la ← del gate, así que el interruptor va donde él está (revisión adversarial). */
 function admCerrarSesion(btn){
   if (!confirm(t('adm_salir_confirmar'))) return;
-  try { sesionAvisarCierre(); } catch(e){}
+  try { sesionAvisarCierre([K_DASH_CREDS_ADM]); } catch(e){}   // P422 · sólo la de administrador, como dice el aviso
   try { localStorage.removeItem(K_DASH_CREDS_ADM); } catch(e){}
   try { closePortalUI(); } catch(e){}
   showToast(t('adm_salido'));
@@ -41018,7 +41045,7 @@ function tareasCargar(){
       if (d.rolNomina === 'empleado' && !Array.isArray(d.rolesNomina)){
         const _p = getProfile();
         if (_p && (_p.esSupervisor || _p.esServicioMedico)){
-          try { sesionAvisarCierre(); } catch(e){}
+          try { sesionAvisarCierre([K_DASH_CREDS, K_DASH_CREDS_MED, K_DASH_CREDS_HSEQ]); } catch(e){}   // P422 · las que borra abajo
           setProfile(Object.assign({}, _p, { esSupervisor:false, esServicioMedico:false, esDireccion:false, rol:'empleado' }));
           try { localStorage.removeItem(K_DASH_CREDS); } catch(e){}
           try { localStorage.removeItem(K_DASH_CREDS_MED); } catch(e){}
@@ -41071,7 +41098,7 @@ function tareasCargar(){
           const perdidos = ['supervisor','medico','hseq'].filter(r => nueva.indexOf(r) < 0 && rolActivado(r, _pl));
           const cambio = nueva.join(',') !== antes.join(',') || perdidos.length;
           if (cambio){
-            if (perdidos.length){ try { sesionAvisarCierre(); } catch(e){} }
+            if (perdidos.length){ try { sesionAvisarCierre(perdidos.map(rolCredClave)); } catch(e){} }   // P422 · las que borra `rolCredClave`
             const quita = { rolesActivados: (Array.isArray(_pl.rolesActivados) ? _pl.rolesActivados : []).filter(r => perdidos.indexOf(r) < 0) };
             perdidos.forEach(r => {
               if (r === 'medico') quita.esServicioMedico = false;
