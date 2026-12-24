@@ -239,7 +239,7 @@ PRUEBAS.caso('🔴 P423 · el visor recuerda la última empresa y vista que se e
     /* ⚠️ discriminador · `visorCambiar` sin la línea que guarda */
     e.auto = p423Responde;
     localStorage.removeItem(K_ADM_VISOR);
-    const src = visorCambiar.toString(), linea = "admVisorRecordar(d, params);";
+    const src = visorCambiar.toString(), linea = "if (!(opc && opc.noRecordar)) admVisorRecordar(d, params);";   // P431 · con su condición: sin ella, sacar sólo la llamada deja un `if` colgado
     PRUEBAS.igual(src.split(linea).length, 2, 'guarda · la línea que guarda está una vez en `visorCambiar`');
     const vieja = (0, eval)('(' + src.replace(linea, '') + ')');
     document.getElementById('visorEmpresa').value = 'Consorcio HELITEC';
@@ -317,7 +317,7 @@ PRUEBAS.caso('🔴 P423 · si la empresa recordada ya no existe, se entra a «To
     closePortalUI();
     localStorage.removeItem(K_ADM_VISOR);
     e.pedidos.length = 0; e.toasts.length = 0;
-    const srcA = portalAutoLoginSupervisor.toString(), lineaA = 'if (opc && opc.todas) admVisorRecordar(d, params);';
+    const srcA = portalAutoLoginSupervisor.toString(), lineaA = 'if (opc && opc.todas && !pestana) admVisorRecordar(d, params);';   // P431 · `!pestana`: la caída de una pestaña no se recuerda
     PRUEBAS.igual(srcA.split(lineaA).length, 2, 'guarda · la línea que recuerda la caída está una vez');
     const oAuto = window.portalAutoLoginSupervisor;
     window.portalAutoLoginSupervisor = (0, eval)('(' + srcA.replace(lineaA, '') + ')');
@@ -612,11 +612,14 @@ PRUEBAS.caso('🔒 P423 · verificador H1 · «atrás» desde la vista de entrad
       r.pidioEnOtra = p423Panel(e).slice(n1).map(p423Visor);
       r.guardadoTras2 = JSON.parse(localStorage.getItem(K_ADM_VISOR) || 'null');
       r.atrasDeNuevo = dashAtras();
-      /* 3 · la ← de la cabecera, desde la entrada: sale (esta persona no tiene selector al que volver) */
+      /* 3 · la ← de la cabecera, desde la entrada. Hasta P431 salía: esta persona no tenía selector al que volver. Desde P431 (F134) el
+         administrador con perfil completo tiene SUS pestañas en «Estadísticas», así que la ← lo lleva ahí; sin perfil completo no hay
+         pestañas y sigue cerrando (lo mide `p431-pestanas-del-administrador.js`). El «atrás» del teléfono sigue saliendo. */
       const n2 = p423Panel(e).length;
       portalBackToGate();
       await p423Tic();
-      r.cerroConFlecha = !document.getElementById('portalOverlay').classList.contains('show') && p423Panel(e).length === n2;
+      r.volvioConFlecha = document.getElementById('portalOverlay').classList.contains('show')
+        && document.getElementById('portalGate').style.display !== 'none' && p423Panel(e).length === n2;
     } finally { if (volver) volver(); e.restaurar(); p423Restaurar(prev); hist(); }
     return r;
   };
@@ -625,12 +628,12 @@ PRUEBAS.caso('🔒 P423 · verificador H1 · «atrás» desde la vista de entrad
   PRUEBAS.falso(ok.atrasEnEntrada, '🔒 en la vista de entrada, «atrás» no tiene a dónde volver: sale');
   PRUEBAS.igual(ok.pidioEnEntrada, [], '🔒 y no pide «Todas las empresas · Servicio médico»');
   PRUEBAS.igual(ok.guardadoTras1, null, '🔒 ni la deja guardada');
-  PRUEBAS.falso(ok.flechaEnEntrada, 'en la entrada no se ofrece la ← (para esta persona, sin selector, «atrás» es salir: la ✕)');
+  PRUEBAS.cierto(ok.flechaEnEntrada, 'en la entrada se ofrece la ← (P431: vuelve al selector de sus pestañas)');
   PRUEBAS.cierto(ok.flechaEnOtra, 'en otra vista sí');
   PRUEBAS.igual(ok.pidioEnOtra, [{ verEmpresa: P423_EMP, verVista: 'direccion' }], '🔒 desde otra vista, «atrás» vuelve a la de entrada');
   PRUEBAS.igual(ok.guardadoTras2, { empresa: P423_EMP, vista: 'direccion' }, 'y esa queda recordada: es donde estaba al salir');
   PRUEBAS.falso(ok.atrasDeNuevo, 'otro «atrás» ya sale');
-  PRUEBAS.cierto(ok.cerroConFlecha, 'la ← de la cabecera, desde la entrada, cierra el panel sin pedir nada');
+  PRUEBAS.cierto(ok.volvioConFlecha, 'la ← de la cabecera, desde la entrada, vuelve al selector sin pedir nada (P431)');
   const mal = await medir([['if (L && !L.enCasa && !admEnEntrada(L) && !fallo){ visorVolverEntrada(); return true; }',
                             'if (L && !L.enCasa && !fallo){ visorVolverTodas(); return true; }']]);
   PRUEBAS.igual(mal.pidioEnEntrada, [{ verEmpresa: '', verVista: '' }], 'DISCRIMINADOR · con el «atrás» de antes, desde la entrada pide la de los nombres');
@@ -907,7 +910,7 @@ PRUEBAS.caso('🔒 P423 · verificador, segunda vuelta, H3 · volver al selector
   };
   const ok = await medir(null);
   PRUEBAS.cierto(ok.abrio, 'guarda · el arranque abrió el panel');
-  PRUEBAS.igual(ok.entrada, { empresa: P423_EMP, vista: 'direccion', enCasa: false }, 'guarda · la entrada anotada: la empresa del perfil · Dirección');
+  PRUEBAS.igual(ok.entrada, { empresa: P423_EMP, vista: 'direccion', enCasa: false, pestana: false }, 'guarda · la entrada anotada: la empresa del perfil · Dirección (P431: la de la apertura no es de una pestaña)');
   PRUEBAS.cierto(ok.enSelector, 'guarda · la ← llevó al selector, con el portal abierto');
   PRUEBAS.igual(ok.tras, null, '🔒 y la vista de entrada se olvidó: era de ese panel');
   PRUEBAS.cierto(ok.enCasa, 'guarda · la cuenta siguiente entró en su casa');
@@ -1044,12 +1047,16 @@ PRUEBAS.caso('🔒 P423 · verificador, segunda vuelta, H5 · la ✕ durante «V
 
 PRUEBAS.caso('🔒 P423 · verificador, tercera pasada, H3 · con el selector a la vista, el «atrás» del teléfono cierra: el panel escondido no pide «Todas · Servicio médico»', async () => {
   /* R19 · lo decide `dashAtras`, que deshace pasos del panel sólo con `#portalDash` a la vista; si no deshace nada, `silvaAtras`
-     cierra (`closePortal`). Al selector se llega con la ← (`portalBackToGate` → `openPortalGate`), que deja `DASH` vivo y olvida la
+     cierra (`closePortal`). Al selector se llega con la ← (`portalBackToGate` → `openPortalGate`), que dejaba `DASH` vivo y olvida la
      vista de entrada (segunda vuelta, H3). R24 · las dos familias del gesto en `silvaAtras`: con el panel a la vista (vuelve a la
-     vista de entrada, como la ←) y con el selector a la vista (cierra). */
-  const medir = async (sab) => {
+     vista de entrada, como la ←) y con el selector a la vista (cierra).
+     ⚠️ P431 · desde entonces el selector también suelta el panel (`openPortalGate` → `dashPanelSoltar`): el estado de este hallazgo
+     (el selector con `DASH` vivo) ya no se produce por la ←. Quedan DOS protecciones para lo mismo, así que el discriminador rompe las
+     dos (`sabGate` saca la de P431), y cada una sola se mide como suficiente. */
+  const medir = async (sab, sabGate) => {
     const prev = p423Guardar(), e = p423Espiar(), hist = p423SinHistorial();
     const volver = sab ? p423Sabotear('dashAtras', sab) : null;
+    const volverGate = sabGate ? p423Sabotear('openPortalGate', sabGate) : null;
     const r = {};
     try {
       p423TelefonoDelAdmin(null);
@@ -1080,7 +1087,7 @@ PRUEBAS.caso('🔒 P423 · verificador, tercera pasada, H3 · con el selector a 
       r.pidioEnSelector = p423Panel(e).slice(n2).map(p423Visor);
       r.cerro = !ov();
       r.guardadoAlFinal = JSON.parse(localStorage.getItem(K_ADM_VISOR) || 'null');
-    } finally { if (volver) volver(); e.restaurar(); p423Restaurar(prev); hist(); }
+    } finally { if (volverGate) volverGate(); if (volver) volver(); e.restaurar(); p423Restaurar(prev); hist(); }
     return r;
   };
   const ok = await medir(null);
@@ -1088,13 +1095,21 @@ PRUEBAS.caso('🔒 P423 · verificador, tercera pasada, H3 · con el selector a 
   PRUEBAS.igual(ok.pidioConPanel, [{ verEmpresa: P423_EMP, verVista: 'direccion' }],
     'CONTROL · con el panel a la vista, el «atrás» del teléfono vuelve a la vista de entrada, como la ←');
   PRUEBAS.igual(ok.guardadoConPanel, { empresa: P423_EMP, vista: 'direccion' }, 'guarda · y ésa queda recordada');
-  PRUEBAS.cierto(ok.enSelector && ok.dashVivo, 'guarda · la ← llevó al selector, con el panel escondido y `DASH` vivo: el estado del hallazgo');
+  PRUEBAS.cierto(ok.enSelector, 'guarda · la ← llevó al selector, con el panel escondido');
+  PRUEBAS.falso(ok.dashVivo, 'P431 · y sin el panel vivo detrás (`dashPanelSoltar`): el estado del hallazgo ya no se produce por la ←');
   PRUEBAS.cierto(ok.atras, 'guarda · el «atrás» del teléfono atendió el gesto');
   PRUEBAS.igual(ok.pidioEnSelector, [], '🔒 con el selector a la vista, el panel escondido no pide nada');
   PRUEBAS.cierto(ok.cerro, '🔒 el «atrás» cierra el portal, como antes de P423');
   PRUEBAS.igual(ok.guardadoAlFinal, { empresa: P423_EMP, vista: 'direccion' }, '🔒 y la vista recordada sigue siendo la elegida, no la de los nombres');
-  const mal = await medir([["  if (!pd || pd.style.display === 'none') return false;\n", '']]);
-  PRUEBAS.igual(mal.pidioEnSelector, [{ verEmpresa: '', verVista: '' }], 'DISCRIMINADOR · sin la guarda, el panel escondido pedía «Todas · Servicio médico»');
+  const sinGuarda = [["  if (!pd || pd.style.display === 'none') return false;\n", '']], sinSoltar = [['dashPanelSoltar();', ';']];
+  const soloGuarda = await medir(null, sinSoltar);
+  PRUEBAS.cierto(soloGuarda.dashVivo && soloGuarda.pidioEnSelector.length === 0 && soloGuarda.cerro,
+    'P423 sola alcanza · con el panel vivo detrás (sin la protección de P431), la guarda de `dashAtras` hace que el «atrás» cierre sin pedir');
+  const soloSoltar = await medir(sinGuarda, null);
+  PRUEBAS.cierto(!soloSoltar.dashVivo && soloSoltar.pidioEnSelector.length === 0 && soloSoltar.cerro,
+    'P431 sola alcanza · sin la guarda de `dashAtras`, el selector sin panel vivo tampoco deja nada que pedir');
+  const mal = await medir(sinGuarda, sinSoltar);
+  PRUEBAS.igual(mal.pidioEnSelector, [{ verEmpresa: '', verVista: '' }], 'DISCRIMINADOR · sin las dos, el panel escondido pedía «Todas · Servicio médico»');
   PRUEBAS.igual(mal.guardadoAlFinal, { empresa: '', vista: 'medico' }, 'DISCRIMINADOR · y la dejaba recordada para la apertura siguiente');
 });
 
@@ -1172,7 +1187,12 @@ PRUEBAS.caso('🔒 P423 · cerrar el panel del administrador y tocar «Estadíst
      y contra la misma carga sin un panel cerrado antes: mientras carga no se suma nada que no esté sin él.
      Es una INCLUSIÓN y no una igualdad, medido: después de cerrar el panel falta la ← (`#portalBackBtn`). La pinta
      `dashUpdateBackBtn` con el perfil de ahora, y en la línea de base aparece sólo porque nadie la pintó desde que abrió la página (el
-     HTML la trae visible). Que falte no ofrece nada de otro panel; que sobre, sí. */
+     HTML la trae visible). Que falte no ofrece nada de otro panel; que sobre, sí.
+     ⚠️ P431 (F134) · DESDE ACÁ, «ESTADÍSTICAS» ABRE EL SELECTOR DE LAS PESTAÑAS DEL ADMINISTRADOR, y la carga que se mide es la de una
+     pestaña (`portalPestana` → `portalAutoLoginSupervisor`, que muestra `#portalDash` antes de la respuesta). Ahora la protegen DOS
+     lugares: `closePortal` (estas tres líneas) y `openPortalGate`, que esconde lo pintado para el panel que se deja (`dashCromoSoltar`,
+     P431: soltar el panel no despinta lo que se pintó para él). Cada uno alcanza solo en este camino: el discriminador saca los dos («la redundancia tapa el discriminador»).
+     Las tres líneas solas tienen su discriminador en el caso siguiente, por la portada, donde no pasa `openPortalGate`. */
   const CUATRO = ['#visorCabBtn', '#admFab', '#gestFab .gest-fab-main', '#gestFabInfoBtn'];
   const alcanza = el => { const b = el.getBoundingClientRect(); if (b.width < 1 || b.height < 1) return false;
     const c = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, b.left + b.width / 2)), Math.min(innerHeight - 1, Math.max(0, b.top + b.height / 2)));
@@ -1180,9 +1200,10 @@ PRUEBAS.caso('🔒 P423 · cerrar el panel del administrador y tocar «Estadíst
   const cuatro = () => CUATRO.filter(sel => { const el = document.querySelector(sel); return !!el && alcanza(el); });
   const todos = () => [...document.querySelectorAll('#portalDash button, #portalDash a[href], #portalDash [onclick], #portalDash input, #portalDash select')]
     .filter(alcanza).map(el => el.id ? '#' + el.id : el.tagName + '.' + String(el.className || '').trim().split(/\s+/)[0]).sort();
-  const medir = async (sab, conPanel) => {
+  const medir = async (sab, conPanel, sabGate) => {
     const prev = p423Guardar(), e = p423Espiar(), hist = p423SinHistorial();
     const volver = sab ? p423Sabotear('closePortal', sab) : null;
+    const volverGate = sabGate ? p423Sabotear('openPortalGate', sabGate) : null;
     const r = {};
     try {
       p423TelefonoDelAdmin({ empresa: P423_EMP, vista: 'medico' });   // una vista con gestiones
@@ -1195,9 +1216,11 @@ PRUEBAS.caso('🔒 P423 · cerrar el panel del administrador y tocar «Estadíst
         document.querySelector('#portalDash .portal-x').click();   // la ✕ de la cabecera
         r.cerro = !document.getElementById('portalOverlay').classList.contains('show') && !DASH;
       }
-      e.auto = null;                       // la carga del empleado queda en vuelo: es el momento que se mide
+      e.auto = null;                       // la carga de la pestaña queda en vuelo: es el momento que se mide
       const n0 = e.pedidos.length;
-      abrirDestinoEstadisticas(); void document.body.offsetWidth;
+      abrirDestinoEstadisticas();
+      r.selector = document.getElementById('portalGate').style.display !== 'none' && e.pedidos.length === n0;   // P431
+      document.getElementById('ptabSup').click(); void document.body.offsetWidth;
       r.pidio = e.pedidos.slice(n0).map(p => p.action);
       r.cargando = document.getElementById('portalDash').style.display !== 'none' && !DASH;
       r.cuatro = cuatro();
@@ -1205,23 +1228,88 @@ PRUEBAS.caso('🔒 P423 · cerrar el panel del administrador y tocar «Estadíst
       closePortalUI();                     // la carga se cancela (`cargaCancelar`): su respuesta ya no se aplica
       if (e.responder) e.responder({ ok: false });
       await p423Tic();
-    } finally { if (volver) volver(); e.restaurar(); p423Restaurar(prev); hist(); }
+    } finally { if (volverGate) volverGate(); if (volver) volver(); e.restaurar(); p423Restaurar(prev); hist(); }
     return r;
   };
   const base = await medir(null, false);
-  PRUEBAS.igual(base.pidio, ['empleado'], 'guarda · sin panel antes, «Estadísticas» pidió las del empleado');
+  PRUEBAS.cierto(base.selector, 'guarda · «Estadísticas» abre el selector de las pestañas, sin pedir nada (P431)');
+  PRUEBAS.igual(base.pidio, ['supervisor'], 'guarda · sin panel antes, la pestaña pidió su panel');
   PRUEBAS.cierto(base.cargando, 'guarda · y la pantalla está cargando, sin panel');
   PRUEBAS.igual(base.cuatro, [], 'guarda · sin panel antes, ninguno de los cuatro se puede tocar');
   const ok = await medir(null, true);
   PRUEBAS.cierto(ok.abrio, 'guarda · el arranque abrió el panel');
   PRUEBAS.igual(ok.conPanel, CUATRO, 'CONTROL · con el panel abierto, los cuatro se pueden tocar: la vista tiene visor, flotante y gestiones');
   PRUEBAS.cierto(ok.cerro, 'guarda · la ✕ cerró el panel');
-  PRUEBAS.igual(ok.pidio, ['empleado'], 'guarda · «Estadísticas» pidió las del empleado (el perfil no da paneles)');
+  PRUEBAS.cierto(ok.selector, 'guarda · «Estadísticas» abre el selector (P431)');
+  PRUEBAS.igual(ok.pidio, ['supervisor'], 'guarda · la pestaña pidió su panel');
   PRUEBAS.cierto(ok.cargando, 'guarda · y la pantalla está cargando, sin panel');
   PRUEBAS.igual(ok.cuatro, [], '🔒 mientras carga, no se puede tocar nada del panel cerrado');
   PRUEBAS.igual(ok.todos.filter(x => base.todos.indexOf(x) < 0), [],
     '🔒 mientras carga no se puede tocar nada que no esté sin un panel cerrado antes · ' + ok.todos.join(' ') + ' contra ' + base.todos.join(' '));
-  const mal = await medir([['  try { visorPintar(); } catch(e){}\n  try { dashUpdateGestFab(); } catch(e){}\n  try { dashUpdateAdmFab(); } catch(e){}\n', '']], true);
+  const sinGate = [['dashCromoSoltar();', ';']];
+  const mal = await medir([['  try { visorPintar(); } catch(e){}\n  try { dashUpdateGestFab(); } catch(e){}\n  try { dashUpdateAdmFab(); } catch(e){}\n', '']], true, sinGate);
   PRUEBAS.igual(mal.conPanel, CUATRO, 'guarda del discriminador · el panel abrió con los cuatro');
-  PRUEBAS.igual(mal.cuatro, CUATRO, 'DISCRIMINADOR · sin las tres líneas de `closePortal`, los cuatro quedaban tocables mientras carga');
+  PRUEBAS.igual(mal.cuatro, CUATRO, 'DISCRIMINADOR · sin las tres líneas de `closePortal` ni `dashCromoSoltar`, los cuatro quedaban tocables mientras carga');
+});
+
+PRUEBAS.caso('🔒 P423 · y por «Administrador» de la portada: sin perfil completo, la ✕ lleva a la portada y volver a entrar no deja tocable nada del panel cerrado mientras carga', async () => {
+  /* R19 · lo decide `closePortal` con las tres líneas del caso anterior (`visorPintar`, `dashUpdateGestFab`, `dashUpdateAdmFab`).
+     ⚠️ P431, verificador 2ª vuelta · ÉSTE es el camino donde esas tres líneas son la ÚNICA protección. Sin perfil completo no hay
+     pestañas (`admPestanas()` vacío), la ✕ lleva a la portada y «Administrador» entra por `splashAdmin` → `splashAbrirPortal` +
+     `portalAutoLoginSupervisor`, que muestra `#portalDash` antes de la respuesta SIN pasar por `openPortalGate` (que desde P431 esconde
+     lo pintado, `dashCromoSoltar`). En P431 el caso anterior pasó a medir la carga de una pestaña, donde protegen las dos, y su
+     discriminador saca las dos: sacar sólo estas tres líneas no ponía nada en rojo (el verificador lo corrió sobre 188 casos: el mismo
+     rojo ajeno con y sin ellas). Éste les devuelve su discriminador propio. */
+  const CUATRO = ['#visorCabBtn', '#admFab', '#gestFab .gest-fab-main', '#gestFabInfoBtn'];
+  const TRES = '  try { visorPintar(); } catch(e){}\n  try { dashUpdateGestFab(); } catch(e){}\n  try { dashUpdateAdmFab(); } catch(e){}\n';
+  const alcanza = el => { const b = el.getBoundingClientRect(); if (b.width < 1 || b.height < 1) return false;
+    const c = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, b.left + b.width / 2)), Math.min(innerHeight - 1, Math.max(0, b.top + b.height / 2)));
+    return !!(c && (c === el || el.contains(c))); };
+  const cuatro = () => CUATRO.filter(sel => { const el = document.querySelector(sel); return !!el && alcanza(el); });
+  const medir = async (sab) => {
+    const prev = p423Guardar(), e = p423Espiar(), hist = p423SinHistorial();
+    const volver = sab ? p423Sabotear('closePortal', sab) : null;
+    const og = window.openPortalGate;
+    const r = {};
+    try {
+      p423TelefonoDelAdmin({ empresa: P423_EMP, vista: 'medico' });   // una vista con gestiones
+      setProfile({ nombre: P423_PERFIL.nombre, empresa: P423_EMP });   // sin perfil completo: no hay pestañas y la ✕ lleva a la portada
+      r.sinPestanas = !perfilCompleto(getProfile()) && admPestanas() === '';
+      e.auto = p423Responde;
+      r.abrio = admAbrirAlArrancar(false);
+      await p423Espera(() => !!DASH && !!DASH.visor, 4000);
+      await p423Espera(() => !document.getElementById('portalDash').hasAttribute('inert'));
+      await p423Tic(80);
+      r.conPanel = cuatro();
+      document.querySelector('#portalDash .portal-x').click();   // la ✕ de la cabecera
+      r.portada = document.getElementById('splashOv').classList.contains('show') && !DASH;
+      e.auto = null;                       // la carga queda en vuelo: es el momento que se mide
+      let porGate = 0;
+      window.openPortalGate = function(){ porGate++; return og.apply(this, arguments); };
+      const n0 = e.pedidos.length;
+      document.querySelector('.splash-link--admin').click(); void document.body.offsetWidth;
+      window.openPortalGate = og;
+      r.porGate = porGate;
+      r.pidio = e.pedidos.slice(n0).map(p => p.action);
+      r.cargando = document.getElementById('portalDash').style.display !== 'none' && !DASH;
+      r.cuatro = cuatro();
+      closePortalUI();                     // la carga se cancela (`cargaCancelar`): su respuesta ya no se aplica
+      if (e.responder) e.responder({ ok: false });
+      await p423Tic();
+    } finally { window.openPortalGate = og; if (volver) volver(); e.restaurar(); p423Restaurar(prev); hist(); }
+    return r;
+  };
+  const ok = await medir(null);
+  PRUEBAS.cierto(ok.sinPestanas, 'guarda · sin perfil completo no hay pestañas del administrador');
+  PRUEBAS.cierto(ok.abrio, 'guarda · el arranque abrió el panel');
+  PRUEBAS.igual(ok.conPanel, CUATRO, 'CONTROL · con el panel abierto, los cuatro se pueden tocar');
+  PRUEBAS.cierto(ok.portada, 'guarda · la ✕ llevó a la portada');
+  PRUEBAS.igual(ok.porGate, 0, 'guarda · «Administrador» de la portada no pasa por `openPortalGate`: las tres líneas son la única protección');
+  PRUEBAS.igual(ok.pidio, ['supervisor'], 'guarda · «Administrador» pidió su panel');
+  PRUEBAS.cierto(ok.cargando, 'guarda · y la pantalla está cargando, sin panel');
+  PRUEBAS.igual(ok.cuatro, [], '🔒 mientras carga, no se puede tocar nada del panel cerrado');
+  const mal = await medir([[TRES, '']]);
+  PRUEBAS.igual(mal.conPanel, CUATRO, 'guarda del discriminador · el panel abrió con los cuatro');
+  PRUEBAS.cierto(mal.cargando && mal.porGate === 0, 'guarda del discriminador · el mismo camino, cargando');
+  PRUEBAS.igual(mal.cuatro, CUATRO, 'DISCRIMINADOR · sin las tres líneas de `closePortal` (y sin tocar `openPortalGate`), los cuatro quedaban tocables mientras carga');
 });

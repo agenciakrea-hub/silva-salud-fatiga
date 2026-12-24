@@ -184,12 +184,16 @@ PRUEBAS.caso('🔴 P322 · H1 · entró ESCRIBIENDO la contraseña: con «Sí, r
       campo.value = antes;
     }
 
-    /* De vuelta en la puerta (la flecha ← de quien gestiona, que esconde el panel sin anular `DASH`): lo que se teclee ahí es lo
-       que la persona está haciendo, aunque el panel de antes tenga su sesión guardada. */
+    /* De vuelta en la puerta (la flecha ← de quien gestiona): lo que se teclee ahí es lo que la persona está haciendo, aunque el
+       panel de antes tenga su sesión guardada.
+       ⚠️ P431 · hasta entonces la ← escondía el panel sin anular `DASH`; desde P431 el selector lo suelta (`openPortalGate` →
+       `dashPanelSoltar`, ADR 025 regla 6). `portalPuertaYaUsada` da false por las dos cosas (panel escondido, sin `DASH`). La premisa
+       de este tramo es la otra: la sesión del panel de antes sigue guardada en su ranura. */
     setProfile({ nombre: 'Prueba P322b', empresa: 'Consorcio HELITEC', cedula: 'V-32201', esSupervisor: true });
     portalBackToGate();
-    PRUEBAS.cierto(document.getElementById('portalGate').style.display !== 'none' && document.getElementById('portalDash').style.display === 'none' && !!DASH,
-      'guarda: la flecha ← volvió a la puerta, escondió el panel y `DASH` sigue vivo');
+    PRUEBAS.cierto(document.getElementById('portalGate').style.display !== 'none' && document.getElementById('portalDash').style.display === 'none' && !DASH
+      && !!(dashGetCreds() || {}).token,
+      'guarda: la flecha ← volvió a la puerta, escondió el panel y lo soltó (P431), y su sesión sigue guardada');
     PRUEBAS.falso(appOcupada(), 'guarda: con la puerta como la deja la app (el usuario precargado y marcado, la contraseña vacía), libre');
     document.getElementById('pPass').value = 'otra-322';
     PRUEBAS.cierto(appOcupada(), '🔴 con la puerta A LA VISTA, una contraseña tecleada cuenta: la sesión guardada del panel de antes no la vuelve «ya usada»');

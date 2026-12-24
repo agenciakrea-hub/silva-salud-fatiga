@@ -1213,7 +1213,11 @@
      (medido: contenido más ancho que la caja, y la cuarta pestaña dibujándose fuera). A 375 px y
      para arriba no cambia nada: el scroll no aparece si no hace falta. `flex-shrink` acotado
      mantiene legibles las etiquetas largas («Dirección / HSEQ») en vez de exprimirlas a la mitad. */
-  .portal-tabs { display: flex; gap: .4rem; background: var(--chip-bg); padding: .28rem; border-radius: 12px; margin: 1.2rem 0 1rem;
+  /* ⚠️ P431 · `flex-wrap`: CUANDO NO ENTRAN, BAJAN A OTRO RENGLÓN. Se deslizaban de costado y sin barra: con las cuatro pestañas
+     (Rafael, por la nómina; el administrador, desde P431) y letra «Muy grande», «Dirección / HSEQ» quedaba fuera de la pantalla en
+     todos los teléfonos medidos (320 a 430 px), y a 320 px también con letra normal. Con `flex: 1` (base 0) el renglón se parte
+     sólo cuando el ancho mínimo de las palabras no entra: donde ya entraban, se ven igual que antes. */
+  .portal-tabs { display: flex; flex-wrap: wrap; gap: .4rem; background: var(--chip-bg); padding: .28rem; border-radius: 12px; margin: 1.2rem 0 1rem;
                  overflow-x: auto; scrollbar-width: none; }
   .portal-tabs::-webkit-scrollbar { display: none; }
   /* ⚠️ A1 (2026-08-29): medían 34 px de alto. Se ven en TABLET, que se toca con el dedo igual que
@@ -7885,10 +7889,12 @@
       <!-- Supervisor y Servicio médico sólo aparecen si el perfil tiene activado "Supervisor". -->
       <div class="portal-tabs">
         <button type="button" class="ptab active" id="ptabEmp" onclick="portalMode('emp')" data-i18n="pg_mis_stats">Mis estadísticas</button>
-        <button type="button" class="ptab" id="ptabSup" onclick="portalMode('sup')" data-i18n="rol_supervisor">Supervisor</button>
-        <button type="button" class="ptab" id="ptabMed" onclick="portalMode('med')" data-i18n="rol_medico">Servicio médico</button>
-        <button type="button" class="ptab" id="ptabHseq" onclick="portalMode('hseq')" data-i18n="pg_hseq">Dirección / HSEQ</button>
+        <button type="button" class="ptab" id="ptabSup" onclick="portalPestana('sup')" data-i18n="rol_supervisor">Supervisor</button>
+        <button type="button" class="ptab" id="ptabMed" onclick="portalPestana('med')" data-i18n="rol_medico">Servicio médico</button>
+        <button type="button" class="ptab" id="ptabHseq" onclick="portalPestana('hseq')" data-i18n="pg_hseq">Dirección / HSEQ</button>
       </div>
+      <!-- P431 · con la sesión de administrador, qué hacen las pestañas de empresa (las llena `openPortalGate`) -->
+      <p class="portal-hint portal-porque" id="portalAdmNota" hidden></p>
 
       <!-- ⚠️ ZD · EL CUERPO DEL GATE ES UNA COLUMNA, y existe sólo para que el bloque de la
            demostración pueda pegarse al PIE (`margin-top:auto` necesita un contenedor contra el
@@ -8545,7 +8551,7 @@
 
 <script>
 /* ════════════════ CONFIG ════════════════ */
-const APP_VERSION = '7.83';                 // ← Subí este número en cada actualización
+const APP_VERSION = '7.84';                 // ← Subí este número en cada actualización
 const EVA_PHONE   = '584129089379';        // WhatsApp de EVA
 const SHEETS_DASHBOARD_URL = 'https://script.google.com/macros/s/AKfycbwAM6BtyPn6pAC1D8OzlbkX1PGGWStngBQNGW9TLGOU0LtlUyHudhxcYeR5Wa2s5Uuy/exec';
 const WEB_SILVA = 'https://www.aeroambulanciasilva.com/';   // web de Aeroambulancias Silva
@@ -9228,6 +9234,7 @@ const I18N = {
       pg_titulo:'Panel de estadísticas', pg_lead:'Consulta los indicadores de bienestar y fatiga.',
       pg_mis_stats:'Mis estadísticas', pg_hseq:'Dirección / HSEQ',
       pg_propios:'Vas a ver tus propios registros.', pg_ver_mis:'Ver mis estadísticas',
+      pg_adm_pestanas:'Con tu sesión de administrador, cada pestaña abre el panel de {e} sin pedir contraseña. Es solo para mirar: desde ahí no se cambia nada.',   // P431
       pg_porque_clave:'Tu empresa te registró con este acceso en su lista de personal. La contraseña se pide igual: estar en la lista PROPONE el acceso, la contraseña lo confirma. Así, quien edita la lista no puede darse acceso a los datos de nadie.',
       pg_entrar_a:'Entrar a {x}',
       pg_usuario:'Usuario', pg_usuario_ph:'Tu usuario',
@@ -11604,6 +11611,7 @@ const I18N = {
       pg_titulo:'Statistics panel', pg_lead:'Check the wellbeing and fatigue indicators.',
       pg_mis_stats:'My statistics', pg_hseq:'Management / HSEQ',
       pg_propios:'You will see your own records.', pg_ver_mis:'See my statistics',
+      pg_adm_pestanas:'With your administrator session, each tab opens the {e} panel without asking for a password. It is view-only: nothing can be changed from there.',   // P431
       pg_porque_clave:'Your company registered you with this access in its staff list. The password is still required: being on the list PROPOSES the access, the password confirms it. That way, whoever edits the list cannot grant themselves access to anyone else\'s data.',
       pg_entrar_a:'Sign in to {x}',
       pg_usuario:'Username', pg_usuario_ph:'Your username',
@@ -18849,6 +18857,10 @@ function abrirDestinoEstadisticas(){
      derecho a sus estadísticas personales sin ofrecerle nada.
      · Sin ningún panel → sus propias estadísticas, directo, como siempre.
      · Con uno o más → el selector, con «Mis estadísticas» y SÓLO los suyos. */
+  /* ⚠️ P431 · CON LA SESIÓN DE ADMINISTRADOR, SIEMPRE EL SELECTOR, aunque la nómina no le dé paneles o le dé uno solo con su
+     contraseña guardada (Franco, F134: «ahí abre todos esos paneles que dijimos»). El administrador ve las cuatro vistas por el
+     visor: si la nómina le dejara de dar un rol, la pestaña no puede desaparecer de su teléfono. Ver `admPestanas`. */
+  if (admPestanas()){ openPortalGate(); return; }
   const perfil = getProfile();
   const panelesP = rolesConPanel(perfil);
   if (!panelesP.length){ portalAutoLoginEmpleado(); return; }
@@ -21198,10 +21210,21 @@ function openPortalGate(){
      selector sin `closePortal`, y la entrada siguiente puede ser otra cuenta (una fila de `Accesos` con rol admin no pasa por
      `admEntradaPintar`): con la de antes, su «atrás» la llevaba a la Dirección de la cuenta `*`. */
   _admEntrada = null;
+  /* ⚠️ P431 · verificador, hallazgos 1 y 4 · CON EL SELECTOR DELANTE NO QUEDA UN PANEL VIVO DETRÁS. La ← (`portalBackToGate`) volvía
+     acá con `DASH` vivo, y la pestaña siguiente muestra `#portalDash` antes de la respuesta: un «atrás» durante esa carga leía la lente
+     del panel escondido y, sin vista de entrada, pedía «Todas · Servicio médico» (nombres y valores clínicos de todas las empresas),
+     la dejaba guardada para cada apertura siguiente y quedaba en un panel de administrador sin visor, que escribe. Y el reloj del
+     ciclo seguía pidiendo el panel escondido cada minuto y repintaba lo que `dashCromoSoltar` escondió. Medido por el verificador
+     (casos ZZA1, ZZB1, ZZB4 y ZZB5) y, después, en `p431`. La ✕ no lo tenía: `closePortal` suelta el panel. Ahora el selector lo
+     suelta igual, venga de donde venga (la ←, una carga que falló, «olvidar»), y queda en el mismo estado que al abrirlo con la app
+     recién abierta. Lo único que el selector leía del panel anterior es qué pestaña preseleccionar: se toma antes. */
+  const vistaPrevia = DASH && DASH.vista;
+  dashPanelSoltar();
   portalReponerLoDeEmpresa();
   portalPintarOlvidar();
   document.getElementById('portalGate').style.display = '';
   document.getElementById('portalDash').style.display = 'none';
+  dashCromoSoltar();   // P431 · lo pintado para el panel que se deja (ver la función)
   const p = getProfile();
   document.getElementById('portalEmpHint').textContent = (p && p.nombre)
     ? t(DASH_DEMO ? 'pg_veras_de_ejemplo' : 'pg_veras_de', { n: p.nombre })
@@ -21215,8 +21238,12 @@ function openPortalGate(){
      Hasta acá era todo-o-nada con los dos flags: quien activaba el rol de supervisor veía también
      las pestañas de servicio médico y de Dirección, que no le corresponden y sólo sirven para que
      escriba una contraseña que el servidor le va a rechazar. */
-  const panelesG = rolesConPanel(p);
+  /* P431 · con la sesión de administrador, las tres pestañas de empresa, las dé o no la nómina (ver `admPestanas`) */
+  const empAdm = admPestanas();
+  const panelesG = empAdm ? ['supervisor', 'medico', 'hseq'] : rolesConPanel(p);
   const puedeEmpresa = panelesG.length > 0;
+  const admNota = document.getElementById('portalAdmNota');
+  if (admNota){ admNota.textContent = empAdm ? t('pg_adm_pestanas', { e: empAdm }) : ''; admNota.hidden = !empAdm; }
   document.getElementById('ptabSup').style.display = panelesG.indexOf('supervisor') >= 0 ? '' : 'none';
   document.getElementById('ptabMed').style.display = panelesG.indexOf('medico') >= 0 ? '' : 'none';
   /* ⚠️ `ptabHseq` FALTABA ACÁ. Se agregó después que las otras dos y esta línea no se actualizó,
@@ -21237,7 +21264,14 @@ function openPortalGate(){
   // Abre de entrada la pestaña que se estaba mirando la última vez (si la hay): así entrar y
   // salir entre Personal/Supervisor/Servicio médico se siente continuo, sin forzar siempre la
   // misma. Si no hay pista (primera vez, o venía de la demo), cae en la lógica de antes.
-  const vistaPrevia = DASH && DASH.vista;
+  // (`vistaPrevia` se toma arriba, antes de soltar el panel: P431.)
+  /* P431 · con la sesión de administrador las pestañas de empresa no muestran el formulario: abren el panel. El selector abre en
+     «Mis estadísticas», sin precargar la contraseña de ningún panel ni explicar por qué se pide. */
+  if (empAdm){
+    const pqA = document.getElementById('portalPorQue'); if (pqA) pqA.hidden = true;
+    portalMode('emp');
+    return;
+  }
   /* ⚠️ Q4d · SIN `puedeEmpresa`. Era el MISMO defecto que Q4c arregló en `openPortal`, un piso más
      abajo: el prefill exigía perfil de supervisor, y quien sólo usa el panel tiene `getProfile()`
      en `null` para siempre. Efecto medido: al vencerle la sesión veía el gate con los dos campos
@@ -21365,11 +21399,19 @@ function portalAutoLoginSupervisor(c, credKey, opc){   // `opc`: sólo para el a
     if (credKey === K_DASH_CREDS_ADM){
       /* P423 · con el visor la respuesta trae el rol de la cuenta mirada, no `admin`: la etiqueta sale de `d.visor`, como en
          `visorCambiar`. Si la empresa ya no existe, se olvida y se entra a «Todas · Dirección» (ver `admEntradaFallida`). */
-      if (admEntradaFallida(d, params)){ admVisorOlvidar(); showToast(t('ts_visor_empresa_no')); portalAutoLoginSupervisor(c, credKey, { todas: true }); return; }
+      /* P431 · la entrada por una pestaña del selector (`admAbrirPestana`) no es una elección del visor: ni olvida lo recordado
+         (la empresa que falló es la del perfil, no la recordada) ni deja recordada la caída. */
+      const pestana = !!(opc && opc.pestana);
+      if (admEntradaFallida(d, params)){
+        if (!pestana) admVisorOlvidar();
+        showToast(t('ts_visor_empresa_no'));
+        portalAutoLoginSupervisor(c, credKey, pestana ? { todas: true, pestana: opc.pestana } : { todas: true });
+        return;
+      }
       /* ⚠️ Y LA CAÍDA QUEDA RECORDADA. Si no, cuando la empresa que no sirve es la del PERFIL (la vista por defecto, que no se
          guarda), cada apertura de la app repetía el aviso y los dos pedidos: el perfil sigue diciendo la misma empresa. */
-      if (opc && opc.todas) admVisorRecordar(d, params);
-      admEntradaPintar(d, params, 'medico');
+      if (opc && opc.todas && !pestana) admVisorRecordar(d, params);
+      admEntradaPintar(d, params, 'medico', pestana);
       return;
     }
     const label = d.rol==='admin' ? dashScopeTodas() : ((d.registros[0] && d.registros[0].empresa) || c.usuario);
@@ -21385,6 +21427,9 @@ function portalAutoLoginSupervisor(c, credKey, opc){   // `opc`: sólo para el a
       return;
     }
     openPortalGate();
+    /* P431 · desde una pestaña del selector se vuelve al selector, con el aviso: la pantalla de la contraseña de administrador
+       sería otra pantalla, y la sesión sigue guardada. */
+    if (credKey === K_DASH_CREDS_ADM && opc && opc.pestana){ showToast(t('sin_conexion_reintenta')); return; }
     if (credKey === K_DASH_CREDS_ADM){   // sin perfil, `#portalErr` queda oculto: el admin ve su pantalla y el aviso ahí
       admGateModo();
       const ae = document.getElementById('adminErr'); if (ae) ae.textContent = t('sin_conexion') + '.';
@@ -21439,6 +21484,15 @@ function demoVistasApilada(){
   const ov = document.getElementById('demoVistasOv');
   return !!(ov && ov.classList.contains('show'));
 }
+/* Lo que la demostración escribió vive en la partición de la empresa de ejemplo (gestiones y bitácora). La llaman `closePortal` y, desde
+   P431, `dashPanelSoltar` (la ← al selector): las dos, sólo si el panel que se deja es de la demostración. Función declarada (R16). */
+function demoBorrarLoEscrito(){
+  try {
+    const k = dashNorm(EMPRESA_DEMO_NOMBRE);
+    const g = gestStoreAll(); delete g[k]; gestSaveStoreAll(g);
+    const b = bitStoreAll();  delete b[k]; bitSaveStoreAll(b);
+  } catch(e){}
+}
 function closePortalUI(){
   var apilo = !!_portalApilo;      // se lee ANTES: `closePortal()` la baja
   var ojo = demoVistasApilada();
@@ -21488,13 +21542,7 @@ function closePortal(todo){
      segunda demostración arranca con las restricciones que se aplicaron en la primera, delante de
      otro cliente. Se limpia por la clave normalizada de la empresa de ejemplo, que es la partición
      donde vive todo lo suyo. */
-  if (_eraDemo){
-    try {
-      const k = dashNorm(EMPRESA_DEMO_NOMBRE);
-      const g = gestStoreAll(); delete g[k]; gestSaveStoreAll(g);
-      const b = bitStoreAll();  delete b[k]; bitSaveStoreAll(b);
-    } catch(e){}
-  }
+  if (_eraDemo) demoBorrarLoEscrito();
   const dbar = document.getElementById('demoFab'); if (dbar) dbar.style.display = 'none';
   /* P423 · LO QUE QUEDABA DEL PANEL CERRADO. El bloque del visor, el flotante del administrador y el botón de gestiones se pintan
      desde `DASH`, y sólo al pintar un panel: con `DASH` en `null` quedaban como los dejó el panel cerrado. La próxima carga los
@@ -21602,7 +21650,9 @@ function dashAtras(){
      el selector delante, el «atrás» del teléfono (`silvaAtras`) llegaba acá, leía la lente del panel escondido, no la encontraba en
      su entrada y pedía «Todas · Servicio médico», con los nombres de todas las empresas, y `visorCambiar` la dejaba guardada para la
      apertura siguiente. Antes de esa vuelta la entrada seguía anotada y coincidía: lo salvaba la casualidad. Sin el panel a la vista
-     no hay paso que deshacer, y `silvaAtras` cierra, como siempre. La ← está dentro del panel: con ella, esto nunca corta. */
+     no hay paso que deshacer, y `silvaAtras` cierra, como siempre. La ← está dentro del panel: con ella, esto nunca corta.
+     P431 · desde entonces el selector suelta `DASH` (`openPortalGate` → `dashPanelSoltar`): la carga que sigue muestra `#portalDash`
+     sin panel detrás, así que esta guarda pasa y lo de abajo no encuentra lente. */
   const pd = document.getElementById('portalDash');
   if (!pd || pd.style.display === 'none') return false;
   const fallo = !!(DASH && DASH._volverFallo && Date.now() - DASH._volverFallo < 30000);
@@ -21633,8 +21683,10 @@ function dashSoloQuedaEmpresa(){
 function portalBackToGate(){
   if (dashAtras()) return;              // primero se deshacen los filtros, no se cierra la sesión
   const p = getProfile() || {};
-  if (p.esSupervisor || p.esServicioMedico){
-    stopDashAutoRefresh(); dashNivelesFrenar(); dismissRemember(); dashApplyMarca(null);   // P208 · ídem: acá `DASH` NO se anula, así que el candado `mio` no alcanza
+  /* P431 · con la sesión de administrador también hay selector al que volver: el de sus pestañas (ver `admPestanas`) */
+  if (p.esSupervisor || p.esServicioMedico || admPestanas()){
+    /* P208 frenaba acá el refresco, los niveles, el «recordar» y la marca porque esta vuelta no anulaba `DASH`. Desde P431 el selector
+       suelta el panel entero (`openPortalGate` → `dashPanelSoltar`), con esas cuatro piezas y el reloj del ciclo. */
     document.getElementById('portalDash').style.display = 'none';
     openPortalGate();
   } else {
@@ -21657,7 +21709,12 @@ function dashUpdateBackBtn(){
   /* P386 · D9 · y fuera de «Todas · Servicio médico», que es otro paso que «atrás» deshace (`dashAtras`): el
      administrador sin perfil no tenía ← en el visor. La misma lente que decide el gesto decide si se ofrece. */
   const _lente = adminLente();
-  const ver = !!(p.esSupervisor || p.esServicioMedico || dashHayFiltro() || (_lente && !_lente.enCasa && !admEnEntrada(_lente)));   // P423 · H1
+  /* P431 · con las pestañas del administrador hay selector al que volver (`portalBackToGate` ya lo sabe), en CUALQUIER panel, como con
+     `esSupervisor`. Verificador, 2ª vuelta: con `_lente &&`, «Ver mis estadísticas» del selector de quien administra sin roles en la nómina
+     no tenía ←, y la única salida era la ✕, que cierra todo (en ese panel `adminLente()` es `null`: no se abrió con la sesión de
+     administrador). Lo mismo en «Ver como…», que es demostración (`DASH.demoMode`): la ← suelta la simulación (`dashPanelSoltar`). */
+  const ver = !!(p.esSupervisor || p.esServicioMedico || dashHayFiltro() || (_lente && !_lente.enCasa && !admEnEntrada(_lente))   // P423 · H1
+              || admPestanas());
   /* P309 · en el panel de HSEQ el ← va ADENTRO del ☰ (la foto, fila 2, decidido por Franco): mismo destino
      (`portalBackToGate`) y misma regla, en otro lugar. Uno de los dos, nunca los dos. El «atrás» del teléfono no pasa
      por acá (`silvaAtras`): sigue igual. */
@@ -21678,6 +21735,93 @@ function portalDemoModo(on){
   PORTAL_SOLO_DEMO = !!on;
   const gate = document.getElementById('portalGate');
   if (gate) gate.classList.toggle('portal-demo-modo', PORTAL_SOLO_DEMO);
+}
+/* ══ P431 · LAS PESTAÑAS DE «ESTADÍSTICAS» EN EL TELÉFONO DEL ADMINISTRADOR (F134) ═══════════════════════════════════════════
+   Franco, panel del 2026-12-23, la opción que eligió: «Toca Supervisor, Servicio médico o Dirección y entra al de Silva con los
+   datos reales, sin escribir nada. Es para mirar». Hasta acá cada pestaña pedía la contraseña de ese panel aunque el teléfono
+   tuviera la sesión de administrador: `portalMode` no la miraba.
+   · `admPestanas()` devuelve la empresa que abren las pestañas, o '' si no aplica: sin sesión de administrador, sin perfil
+     completo (es «la empresa del perfil», como la vista de entrada de la ADR 025) o en el portal sólo-demo, donde las pestañas son
+     de la demostración. Función declarada: la lee `openPortalGate`, que corre en el arranque (R16), y con `try` porque lee una
+     variable `let` (`PORTAL_SOLO_DEMO`).
+   · Las pestañas llaman a `portalPestana`; los llamados de código a `portalMode` (preseleccionar una pestaña) siguen igual, para que
+     abrir el selector no entre solo a ningún panel.
+   · Abre el visor (ADR 007): de sólo lectura, con la sesión del administrador, en la empresa del perfil y esa vista. «Dirección /
+     HSEQ» abre Dirección, que es lo que abre esa pestaña con la contraseña de la empresa (HSEQ pide la suya, `esPanelHseq_` en el
+     .gs); HSEQ queda en el selector del visor.
+   · No se recuerda como vista de entrada (ver `portalAutoLoginSupervisor`): la próxima apertura de la app sigue en la última vista
+     que se eligió en el visor. */
+/* ⚠️ P431 · LO QUE SE PINTÓ PARA EL PANEL QUE SE DEJA SE ESCONDE AL VOLVER AL SELECTOR. Soltar `DASH` (`dashPanelSoltar`) no lo
+   despinta: la cabecera y los flotantes se pintan desde `DASH` sólo al pintar un panel, así que quedaban como los dejó el anterior
+   adentro de `#portalDash`, y la carga siguiente lo muestra ANTES de la respuesta (`portalAutoLoginSupervisor`, que es lo que abre
+   cada pestaña del administrador). Medido en p431
+   (caso 7), por familia de panel anterior: desde Servicio médico se podían tocar el visor, el flotante del administrador, las
+   gestiones y el glosario de los tests clínicos mientras cargaba Supervisor; desde el panel de HSEQ, su ☰ y su glosario.
+   La ✕ no lo necesita para los tres primeros: `closePortal` anula `DASH` y los repinta.
+   Cada panel nuevo los vuelve a pintar con sus datos: `onDashData` → `visorPintar`; `renderDash` → `dashUpdateGestFab`,
+   `dashUpdateAdmFab`, el glosario y `dashUpdateHseqUI`. Si la carga falla, quedan escondidos: es el lado correcto para equivocarse,
+   como `dashPuertasCerrar`. Lo que se agregue mañana a la cabecera lo vigila el mismo caso, que compara todo lo que se puede tocar
+   contra la misma carga sin un panel antes. Función declarada (R16): la llama `openPortalGate`. */
+/* P431 · SOLTAR EL PANEL SIN CERRAR EL PORTAL: lo que `closePortal` hace con el panel, sin tocar el overlay. La llama `openPortalGate`
+   (ver allí por qué). Las piezas con que `closePortal` suelta el panel, en su orden, que es lo que ya se usa todos los días: `DASH` en `null` (los
+   candados `mio` de las respuestas en vuelo las descartan), los pedidos de período del ciclo, el refresco, el reintento de niveles, el
+   «¿recordar este dispositivo?», la marca de la empresa y el reloj, que vuelve a arrancar sólo si el inicio lo necesita.
+   Comparada sentencia por sentencia con `closePortal` (segunda vuelta del verificador): la entrada en curso, la demostración a la vista,
+   `_admEntrada` y lo pintado los suelta `openPortalGate`; NO van, con su motivo, cerrar el portal y volver a la portada o al selector de la
+   demostración (el selector es el destino), y cerrar las hojas de gestiones y del test de reacción: tapan la ← (los dos llamadores de
+   `portalBackToGate` están dentro del panel; medido con la de gestiones, el toque en el centro de la ← lo recibe `#gestionesOverlay`, mismo
+   `z-index` y más abajo en el documento) y los demás llamadores de `openPortalGate` corren desde el inicio, la portada, el selector o la
+   carga de un panel (su «Reintentar»), donde esas hojas no están abiertas.
+   ⚠️ P431 · R25 · Y LAS DOS COSAS DEL PANEL QUE `closePortal` LEE ANTES DE SOLTARLO. Esta función se escribió primero «sin tocar la
+   demostración», y eso rompía la limpieza: `closePortal` borra lo que escribió la demostración sólo si `DASH.demoMode` sigue vivo, y la
+   ← de un panel de la demo (con perfil de supervisor o de servicio médico, que es el teléfono de quien la muestra) llega acá. Con `DASH`
+   ya en `null`, la ✕ del selector no borraba nada y la demostración siguiente arrancaba con lo de la anterior, delante de otro cliente.
+   Se borra al soltar, como al cerrar con la ✕ desde el panel: lo escrito vive mientras su panel está abierto.
+   Y la simulación de «Ver como…» (`SIMUL`): `closePortal` la apaga en todas las formas de cerrar, y la ← al selector era una que
+   faltaba (de antes de P431). Con `SIMUL` vivo, la pestaña siguiente abría un panel REAL con la barra «Viendo como…» y en sólo lectura.
+   ⚠️ P431 · verificador, 2ª vuelta · Y EL AVISO DEL PANEL SE VA CON ÉL, como en `closePortal` (P189). El «Deshacer» de una ausencia es el
+   mismo toque otra vez sobre ESTE panel (`ausTocar`, candado `DASH === mio`): con el panel suelto quedaba a la vista sobre el selector,
+   se podía tocar y no hacía nada, y la ausencia seguía escrita mientras la supervisora creía haberla deshecho; con la app al fondo,
+   `toastReponerAlVolver` lo volvía a poner hasta 15 minutos después. Antes de P431 funcionaba porque `DASH` seguía vivo detrás del
+   selector. Se puede quitar igual desde la Nómina. Sólo si había panel: desde el inicio («Estadísticas», `abrirDestinoEstadisticas`)
+   el aviso a la vista es del inicio y no se toca, como antes. Los llamadores que avisan algo al volver al selector lo hacen DESPUÉS de
+   `openPortalGate` (las dos caídas de `portalAutoLoginSupervisor` y `portalOlvidarDispositivo`). El pendiente lo leen
+   `toastReponerAlVolver` y `appOcupada`; se anula por simetría con `closePortal`: no encontré un camino que suelte el panel con la app
+   al fondo (`dashRefresh` no lo suelta al fallar, y ningún oyente de `visibilitychange` llama a `openPortalGate`). Medido en p431, caso 12.
+   Función declarada (R16). */
+function dashPanelSoltar(){
+  if (DASH){ try { hideToast(); _toastPendiente = null; } catch(e){} }
+  if (DASH && DASH.demoMode) demoBorrarLoEscrito();
+  if (SIMUL){ SIMUL = null; try { simPintarBarra(); } catch(e){} }
+  DASH = null;
+  cicloPedidosInvalidar();
+  stopDashAutoRefresh(); dashNivelesFrenar(); dismissRemember(); dashApplyMarca(null); cicloTickStop();
+  try { cicloTickStart(); } catch(e){}
+}
+function dashCromoSoltar(){
+  const vb = document.getElementById('visorBloque'); if (vb) vb.hidden = true;
+  ['admFab', 'gestFab', 'glossToggle'].forEach(id => { const e = document.getElementById(id); if (e) e.style.display = 'none'; });
+  ['hseqMenuBtn', 'hseqGlosBtn', 'hseqBar', 'hseqEstadoFila'].forEach(id => { const e = document.getElementById(id); if (e) e.hidden = true; });
+  const pd = document.getElementById('portalDash');
+  if (pd) pd.classList.remove('dash-hseq', 'con-hseq-bar', 'con-gest-fab');
+  try { glossClose(); dfmClose(); } catch(e){}
+}
+function admPestanas(){
+  try {
+    if (PORTAL_SOLO_DEMO || !admSesionGuardada()) return '';
+    const p = getProfile();
+    return perfilCompleto(p) ? String(p.empresa || '').trim() : '';
+  } catch(e){ return ''; }
+}
+function portalPestana(m){
+  const vista = { sup:'supervisor', med:'medico', hseq:'direccion' }[m];
+  if (vista && admPestanas()){ admAbrirPestana(vista); return; }
+  portalMode(m);
+}
+function admAbrirPestana(vista){
+  const ses = admSesionGuardada(), emp = admPestanas();
+  if (!ses || !emp) return;
+  portalAutoLoginSupervisor(ses, K_DASH_CREDS_ADM, { pestana: { empresa: emp, vista: vista } });
 }
 function portalMode(m){
   const esLogin = (m === 'sup' || m === 'med' || m === 'hseq');
@@ -22731,8 +22875,40 @@ function portalLoginEmpleado(btn){
   const carga = cargaIniciar({ btn: btn, gate: document.getElementById('portalGate') });
   btnSpin(btn, true, t('cargando'));
   conBloqueo('#portalGate', dashRequest(params)
-    .then(d => { if (!cargaVigente(carga)) return; btnSpin(btn, false); onDashData(d, p.nombre || t('hist_mis_reg'), params); })
+    .then(d => { if (!cargaVigente(carga)) return; btnSpin(btn, false);
+      if (portalEmpleadoPideClave(d, p, true)) return;   // P431 · verificador, hallazgo 3 (ver la función)
+      onDashData(d, p.nombre || t('hist_mis_reg'), params); })
     .catch(() => { btnSpin(btn, false); showToast(t('sin_conexion')); }));
+}
+/* ⚠️ P431 · verificador, hallazgo 3 · «MIS ESTADÍSTICAS» PIDE LA CONTRASEÑA PROPIA IGUAL DESDE LAS DOS PUERTAS. El servidor contesta
+   `necesita_clave`, `clave_reiniciada` o `crear_clave` cuando la persona tiene que entrar con su contraseña. La entrada directa
+   (`portalAutoLoginEmpleado`) abría el login o la hoja de crearla; la del selector («Ver mis estadísticas», `portalLoginEmpleado`)
+   mostraba el error en un aviso que se va solo, y quedaba sin salida. Desde P431 el teléfono del administrador pasa siempre por el
+   selector, aunque la nómina no le dé paneles (medido: con `necesita_clave` no abría el login; con `crear_clave`, sólo el aviso).
+   Para quien tiene paneles en la nómina ya pasaba antes; queda arreglado para los dos. Devuelve `true` si se ocupó.
+   `enSelector`: el error de `crear_clave` va en un aviso (el panel no está a la vista); en la entrada directa, dentro del panel, para
+   quien elija «Más tarde». Después de entrar o de crearla, las dos siguen por la entrada directa, que vuelve a pedir. */
+function portalEmpleadoPideClave(d, p, enSelector){
+  if (!d || d.ok) return false;
+  /* Z2-cliente: si el servidor pide la contraseña propia, se abre el login en vez de mostrar un error con un «Reintentar» que iba a
+     fallar siempre. Al entrar, se vuelve a cargar solo: por eso `lgnAbrir` recibe qué hacer después. */
+  if (d.motivo === 'necesita_clave'){
+    try { localStorage.removeItem(K_SES_PERSONA); } catch(e){}
+    if (lgnAbrir(portalAutoLoginEmpleado)) return true;
+  }
+  if (d.motivo === 'clave_reiniciada'){   // P174
+    if (clvReiniciadaAtender()) return true;
+  }
+  /* ⚠️ P394b · VERIFICADOR, HALLAZGO 4 · PASADA LA FECHA, «MIS ESTADÍSTICAS» ERA UN CALLEJÓN: el error y un «Reintentar» que repetía
+     el mismo pedido. Ahora el error queda a la vista (por si la persona elige «Más tarde») y encima se abre la hoja de crearla; al
+     crearla entra con ella y esta pantalla se vuelve a cargar. */
+  if (d.motivo === 'crear_clave'){
+    if (enSelector) showToast(tError(d));
+    else dashMostrarError(tError(d), portalAutoLoginEmpleado);
+    try { clvFaltaRecordar({ falta: true, exigidaDesde: d.exigidaDesde, exigida: true }, p.cedula); if (clvPedirAbrir(clvFaltaDe(p.cedula), portalAutoLoginEmpleado)) _clvPedidaApertura = true; } catch(e){}
+    return true;
+  }
+  return false;
 }
 // Personal que NO es supervisor ni servicio médico: no tiene otra vista para elegir, así que
 // entra derecho a sus estadísticas (sin mostrar el selector ni tener que tocar "Ver mis
@@ -22749,24 +22925,7 @@ function portalAutoLoginEmpleado(){
   const carga = cargaIniciar({ gate: document.getElementById('portalDash') });
   conBloqueo('#portalDash', dashRequest(params)
     .then(d => { if (!cargaVigente(carga)) return;
-      /* Z2-cliente: si el servidor pide la contraseña propia, se abre el login en vez de mostrar
-         un error con un botón "Reintentar" que iba a fallar siempre. Al entrar, se vuelve a cargar
-         solo — por eso `lgnAbrir` recibe qué hacer después. */
-      if (d && !d.ok && d.motivo === 'necesita_clave'){
-        try { localStorage.removeItem(K_SES_PERSONA); } catch(e){}
-        if (lgnAbrir(portalAutoLoginEmpleado)) return;
-      }
-      if (d && !d.ok && d.motivo === 'clave_reiniciada'){   // P174
-        if (clvReiniciadaAtender()) return;
-      }
-      /* ⚠️ P394b · VERIFICADOR, HALLAZGO 4 · PASADA LA FECHA, «MIS ESTADÍSTICAS» ERA UN CALLEJÓN: el error y un «Reintentar» que repetía
-         el mismo pedido. Ahora el error queda a la vista (por si la persona elige «Más tarde») y encima se abre la hoja de crearla;
-         al crearla entra con ella y esta pantalla se vuelve a cargar. */
-      if (d && !d.ok && d.motivo === 'crear_clave'){
-        dashMostrarError(tError(d), portalAutoLoginEmpleado);
-        try { clvFaltaRecordar({ falta: true, exigidaDesde: d.exigidaDesde, exigida: true }, p.cedula); if (clvPedirAbrir(clvFaltaDe(p.cedula), portalAutoLoginEmpleado)) _clvPedidaApertura = true; } catch(e){}
-        return;
-      }
+      if (portalEmpleadoPideClave(d, p, false)) return;   // la contraseña propia: el login, la reiniciada o crearla (ver la función)
       if (!d || !d.ok) { dashMostrarError(tError(d), portalAutoLoginEmpleado); return; }
       onDashData(d, p.nombre || t('hist_mis_reg'), params); })
     /* Antes esto mandaba a la persona de vuelta a la pantalla de acceso con un toast. Perder el
@@ -23297,6 +23456,8 @@ function admVisorOlvidar(){ try { localStorage.removeItem(K_ADM_VISOR); } catch(
 /* Lo que se pide al entrar como administrador. `opc.todas`: el reintento cuando la empresa ya no existe (ver `admEntradaFallida`). */
 function admVisorDeEntrada(opc){
   if (opc && opc.todas) return { empresa: '', vista: 'direccion' };
+  /* P431 · la pestaña del selector pide su vista en la empresa del perfil, no la recordada (ver `admPestanas`) */
+  if (opc && opc.pestana && ADM_VISOR_VISTAS.indexOf(opc.pestana.vista) >= 0) return { empresa: String(opc.pestana.empresa || ''), vista: opc.pestana.vista };
   const g = admVisorGuardado(); if (g) return g;
   const p = getProfile() || {};
   return { empresa: String(p.empresa || '').trim(), vista: 'direccion' };
@@ -23316,12 +23477,13 @@ function admEntradaFallida(d, params){
   return !!(d && d.ok && d.visorError === 'empresa' && params && params.verEmpresa);
 }
 /* La etiqueta y la vista del panel que se abre al entrar, como las arma `visorCambiar`. */
-function admEntradaPintar(d, params, fallback){
+function admEntradaPintar(d, params, fallback, pestana){   // `pestana` · P431: la entrada vino de una pestaña del selector
   const label = (d.visor && d.visor.empresa) ? d.visor.empresa : dashScopeTodas();
   onDashData(d, label, params, d.vista || fallback || 'medico');
   /* H1 · la vista de entrada, para que «atrás» vuelva a ella y no a la de los nombres (ver `dashAtras`). Se anota con el panel ya
      armado (`adminLente` lee `DASH`), así que la ← que `onDashData` acaba de pintar se vuelve a decidir con la entrada puesta. */
-  try { const L = adminLente(); _admEntrada = L ? { empresa: L.empresa, vista: L.vista, enCasa: L.enCasa } : null; } catch(e){ _admEntrada = null; }
+  /* P431 · `pestana`: la entrada no es una elección del visor, y volver a ella no la guarda (`visorVolverEntrada`). */
+  try { const L = adminLente(); _admEntrada = L ? { empresa: L.empresa, vista: L.vista, enCasa: L.enCasa, pestana: !!pestana } : null; } catch(e){ _admEntrada = null; }
   try { dashUpdateBackBtn(); } catch(e){}
 }
 /* ⚠️ P386 · A · «QUÉ ESTÁ MIRANDO EL ADMINISTRADOR», EN UN SOLO LUGAR (R21).
@@ -23372,7 +23534,11 @@ function visorVolverEntrada(){
   const ent = _admEntrada || { empresa: '', vista: 'medico' };
   const e = document.getElementById('visorEmpresa'), v = document.getElementById('visorVista');
   if (e) e.value = ent.empresa; if (v) v.value = ent.vista;
-  visorCambiar(true);   // la misma marca de P393: si falla, el próximo «atrás» cierra
+  /* ⚠️ P431 · verificador, hallazgo 2 · VOLVER A LA VISTA DE UNA PESTAÑA NO LA GUARDA. Con la entrada abierta por una pestaña del
+     selector, cambiar el visor (eso sí se guarda) o «Trabajar sobre» y después «atrás» volvía a la vista de la pestaña y
+     `visorCambiar` la dejaba guardada: la app abría la próxima vez en esa vista (Servicio médico, con nombres), que nadie eligió en el
+     visor (ADR 025, regla 6; casos ZZB2 y ZZB7 del verificador). Lo guardado sigue siendo lo último elegido en el visor. */
+  visorCambiar(true, { noRecordar: !!ent.pestana });   // la misma marca de P393: si falla, el próximo «atrás» cierra
 }
 function visorPintar(){
   const b = document.getElementById('visorBloque'); if (!b) return;
@@ -23496,7 +23662,7 @@ function visorParams(emp, vis){
   return p;
 }
 /* `volviendo`: lo llama `visorVolverTodas` (los `onchange` de los selectores no pasan nada). */
-function visorCambiar(volviendo){
+function visorCambiar(volviendo, opc){   // `opc.noRecordar` · P431: la vuelta a la vista de una pestaña (`visorVolverEntrada`)
   if (!DASH || !DASH.params || !esAdminSesion()) return;
   const emp = (document.getElementById('visorEmpresa') || {}).value || '';
   const vis = (document.getElementById('visorVista') || {}).value || 'medico';
@@ -23527,7 +23693,7 @@ function visorCambiar(volviendo){
       if (!cargaVigente(carga)) return;
       if (!d || !d.ok){ showToast(tError(d)); volverAlDeAntes(); return; }
       if (d.visorError === 'empresa') showToast(t('ts_visor_empresa_no'));
-      admVisorRecordar(d, params);   // P423 · lo elegido queda para la próxima vez que se entre como administrador (no se guarda con `visorError`)
+      if (!(opc && opc.noRecordar)) admVisorRecordar(d, params);   // P423 · lo elegido queda para la próxima vez que se entre como administrador (no se guarda con `visorError`)
       const label = (d.visor && d.visor.empresa) ? d.visor.empresa : dashScopeTodas();   // P191 · el canónico: es dato (ver dashScopeTodas)
       visorPlegar(false);   // la acción terminó: el visor vuelve a ocupar una línea
       onDashData(d, label, params, d.vista || vis, fIni);
@@ -39353,6 +39519,8 @@ function admGateModo(){
   });
   const tabs = document.querySelector('#portalGate .portal-tabs');
   if (tabs) tabs.style.display = 'none';               // sin pestañas visibles, la tira vacía era una barra gris suelta
+  const admNota = document.getElementById('portalAdmNota');
+  if (admNota) admNota.hidden = true;                  // P431 · la nota explica las pestañas, que acá no están
   portalMode('sup');                                   // el pane que contiene el bloque de admin
   const creds = document.getElementById('portalCreds');
   if (creds) creds.style.display = 'none';             // el login de empresa no es asunto del admin
@@ -39412,6 +39580,10 @@ function portalReponerLoDeEmpresa(){
   });
   const tabs = document.querySelector('#portalGate .portal-tabs');
   if (tabs) tabs.style.display = '';
+  /* P431 · la nota de las pestañas del administrador la pone `openPortalGate`, que llama a esta función ANTES: los otros caminos
+     que reponen el selector (la portada, la nómina, la demostración) son del formulario de empresa, y ahí la nota no va. */
+  const admNota = document.getElementById('portalAdmNota');
+  if (admNota) admNota.hidden = true;
   const sep = document.getElementById('adminSep');
   if (sep) sep.querySelector('.admin-toggle').style.display = '';
   const box = document.getElementById('adminBox');

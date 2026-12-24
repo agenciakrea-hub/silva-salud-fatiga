@@ -182,7 +182,11 @@ PRUEBAS.caso('⚠️ cuando el servidor pide la contraseña, se abre el login (n
   PRUEBAS.cierto(/necesita_clave/.test(String(misSincronizar)),
     '⚠️ `misSincronizar` tiene que reconocer el motivo, no descartarlo');
   PRUEBAS.cierto(/lgnAbrir/.test(String(misSincronizar)), 'y abrir el login');
-  PRUEBAS.cierto(/necesita_clave[\s\S]{0,300}lgnAbrir/.test(String(portalAutoLoginEmpleado)),
+  /* P431 · el manejo de la contraseña propia se extrajo a `portalEmpleadoPideClave`, que comparten la entrada directa
+     (`portalAutoLoginEmpleado`) y «Ver mis estadísticas» del selector (`portalLoginEmpleado`). El comportamiento, por el camino real
+     y con discriminador, lo mide `p431-pestanas-del-administrador.js` (caso 10). */
+  PRUEBAS.cierto(/portalEmpleadoPideClave\(/.test(String(portalAutoLoginEmpleado)) &&
+                 /necesita_clave[\s\S]{0,300}lgnAbrir/.test(String(portalEmpleadoPideClave)),
     'y el panel del empleado también');
 });
 
