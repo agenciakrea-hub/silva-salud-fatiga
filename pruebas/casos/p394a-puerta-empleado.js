@@ -60,7 +60,10 @@ function p394aMundo(cambios) {
     'Tareas': [['Empresa', 'ID', 'Cedula', 'Persona', 'Origen', 'Titulo', 'Detalle', 'Vence', 'Estado', 'Creada', 'Actualizada', 'CreadaPor'],
                tarea('Helitec', 't1', '', 'Fuera Delpadron', 'Descansar antes del vuelo'),
                tarea('Otra SA', 't2', '', 'Otra Huerfana', 'Pasar por la oficina'),
-               tarea('Helitec', 't3', P394A.rosa[1], 'Rosa Mena', 'Tarea de Rosa')]
+               tarea('Helitec', 't3', P394A.rosa[1], 'Rosa Mena', 'Tarea de Rosa'),
+               /* P420 · una tarea CON cédula para alguien que el padrón no conoce, en la empresa sin nómina: la única que `verificada` (V5)
+                  protege sola. Las sin cédula tienen desde P420 otra defensa en el mismo camino (ver `P394A_SIN_V5`). */
+               tarea('Otra SA', 't4', '55550000', 'Pedro Suelto', 'Tarea con cédula')]
   });
   const env = GS.crearEntorno(hojas);
   env.Date = GS.relojFijo('2026-11-12T15:00:00Z');
@@ -94,6 +97,11 @@ const P394A_SIN_CEDULA_CERO = [['  var ced = cedulaNorm(p.cedula == null ? "" : 
 const P394A_SIN_V4_ALTA = [['    var nomAlta = regMismoNombre_(p.nombre, enNomina.nombre) ? p.nombre : enNomina.nombre;',
                             '    var nomAlta = p.nombre;']];
 const P394A_SIN_V5 = [['    if (!verificada) continue;', '    if (!verificada && filaTarea.origen === "medico") continue;']];
+/* ⚠️ P420 (2026-12-24) · LA 2026-11-06.1 NO TENÍA NINGUNA DE LAS DOS. Desde la GS 2026-12-24.4, una tarea sin cédula sale sólo para quien
+   el servidor tiene asignado ese nombre (`nombreEsSuyo` en `tareas_mias`), así que sacar V5 sola ya no deja salir las sin cédula: la
+   otra las frena (memoria `la-redundancia-tapa-el-discriminador`). Para reproducir aquella versión se sacan las dos; V5 sola se mide con
+   la tarea CON cédula (`t4`), donde es la única defensa. */
+const P394A_SIN_V5_NI_P420 = P394A_SIN_V5.concat([['    if (tareaPorNombre_(v[i], ced) && !nombreEsSuyo()) continue;', '']]);
 const P394A_SIN_CODIGO_TIENE = [['  if (!codigoRegistroDe(empCanon)) return json(credSinCodigo_());\n\n  var freno = "__tieneclave__";',
                                  '\n  var freno = "__tieneclave__";']];
 
@@ -169,12 +177,21 @@ PRUEBAS.caso('🔒 P394a · V5 · `tareas_mias` no entrega ninguna tarea sin ide
   PRUEBAS.igual(p394aTitulos(w.tareas({ persona: 'Otra Huerfana', empresa: 'Otra SA', cedula: '99887766' })), [], '🔒 y con una cédula inventada, tampoco');
   PRUEBAS.igual(p394aTitulos(w.tareas({ persona: 'Rosa Mena', empresa: 'Helitec', cedula: P394A.rosa[1] })), ['Tarea de Rosa'],
                 'CONTROL · con su cédula, la persona recibe las suyas');
-  /* DISCRIMINADOR · la 2026-11-06.1: las que no eran del médico salían con el nombre */
-  const s = p394aMundo(P394A_SIN_V5);
+  PRUEBAS.igual(p394aTitulos(w.tareas({ persona: 'Pedro Suelto', empresa: 'Otra SA', cedula: '55550000' })), [],
+                '🔒 con la cédula de la tarea, sin identidad verificada (el padrón no la conoce): tampoco');
+  /* DISCRIMINADOR · la 2026-11-06.1: las que no eran del médico salían con el nombre (sin V5 ni la de P420: ver `P394A_SIN_V5_NI_P420`) */
+  const s = p394aMundo(P394A_SIN_V5_NI_P420);
   PRUEBAS.igual(s.faltan, undefined, 'guarda: el sabotaje entró');
   if (!s.faltan) {
     PRUEBAS.igual(p394aTitulos(s.tareas({ persona: 'Fuera Delpadron', empresa: 'Helitec' })), ['Descansar antes del vuelo'], '⚠️ discriminador · así salían');
     PRUEBAS.igual(p394aTitulos(s.tareas({ persona: 'Otra Huerfana', empresa: 'Otra SA' })), ['Pasar por la oficina'], '⚠️ discriminador · también sin nómina');
+  }
+  /* DISCRIMINADOR · V5 sola: con la tarea con cédula, nada más la frena */
+  const s5 = p394aMundo(P394A_SIN_V5);
+  PRUEBAS.igual(s5.faltan, undefined, 'guarda: el sabotaje entró');
+  if (!s5.faltan) {
+    PRUEBAS.igual(p394aTitulos(s5.tareas({ persona: 'Pedro Suelto', empresa: 'Otra SA', cedula: '55550000' })), ['Tarea con cédula'],
+                  '⚠️ discriminador · sin V5, la tarea salía con la cédula sola');
   }
 });
 

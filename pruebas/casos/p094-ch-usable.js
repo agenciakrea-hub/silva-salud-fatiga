@@ -175,3 +175,43 @@ PRUEBAS.caso('el DISCRIMINADOR: no se le pone la nota a una columna ajena', () =
   [2, 3, 4].forEach(c => PRUEBAS.igual(reg.__notaDe(1, c), null,
     '⚠️ ninguna columna ajena recibe la nota de Cédula'));
 });
+
+PRUEBAS.caso('🔒 P420 · la nota de la hoja no la pisa la de su primera columna: A1 lleva las dos', () => {
+  /* Lo que la escribe: `documentarCH`, la línea `if (c === 0 && d._)`. A1 lleva la nota de la hoja («Cada hoja tiene una nota en su
+     primera celda», promete `LÉEME`) y es también el encabezado de la primera columna, que puede tener la suya. Medido en el CH con la GS
+     2026-12-24.4: en seis hojas, A1 mostraba sólo la de la columna, y nunca qué es la hoja ni qué no hay que hacer en ella. */
+  if (!CTX.hayGs) { PRUEBAS.cierto(true, 'se saltea'); return; }
+  const a1 = (gs, h) => { const env = p094Env(); GS.cargarGs(gs, env, ['documentarCH']).documentarCH();
+                          return env.__libro.getSheetByName(h).__notaDe(1, 1) || ''; };
+  const op = a1(CTX.gs, 'Operacional'), nr = a1(CTX.gs, 'Niveles Riesgo'), nom = a1(CTX.gs, 'Nómina');
+  PRUEBAS.cierto(/^Qué es: el registro de los cuatro momentos/.test(op), '🔒 `Operacional`: A1 empieza por qué es la hoja');
+  PRUEBAS.cierto(/\n\n— Columna «Fecha»: El día del evento/.test(op), 'y trae también la nota de su primera columna');
+  PRUEBAS.cierto(/^Qué es: qué tan exigente/.test(nr) && /— Columna «Empresa»: Si la dejas vacía/.test(nr), '🔒 lo mismo en `Niveles Riesgo`');
+  PRUEBAS.cierto(/^Qué es: la lista de personal/.test(nom) && nom.indexOf('— Columna') < 0,
+    'control · en `Nómina` la primera columna no tiene nota: A1 lleva sólo la de la hoja');
+  const linea = '      if (c === 0 && d._) notaCol = ', i = CTX.gs.indexOf(linea);
+  PRUEBAS.cierto(i >= 0 && CTX.gs.indexOf(linea, i + 1) < 0, 'guarda: la línea del arreglo está, y una sola vez');
+  if (i < 0) return;
+  const sinArreglo = CTX.gs.slice(0, i) + CTX.gs.slice(CTX.gs.indexOf('\n', i) + 1);
+  PRUEBAS.cierto(/^El día del evento/.test(a1(sinArreglo, 'Operacional')), '⚠️ discriminador · sin la línea, A1 queda con la nota de la columna sola');
+});
+
+PRUEBAS.caso('🔒 P420 · una columna con el nombre exacto no pierde su nota por otra que sólo lo contiene', () => {
+  /* Lo que lo reparte: `documentarCH`, `exactas` (una clave con su encabezado exacto sólo va a esa columna). En el CH real, la columna A
+     de `Registrados Fatiga` lleva por encabezado una frase con «dispositivo»: se quedaba con la nota de «Dispositivo», que no habla de
+     ella, y la columna «Dispositivo» quedaba sin nota. Con la nota de la hoja en A1 (caso de arriba), eso además se veía ahí. */
+  if (!CTX.hayGs) { PRUEBAS.cierto(true, 'se saltea'); return; }
+  const frase = 'Al registrarse y al abrir la app, manda el perfil + dispositivo a la hoja';
+  const corre = gs => { const env = GS.crearEntorno({ 'Registrados Fatiga': [[frase, 'Fecha y hora', 'Nombre', 'Cedula', 'Cargo', 'Dispositivo']] });
+    GS.cargarGs(gs, env, ['documentarCH']).documentarCH(); return env.__libro.getSheetByName('Registrados Fatiga'); };
+  const reg = corre(CTX.gs), a1 = reg.__notaDe(1, 1) || '';
+  PRUEBAS.cierto(/Información técnica del celular/.test(reg.__notaDe(1, 6) || ''), '🔒 «Dispositivo» recibe su nota');
+  PRUEBAS.cierto(/^Qué es:/.test(a1) && a1.indexOf('— Columna') < 0, '🔒 y A1 lleva sólo la de la hoja');
+  PRUEBAS.cierto(/llave de todo/.test(reg.__notaDe(1, 4) || ''), 'control · «Cedula» sin tilde sigue recibiendo la de «Cédula»');
+  const linea = '                   : exactas[k] ? -1\n', i = CTX.gs.indexOf(linea);
+  PRUEBAS.cierto(i >= 0 && CTX.gs.indexOf(linea, i + 1) < 0, 'guarda: la línea del arreglo está, y una sola vez');
+  if (i < 0) return;
+  const sin = corre(CTX.gs.slice(0, i) + CTX.gs.slice(i + linea.length));
+  PRUEBAS.cierto(/Información técnica del celular/.test(sin.__notaDe(1, 1) || '') && !sin.__notaDe(1, 6),
+    '⚠️ discriminador · sin la línea, A1 se lleva la nota de «Dispositivo» y ésta queda sin nota');
+});

@@ -45,6 +45,9 @@ const P417_REGISTRO_SIN_LA_VIEJA = [['registroEnNomina_(ced, p.empresa) && regNo
 const P417_REGISTRO_MUEVE = [['            && !(empNueva && registroEnNomina_(ced, p.empresa) && regNominaConoce_(ced, empGuardada))) {', '            && false) {']];
 /* `esMio` le entrega por el nombre la fila sin empresa (como antes de P417, salvo con una empresa ajena: `soloConEmpresa`) */
 const P417_SIN_REGLA_SIN_EMPRESA = [['    if (!norm(String(r.empresa == null ? "" : r.empresa))) return false;\n', '']];
+/* ⚠️ P420 (2026-12-24) · la segunda defensa delante de la regla de las filas sin empresa (ver `P394B_SIN_P420_ESMIO`): para medir la
+   de P417 sola, se saca también. */
+const P417_SIN_P420_ESMIO = [['    if (miCed) return false;\n', '']];
 /* el índice por empresa sin canonizar la empresa: un alias quedaría como otra empresa */
 const P417_SIN_ALIAS = [['  var empDe = function (raw) { return norm(nominaEmpresaCanon(alias, raw)); };', '  var empDe = function (raw) { return norm(raw); };']];
 /* `esMio` sin el filtro por la empresa de la fila (L2, previo a P417: es lo que deja a cada empresa con lo suyo) */
@@ -124,7 +127,7 @@ PRUEBAS.caso('🔒 P417 · S1 · la fila plantada en la nómina de otra empresa 
   if (s.faltan) { PRUEBAS.cierto(false, 'guarda: el sabotaje entró'); return; }
   PRUEBAS.igual(p417Cuantas(s.emp({ persona: zoe, cedula: X, empresa: 'Otra SA' })), 3, '⚠️ discriminador · con el padrón global (antes de P417), sus dos tests y su PVT');
   PRUEBAS.cierto(!!s.tareas({ persona: zoe, cedula: X, empresa: 'Otra SA' }).determinacion, '⚠️ discriminador · y su determinación médica');
-  const s2 = p417Mundo(P417_SIN_REGLA_SIN_EMPRESA, P417_ZOE());
+  const s2 = p417Mundo(P417_SIN_REGLA_SIN_EMPRESA.concat(P417_SIN_P420_ESMIO), P417_ZOE());
   if (!s2.faltan) PRUEBAS.igual(p417Empresas(s2.emp({ persona: zoe, cedula: X, empresa: 'Helitec' })), ['∅'],
     '⚠️ discriminador · sin la regla de las filas sin empresa, quien la plantó recibía la de Zoe por el nombre');
   else PRUEBAS.cierto(false, 'guarda: el sabotaje entró');

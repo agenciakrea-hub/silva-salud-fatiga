@@ -94,6 +94,10 @@ const P419_CREAR_SIN_NOMINA = [['    var podriaCrearla = !!(enNom && enNom.perso
 const P419_SIN_EMPRESA = [['  if (!norm(empCanon)) verificada = false;\n', '']];
 /* Verificador de P419 · H4 (la cédula vacía empareja una fila sin cédula) y H6 (una empresa fuera de `Accesos` no mira las otras nóminas). */
 const P419_CEDULA_VACIA_VERIFICA = [['  if (!ced) verificada = false;\n', '']];
+/* ⚠️ P420 (2026-12-24) · desde la GS 2026-12-24.4, lo que sólo dice el nombre (una tarea sin cédula, la determinación) sale sólo para quien
+   el servidor tiene asignado ese nombre, y sin cédula no se le asigna nada (`nombreAsignadoA_`): una segunda defensa para H4. Para medir
+   la de P419 sola, se sacan también esas dos líneas. */
+const P419_SIN_P420 = [['    if (tareaPorNombre_(v[i], ced) && !nombreEsSuyo()) continue;', ''], ['  if (vig && !nombreEsSuyo()) vig = null;\n', '']];
 const P419_SIN_OTRAS_NOMINAS = [['    if (!podriaCrearla && !construirAlias()[norm(p.empresa || "")] && credNominaDeCedula_(empCanon, ced).empresa) podriaCrearla = true;\n', '']];
 /* La contraseña escrita, como la acepta `empleado`: lo que este prompt decidió NO aceptar. */
 const P419_CON_CONTRASENA_ESCRITA = [['    var token = String(p.pass || ""), entra = false;',
@@ -275,7 +279,7 @@ PRUEBAS.caso('🔒 P419 · una fila de la nómina sin cédula no deja leer lo pr
   PRUEBAS.igual(p419Privado(r), P419_NADA, '🔒 con su nombre y la cédula vacía, ni su tarea ni su determinación');
   PRUEBAS.cierto(r.ok && r.cicloPlan && r.cicloPlan.jornada === 480, 'la configuración sigue llegando');
   PRUEBAS.igual(w.emp(SARA).sinPadron, true, 'y `empleado` tampoco le entrega nada (R21)');
-  const s = p419Mundo('2026-12-10', P419_CEDULA_VACIA_VERIFICA, mas);
+  const s = p419Mundo('2026-12-10', P419_CEDULA_VACIA_VERIFICA.concat(P419_SIN_P420), mas);
   if (!s.faltan) PRUEBAS.igual(p419Privado(s.tareas(SARA)), [['Tarea de Sara'], true],
     '⚠️ discriminador · sin la línea, el nombre solo abría su tarea y su determinación');
   else PRUEBAS.cierto(false, 'guarda: el sabotaje entró');

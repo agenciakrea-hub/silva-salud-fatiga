@@ -307,18 +307,36 @@ PRUEBAS.caso('🔒 P311 · V2 · no resolver no es estar fuera del padrón: el h
   if (!s.faltan) PRUEBAS.igual(kss(s.emp({ persona: 'Jose Rodriguez', empresa: 'Helitec', cedula: P311_CED })), [6], 'P417 · el homónimo de otra empresa entra con su cédula aun sin el par');
   const REG = [['Fecha de registro', 'Última actualización', 'Nombre', 'Email', 'Cédula', 'ID Piloto', '¿Piloto?', '¿Supervisor?', 'Empresa'],
                ['01/10/2026 10:00', '01/10/2026 10:00', 'Jose Rodriguez', 'x@ejemplo.com', '99990001', '', '', '', 'Helitec']];
-  const dentro = cambios => {
+  /* `ident`: filas de `Identidades` (encabezado de `IDENT_HEAD`). */
+  const dentro = (cambios, ident) => {
     const g = cambios ? p391Parchar(CTX.gs, cambios) : { gs: CTX.gs, faltan: [] };
     if (g.faltan.length) return { faltan: g.faltan };
     const real = CTX.gs;
     CTX.gs = g.gs;
+    const hojas = { 'Registrados Fatiga': REG };
+    if (ident) hojas['Identidades'] = [['Variante', 'Empresa', 'Cedula', 'ResueltoPor', 'Como', 'Registros', 'PrimeraVez', 'UltimaVez']].concat(ident);
     try { return p311Api({ tests: [['2026-07-15', '10:40', 'Jose Rodriguez', 6, 2, '', 'Helitec']], nomina: [p311Nomina('Jose Rodriguez', P311_CED)],
-                           hojas: { 'Registrados Fatiga': REG } }); } finally { CTX.gs = real; }
+                           hojas: hojas }); } finally { CTX.gs = real; }
   };
-  const d = dentro(), ds = dentro(SIN_PAR);
-  if (d.faltan || ds.faltan) { PRUEBAS.cierto(false, 'guarda: el mundo con dos cédulas en Helitec se armó'); return; }
-  PRUEBAS.igual(kss(d.emp({ persona: 'Jose Rodriguez', empresa: 'Helitec', cedula: P311_CED })), [6], '🔴 con otra cédula suya en `Registrados`, entra con la de la nómina');
-  PRUEBAS.igual(kss(ds.emp({ persona: 'Jose Rodriguez', empresa: 'Helitec', cedula: P311_CED })), [], '⚠️ discriminador · sin el par, recibía vacío: el aserto de arriba lo ve');
+  /* ⚠️ P420 (2026-12-24) · ACÁ SE AFIRMABA QUE, CON LA CÉDULA DE LA NÓMINA, RECIBÍA EL TEST QUE SÓLO DICE «Jose Rodriguez», y eso lo
+     cambió una decisión de Franco (panel del 2026-12-22, «De quien el servidor ya lo asigna»): lo que sólo dice el nombre es de la
+     persona a la que el servidor le asigna ese nombre en esa empresa; si no se lo asigna a nadie, no es de nadie. Acá el nombre tiene dos
+     cédulas en Helitec (la de la nómina y la de `Registrados`), así que el resolutor no se lo asigna a nadie, y los tests nunca traen
+     cédula. Lo que V2 cuida —que no lo trate como fuera del padrón— no cambia: entra con su cédula, sin `sinPadron`, y el test le llega
+     cuando un administrador le asigna el nombre en `Identidades` (la fila pendiente la deja `anotarVariantes`).
+     Medido en producción (`p420_regla`, 2026-12-24): el único caso así, en Helitec, tiene su fila de `Identidades` y no pierde nada. Y un
+     alta nueva no puede armar este estado: exige la cédula en la nómina y toma el nombre de ahí (`registroEnNomina_`, P394a V4). */
+  const JOSE_ASIGNADO = ['Jose Rodriguez', 'Helitec', P311_CED, 'manual', 'manual', 1, '', ''];
+  const d = dentro(), ds = dentro(SIN_PAR), di = dentro(null, [JOSE_ASIGNADO]);
+  if (d.faltan || ds.faltan || di.faltan) { PRUEBAS.cierto(false, 'guarda: el mundo con dos cédulas en Helitec se armó'); return; }
+  const r = d.emp({ persona: 'Jose Rodriguez', empresa: 'Helitec', cedula: P311_CED });
+  PRUEBAS.igual([r.ok, !!r.sinPadron], [true, false], '🔴 con otra cédula suya en `Registrados`, entra con la de la nómina: no lo trata como fuera del padrón');
+  PRUEBAS.igual(kss(r), [], 'P420 · pero el test que sólo dice su nombre no es de nadie: el servidor no le asigna ese nombre a nadie');
+  /* R19 · lo que lo CONCEDE con la fila: `resolverEnEmpresa`, 1º la fila manual de `Identidades` de Helitec; `esMio` compara la cédula. */
+  PRUEBAS.igual(kss(di.emp({ persona: 'Jose Rodriguez', empresa: 'Helitec', cedula: P311_CED })), [6], '🔴 P420 · con el nombre asignado en `Identidades`, recibe su test');
+  PRUEBAS.igual(kss(di.emp({ persona: 'Jose Rodriguez', empresa: 'Helitec', cedula: '99990001' })), [], '🔒 P420 · y con la otra cédula, no');
+  PRUEBAS.igual(!!ds.emp({ persona: 'Jose Rodriguez', empresa: 'Helitec', cedula: P311_CED }).sinPadron, true,
+                '⚠️ discriminador · sin el par, lo trataba como fuera del padrón: el aserto de arriba lo ve');
 });
 
 PRUEBAS.caso('🔴 F098 · V3 · la respuesta vacía no le borra nada del teléfono: ni sus tests, ni su PVT, ni el ciclo que ya tenía', async () => {
@@ -404,15 +422,18 @@ PRUEBAS.caso('🔒 F098 · `tareas_mias`: en una empresa sin nómina, la determi
   PRUEBAS.igual((delNombre.tareas || []).map(x => x.id), [], '🔒 V5 · con el nombre solo, ninguna: ni la del médico ni, desde P394a, la otra');
   PRUEBAS.igual(JSON.stringify(delNombre).indexOf('DETALLE-CLINICO'), -1, '🔒 V5 · ni su texto');
   PRUEBAS.igual((w.tareas({ persona: 'Ana Registrada', empresa: 'Sin Nomina SA', cedula: P311_CED }).tareas || []).map(x => x.id), ['t3'], 'CONTROL · con la cédula que el padrón conoce, la ve');
-  /* DISCRIMINADOR · como estaba antes de P311: sin la guarda, todas salían por nombre (P394a cambió la línea; se saca entera) */
-  const sV5 = p311Api(OPC, [['    if (!verificada) continue;\n', '']]);
+  /* DISCRIMINADOR · como estaba antes de P311: sin la guarda, todas salían por nombre (P394a cambió la línea; se saca entera).
+     ⚠️ P420 · desde la GS 2026-12-24.4 una tarea sin cédula sale sólo para quien el servidor tiene asignado ese nombre (`nombreEsSuyo`),
+     y «Fuera Delpadron» no es de nadie: sacar V5 sola ya no las deja salir. Para medir V5 se saca también esa línea. */
+  const sV5 = p311Api(OPC, [['    if (!verificada) continue;\n', ''], ['    if (tareaPorNombre_(v[i], ced) && !nombreEsSuyo()) continue;', '']]);
   PRUEBAS.igual(sV5.faltan, undefined, 'guarda: el sabotaje entró');
   if (!sV5.faltan) {
     sV5.tareas({ persona: 'Fuera Delpadron', empresa: 'Sin Nomina SA' });   // la hoja se crea al primer pedido
     sV5.env.SpreadsheetApp.openById('maestro').getSheetByName('Tareas').appendRow(['Sin Nomina SA', 't1', '', 'Fuera Delpadron', 'medico', 'Control', 'DETALLE-CLINICO', '', 'pendiente', '2026-11-01', '', 'Doctora Prueba']);
     PRUEBAS.cierto(JSON.stringify(sV5.tareas({ persona: 'Fuera Delpadron', empresa: 'Sin Nomina SA' })).indexOf('DETALLE-CLINICO') >= 0, '⚠️ discriminador · así salía con el nombre solo: el aserto de arriba lo ve');
   }
-  const s = p311Api(OPC, [['    var vig = verificada ? casoAnotacionesVigentes()', '    var vig = ced ? casoAnotacionesVigentes()']]);
+  /* P420 · la línea entró al `try` (GS 2026-12-24.4) y la determinación tiene desde ahí otra guarda, por el nombre: se saca también. */
+  const s = p311Api(OPC, [['    vig = verificada ? casoAnotacionesVigentes()', '    vig = ced ? casoAnotacionesVigentes()'], ['  if (vig && !nombreEsSuyo()) vig = null;\n', '']]);
   PRUEBAS.igual(s.faltan, undefined, 'guarda: el sabotaje entró');
   if (!s.faltan) PRUEBAS.igual((det(s.tareas({ persona: 'Fuera Delpadron', empresa: 'Sin Nomina SA', cedula: '99887766' })) || {}).nivel, 'alto', '⚠️ discriminador · así salía con cualquier número: el aserto de arriba lo ve');
 });

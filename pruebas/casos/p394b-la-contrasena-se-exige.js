@@ -98,6 +98,10 @@ const P394B_IDENT_CUALQUIER_EMPRESA = [['  return ov.porNombreEmpresa[n + "|" + 
   '  return ov.porNombreEmpresa[n + "|" + emp] === c || ov.porNombre[n] === c;']];
 /* P417 · `soloConEmpresa` se fue: desde P417 `esMio` no le entrega a nadie una fila sin empresa. Su sabotaje es éste. */
 const P394B_SIN_REGLA_SIN_EMPRESA = [['    if (!norm(String(r.empresa == null ? "" : r.empresa))) return false;\n', '']];
+/* ⚠️ P420 (2026-12-24) · desde la GS 2026-12-24.4, `esMio` no le da a nadie con cédula una fila cuyo nombre el servidor no le asigna, y
+   una fila sin empresa no se la asigna a nadie: es una segunda defensa delante de la de P417. Para medir sólo la de P417 se saca también
+   ésta (memoria `la-redundancia-tapa-el-discriminador`). */
+const P394B_SIN_P420_ESMIO = [['    if (miCed) return false;\n', '']];
 /* P417 · el resolutor con el padrón GLOBAL, como antes de P417 (ADR 024): un nombre resuelve a la cédula de cualquier nómina, y sin
    empresa también. Desde P417 el resolutor es por empresa, y varias defensas de P394b quedaron como segunda llave: se miden contra
    esto, que es lo que vinieron a parar. */
@@ -610,7 +614,7 @@ PRUEBAS.caso('🔒 P394b · con una empresa de `Accesos` que no la lista, no sal
      de Franco: 22 tests sin empresa de 10 personas en producción, 3 de los últimos 60 días). Antes de la fecha recibe su fila de Helitec. */
   const antes = p394bMundo('2026-12-09', null, mas);
   if (!antes.faltan) PRUEBAS.igual(p394bVe(antes.emp({ persona: rosa, cedula: cedR, empresa: 'Helitec' })), [true, 1], 'con Helitec, su fila de Helitec y no la sin empresa (P417)');
-  const sR = p394bMundo('2026-12-09', P394B_SIN_REGLA_SIN_EMPRESA, mas);
+  const sR = p394bMundo('2026-12-09', P394B_SIN_REGLA_SIN_EMPRESA.concat(P394B_SIN_P420_ESMIO), mas);
   if (!sR.faltan) PRUEBAS.igual(p394bVe(sR.emp({ persona: rosa, cedula: cedR, empresa: 'Helitec' })), [true, 2],
     '⚠️ discriminador · sin la regla de P417, la fila sin empresa le llegaba por el nombre');
   else PRUEBAS.cierto(false, 'guarda: el sabotaje de P417 entró');
