@@ -180,9 +180,12 @@ PRUEBAS.caso('🔒 P423 · servidor · tercera pasada, H2 y H5 · el id de la pl
     'el tropiezo queda en la salud con su causa: sirve para diagnosticar');
   PRUEBAS.falso(String(ok.salud1).indexOf(P423S_ID) >= 0, '🔒 H2 · pero sin el id de la planilla');
   PRUEBAS.cierto(String(ok.salud1).indexOf('‹id›') >= 0, 'en su lugar dice «‹id›»');
-  PRUEBAS.cierto(!ok.conClave.ok && /Service Spreadsheets/.test(String(ok.conClave.error || '')),
+  /* P432 · desde la GS 2026-12-24.1 la rama genérica del router no manda el texto de la excepción sino uno propio (`SERVIDOR_TXT`,
+     `motivo:"servidor"`): H5 queda cerrado por eso, y la causa sigue en la salud, enmascarada por `sinIds_`. */
+  PRUEBAS.cierto(!ok.conClave.ok && ok.conClave.motivo === 'servidor',
     'guarda · con `Accesos` sin poder leerse, la contraseña no entra y la app recibe el error del router (la rama que no es de sesión)');
   PRUEBAS.falso(String(ok.conClave.error || '').indexOf(P423S_ID) >= 0, '🔒 H5 · sin el id de la planilla');
+  PRUEBAS.cierto(/Service Spreadsheets/.test(String(ok.salud2)), 'la causa queda en la salud: sirve para diagnosticar');
   PRUEBAS.falso(String(ok.salud2).indexOf(P423S_ID) >= 0, '🔒 ni en la salud');
   /* DISCRIMINADOR · un `sinIds_` que no tapa nada */
   const SIN = '  return s == null ? s : String(s).replace(/[A-Za-z0-9_-]{25,}/g, "‹id›");';
@@ -191,5 +194,12 @@ PRUEBAS.caso('🔒 P423 · servidor · tercera pasada, H2 y H5 · el id de la pl
   if (n !== 1) return;
   const mal = medir(CTX.gs.replace(SIN, '  return s;'));
   PRUEBAS.cierto(String(mal.salud1).indexOf(P423S_ID) >= 0, 'DISCRIMINADOR · sin enmascarar, el id quedaba en la salud que se lee sin token');
-  PRUEBAS.cierto(String(mal.conClave.error || '').indexOf(P423S_ID) >= 0, 'DISCRIMINADOR · y en el error que recibe la app');
+  /* DISCRIMINADOR · P432 · lo que protege ahora al error que recibe la app es el texto propio: con el de la excepción, sin enmascarar,
+     el id llegaba */
+  const GEN = '  return json({ ok:false, motivo:"servidor", error:SERVIDOR_TXT });';
+  const g = CTX.gs.split(GEN).length - 1;
+  PRUEBAS.igual(g, 1, 'guarda del discriminador: la rama genérica de `respuestaDeError_` está una sola vez en el .gs');
+  if (g !== 1) return;
+  const crudo = medir(CTX.gs.replace(GEN, '  return json({ ok:false, error:String(err) });'));
+  PRUEBAS.cierto(String(crudo.conClave.error || '').indexOf(P423S_ID) >= 0, 'DISCRIMINADOR · y con el texto de la excepción, en el error que recibe la app');
 });

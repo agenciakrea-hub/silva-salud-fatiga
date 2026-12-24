@@ -8551,7 +8551,7 @@
 
 <script>
 /* ════════════════ CONFIG ════════════════ */
-const APP_VERSION = '7.84';                 // ← Subí este número en cada actualización
+const APP_VERSION = '7.85';                 // ← Subí este número en cada actualización
 const EVA_PHONE   = '584129089379';        // WhatsApp de EVA
 const SHEETS_DASHBOARD_URL = 'https://script.google.com/macros/s/AKfycbwAM6BtyPn6pAC1D8OzlbkX1PGGWStngBQNGW9TLGOU0LtlUyHudhxcYeR5Wa2s5Uuy/exec';
 const WEB_SILVA = 'https://www.aeroambulanciasilva.com/';   // web de Aeroambulancias Silva
@@ -9815,6 +9815,9 @@ const I18N = {
       ini_firmada_por:'Firmada por {m}',
       err_d_tardo:'El servidor tardó más de lo normal en responder. No es tu contraseña: vuelve a intentarlo en un momento.',
       err_d_fallo:'El servidor no pudo responder. No es tu contraseña: vuelve a intentarlo en un momento.',   // P423 · H6
+      err_sesion_no_emitida:'No se pudo guardar la sesión en este momento. No es tu contraseña: vuelve a intentarlo en un momento.',   // P432 · el mismo texto que manda el servidor (`SES_EMISION_TXT`)
+      err_servidor:'El servidor no pudo responder. Vuelve a intentarlo en unos minutos.',   // P432 · ídem (`SERVIDOR_TXT`)
+      clv_guardada_no_entro:'Tu contraseña quedó guardada, pero no se pudo entrar en este momento. Escríbela otra vez y toca «Entrar».',   // P432
       dw_dos_meses:'Se necesitan registros de <b>al menos 2 meses distintos</b> para dibujar una evolución. Por ahora hay {q} ({n} registro(s)). A medida que se carguen más tests en otras fechas, el gráfico va a aparecer solo.',
       dw_sin_fecha:'registros sin fecha', dw_un_mes:'registros de un solo mes',
       dw_radar_3:'Se necesitan 3+ indicadores para el radar.',
@@ -12170,6 +12173,9 @@ const I18N = {
       ini_firmada_por:'Signed by {m}',
       err_d_tardo:'The server took longer than usual to respond. It is not your password: try again in a moment.',
       err_d_fallo:'The server could not respond. It is not your password: try again in a moment.',   // P423 · H6
+      err_sesion_no_emitida:'Your session could not be saved right now. It is not your password: try again in a moment.',   // P432
+      err_servidor:'The server could not respond. Try again in a few minutes.',   // P432
+      clv_guardada_no_entro:'Your password was saved, but signing in failed just now. Type it again and tap "Sign in".',   // P432
       dw_dos_meses:'Records from <b>at least 2 different months</b> are needed to draw a trend. So far there are {q} ({n} record(s)). As more tests are recorded on other dates, the chart will appear on its own.',
       dw_sin_fecha:'undated records', dw_un_mes:'records from a single month',
       dw_radar_3:'3+ indicators are needed for the radar.',
@@ -13471,6 +13477,8 @@ const ERR_SERVIDOR = [
 const ERR_MOTIVO = {
   credenciales:'err_credenciales',   // ya existía como clave del login
   sesion_no_leida:'err_d_fallo',     // P423 · GS 2026-12-22.1 · no se pudo leer `Sesiones`: no es la contraseña (`sesErrorLectura_`)
+  sesion_no_emitida:'err_sesion_no_emitida',   // P432 · GS 2026-12-24.1 · la contraseña entró, pero no se pudo guardar la sesión (`sesErrorEmision_`)
+  servidor:'err_servidor',           // P432 · GS 2026-12-24.1 · una excepción del router: antes llegaba el texto de Google, en inglés
   r2:'err_m_r2',                     // el único motivo del .gs con un dígito: el lector del caso no lo veía
   no_existe:'err_m_no_existe', de_baja:'err_m_de_baja', tipo_invalido:'err_m_tipo_invalido',
   fuera_de_ventana:'err_m_fuera_de_ventana', persona_sin_nomina:'err_m_persona_sin_nomina',
@@ -26189,6 +26197,7 @@ function admAtajoIr(i){
     .then(r => r.json())
     .then(d => {
       if (!d || !d.ok){ volver(); showToast(tError(d) || t('lgn_mal')); return; }
+      if (!d.sesion){ volver(); showToast(t('err_sesion_no_emitida')); return; }   // P432 · sin sesión no es «Listo»: ver `lgnEntrar`
       closePortalUI();
       splashCerrarUI();   // P174 · `closePortalUI` puede volver a encender el splash: hay que frenarlo
       lgnAplicarEntrada(d, String(a.cedula || ''), a.empresa, true);   // P170b · desde admin
@@ -34747,7 +34756,12 @@ function colaMotivoOk(){ _ultimoMotivoCola = undefined; }
 function colaAvisarMotivo(d){
   try {
     const m = String((d && d.motivo) || '');
-    if (!m || m === _ultimoMotivoCola) return;
+    /* ⚠️ P432 · verificador, 1 · UN TROPIEZO DE GOOGLE NO SE AVISA DESDE LA COLA. Hasta la GS `2026-12-24.1` la excepción llegaba sin
+       `motivo` y la cola reintentaba callada. Con `motivo:"servidor"` (y desde P423, `sesion_no_leida`) este aviso decía «vuelve a
+       intentarlo» de algo que la cola reintenta sola cada 60 s, y quien le hacía caso rehacía la gestión: dos en el CH. Estos motivos no
+       piden nada a la persona, que es para lo que está el aviso (P213: qué arreglar). Tampoco tocan `_ultimoMotivoCola`: sin eso, un
+       rechazo de negocio del mismo ciclo (`sin_empresa`) se volvía a avisar en cada vuelta, alternado con éste. */
+    if (!m || m === 'servidor' || m === 'sesion_no_leida' || m === 'sesion_no_emitida' || m === _ultimoMotivoCola) return;
     _ultimoMotivoCola = m;
     const txt = tError(d);
     if (txt) showToast(txt);
@@ -37947,6 +37961,12 @@ function lgnEntrar(btn){
         return;
       }
       if (!d || !d.ok){ err.textContent = tError(d) || t('lgn_mal'); return; }
+      /* ⚠️ P432 · `F137` · UN `ok:true` SIN SESIÓN NO ES «LISTO». La app siempre pide recordar (`recordar:'1'` y su dispositivo), así
+         que una respuesta así es una sesión que no se pudo guardar: es lo que contesta la GS hasta la 2026-12-23.2 cuando `Sesiones`
+         falla. Antes se aplicaba igual: «Listo. Este dispositivo queda recordado.», un token vacío guardado, y el pedido siguiente
+         volvía a abrir este login sin decir por qué (medido, `docs/specs/P432/investigacion.md`). Ahora se queda acá, con la cédula y la
+         contraseña escritas, y «Entrar» es el reintento: la GS nueva contesta lo mismo con `motivo:"sesion_no_emitida"`. */
+      if (!d.sesion){ err.textContent = t('err_sesion_no_emitida'); return; }
       tieneClaveMarcar(true, cedula);                // P166c · entró con ella: la tiene · P174 · y es la de ESA cédula
       lgnAplicarEntrada(d, cedula, empresaLogin);   // P166b · lo mismo que aplica el atajo del admin
     })
@@ -38338,7 +38358,7 @@ function clvGuardar(btn){
         /* P394b · DESDE EL AVISO, ENTRA CON ELLA EN EL ACTO. Sin esto la sincronización siguiente recibía `necesita_clave` y abría el
            login: a quien acaba de crearla se le pedía escribirla otra vez. `clvEntrarConClaveRecien` (P173) entra con la que tipeó,
            guarda la sesión del dispositivo y cierra la hoja; si algo falla, abre el login con la cédula puesta. */
-        if (CLV_MODO_PEDIR){ CLV_MODO_PEDIR = ''; const pc = getProfile() || {}; const dsp = _clvPedirDespues; _clvPedirDespues = null; clvEntrarConClaveRecien(pc.empresa || '', pc.cedula || '', claveTipeada, btn, dsp); return; }
+        if (CLV_MODO_PEDIR){ CLV_MODO_PEDIR = ''; const pc = getProfile() || {}; const dsp = _clvPedirDespues; _clvPedirDespues = null; clvEntrarConClaveRecien(pc.empresa || '', pc.cedula || '', claveTipeada, btn, dsp, true); return; }
         showToast(t('clv_listo'));
         altaEncadenar(function(){   // P175 · ídem
           document.getElementById('claveOv').classList.remove('show');
@@ -38364,7 +38384,7 @@ function clvGuardar(btn){
         /* P173 · «ya tiene contraseña» justo después de que la persona la tipeó acá casi siempre
            significa que el PRIMER intento SÍ la creó y la respuesta se perdió en la red. Se prueba
            entrar con la que acaba de escribir: si es la suya, entra sin ver nada raro. */
-        clvEntrarConClaveRecien(pc.empresa || '', pc.cedula || '', claveTipeada, btn, dspYa);
+        clvEntrarConClaveRecien(pc.empresa || '', pc.cedula || '', claveTipeada, btn, dspYa, false);   // P432 · no la guardó este pedido: ver la función
         return;
       }
       /* Se muestra el mensaje del SERVIDOR cuando lo hay: es el que sabe por qué —clave débil,
@@ -38421,7 +38441,7 @@ function clvCerrarUI(){
 /* P173 · intenta el login con la contraseña que la persona acaba de tipear en «Crear contraseña».
    Si entra, aplica la sesión y cierra el alta (transparente). Si no, abre el login manual —la
    contraseña vieja era otra— con la empresa y la cédula ya puestas. */
-function clvEntrarConClaveRecien(empresa, cedula, clave, btn, despues){   // P394b · `despues`: lo que pidió la pantalla que abrió el aviso
+function clvEntrarConClaveRecien(empresa, cedula, clave, btn, despues, guardadaRecien){   // P394b · `despues`: lo que pidió la pantalla que abrió el aviso · P432 · `guardadaRecien`: la rama `ok` de `clvGuardar`
   /* P192 · el login se abre ENCIMA de `claveOv` y los dos tienen z-index 1010: `claveOv` va después en el DOM y tapaba
      al login (se veía la hoja de contraseña sin error, con el login invisible debajo). Se cierra antes de abrir; el
      login reusa su entrada. */
@@ -38435,7 +38455,7 @@ function clvEntrarConClaveRecien(empresa, cedula, clave, btn, despues){   // P39
     .then(r => r.json())
     .then(d => {
       btnSpin(btn, false);
-      if (d && d.ok){
+      if (d && d.ok && d.sesion){   // P432 · sin sesión no es «Listo»: ver `lgnEntrar`
         tieneClaveMarcar(true);
         /* A8 #19 · era la ÚNICA de las cuatro salidas de esta hoja que cerraba sin descartar su
            entrada, y es la del éxito: el primer «atrás» después de terminar el registro no hacía
@@ -38447,6 +38467,19 @@ function clvEntrarConClaveRecien(empresa, cedula, clave, btn, despues){   // P39
         return;
       }
       cerrarClave(); lgnAbrir(dsp, empresa, cedula);   // la de antes no era ésta: que la escriba (P192: sin la hoja de contraseña encima)
+      /* ⚠️ P432 · `F137` · SI LA CONTRASEÑA ENTRÓ Y NO SE PUDO GUARDAR LA SESIÓN, SE DICE. Antes el login se abría sin una palabra: quien
+         acababa de crear su contraseña veía dos «Listo» (con `ok:true` sin sesión) o la hoja vacía (con `ok:false`), sin saber que la
+         contraseña ya estaba guardada. Sólo con lo que es del servidor: con un rechazo de la contraseña sigue como antes (que la escriba). */
+      /* ⚠️ P432 · verificador, 2 · «QUEDÓ GUARDADA» SÓLO CUANDO SE SABE. Lo es si este pedido la acaba de guardar (`guardadaRecien`: la
+         rama `ok` de `clvGuardar`) o si el servidor ya la comparó: `ok` sin sesión (el `.gs` de antes) y `sesion_no_emitida` salen
+         después de `credVerificar` (`accionLogin`). Con `ya_tiene` no: Google pudo fallar ANTES de comparar, al leer `Credenciales`
+         (`servidor`), y la que vale puede ser otra, la que la persona creó en otro teléfono. Con «quedó guardada» reescribía la nueva
+         y recibía «contraseña incorrecta», hasta el freno. Ahí se dice sólo lo que pasó, sin afirmar nada de la contraseña.
+         (`sesion_no_leida` hoy no sale del login, que no lanza `sesErrorLectura_`: está en la lista por si un día sale.) */
+      const comparada = d && (d.ok || d.motivo === 'sesion_no_emitida');
+      if (comparada || (d && (d.motivo === 'servidor' || d.motivo === 'sesion_no_leida'))){
+        try { document.getElementById('lgnErr').textContent = (comparada || guardadaRecien) ? t('clv_guardada_no_entro') : t('err_servidor'); } catch(e){}
+      }
     })
     .catch(() => { btnSpin(btn, false); cerrarClave(); lgnAbrir(dsp, empresa, cedula); }));
 }
