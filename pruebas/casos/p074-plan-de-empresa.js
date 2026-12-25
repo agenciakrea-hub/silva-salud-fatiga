@@ -337,8 +337,14 @@ PRUEBAS.caso('🔴 CONTRATO P074 · la línea que escribe el .gs REAL se etiquet
 
 PRUEBAS.caso('⚠️ CONTRATO P074 · TODA acción que el .gs escribe con bitacoraServidor tiene etiqueta en el cliente, en los dos idiomas (pregunta sobre el texto, a propósito)', () => {
   if (!CTX.hayGs) { PRUEBAS.cierto(true, 'se saltea'); return; }
-  const acciones = [...new Set([...CTX.gs.matchAll(/bitacoraServidor\([^,]+,\s*"([a-z_]+)"/g)].map(m => m[1]))];
+  /* P425 · las líneas del reloj se arman con `relojesLinea_(q, "acción", …)` y llegan a `bitacoraServidor` en una variable: sin la segunda
+     lectura, el contrato no las veía (2ª vuelta del verificador de P425, hallazgo 8). */
+  const extraer = gs => [...new Set([...gs.matchAll(/bitacoraServidor\([^,]+,\s*"([a-z_]+)"/g), ...gs.matchAll(/relojesLinea_\(q,\s*"([a-z_]+)"/g)].map(m => m[1]))];
+  const acciones = extraer(CTX.gs);
   PRUEBAS.alMenos(acciones.length, 8, 'guarda de medibilidad: el .gs escribe varias acciones · ' + acciones.join(', '));
+  /* El nombre inventado va sólo con letras: la regex del contrato es [a-z_]+ y no captura números (ninguna acción real los tiene). */
+  PRUEBAS.cierto(extraer(CTX.gs.replace('relojesLinea_(q, "reloj_conectado"', 'relojesLinea_(q, "reloj_inventado_prueba"')).indexOf('reloj_inventado_prueba') >= 0,
+    'discriminador: una acción que sólo sale por relojesLinea_ también se ve');
   const sinEtiqueta = acciones.filter(a => !HSEQ_ACCION_LABEL[a]);
   PRUEBAS.igual(sinEtiqueta, [], '⚠️ todas tienen etiqueta en HSEQ_ACCION_LABEL');
   const sinTexto = acciones.filter(a => HSEQ_ACCION_LABEL[a]).filter(a =>
