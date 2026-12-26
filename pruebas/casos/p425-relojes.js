@@ -35,7 +35,9 @@ const P425_ACCIONES = ['reloj_vinculo_pedido', 'reloj_conectado', 'reloj_desvinc
    `j.conexiones` son los del equipo de `P425_CLAVE`. `j.alResponder`, si está puesto, corre UNA vez después de armar una respuesta y antes de
    devolverla: es la forma de meter un pedido de otra persona en el medio de éste, como pasa con dos ejecuciones paralelas en Apps Script. */
 function p425Junction() {
-  const j = { equipos: {}, pedidos: [], caido: null, perdida: null, n: 0, alResponder: null };
+  /* `j.extra` (P426): si está puesto, contesta antes que el resto —los resúmenes del sueño y la actividad, o unas conexiones a medida— y, si
+     devuelve null, sigue lo de siempre. */
+  const j = { equipos: {}, pedidos: [], caido: null, perdida: null, n: 0, alResponder: null, extra: null };
   j.equipo = clave => (j.equipos[clave] = j.equipos[clave] || { usuarios: {}, conexiones: {} });
   j.usuarios = j.equipo(P425_CLAVE).usuarios;
   j.conexiones = j.equipo(P425_CLAVE).conexiones;
@@ -44,6 +46,7 @@ function p425Junction() {
   const calcular = (metodo, ruta, cuerpo, eq) => {
     if (j.caido && j.caido(ruta, metodo)) return r(503, { detail: 'Service Unavailable' });
     if (j.perdida && j.perdida(ruta, metodo)) return r(404, { detail: 'Not Found' });   // así contesta una ruta que no existe (medido el 2026-12-25)
+    if (j.extra) { const x = j.extra(metodo, ruta, cuerpo, eq, r); if (x) return x; }
     let m;
     if (metodo === 'post' && ruta === '/v2/user') {
       if (cuerpo.ingestion_start !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(String(cuerpo.ingestion_start))) {
@@ -128,7 +131,7 @@ function p425Mundo(opc) {
   if (opc.antesDeCargar) opc.antesDeCargar(env);
   const a = GS.cargarGs(g.gs, env, ['manejar', 'accionCredencialCrear', 'accionLogin', 'accionBitacora', 'accionActividad',
                                     'accionMantenimiento', 'accionBitacoraGuardar', 'mantRelojesConfigurar_', 'mantRelojesProbar_',
-                                    'relojesIdCliente_', 'relojesConfig_', 'nominaSincronizarEmpresa_']);
+                                    'relojesIdCliente_', 'relojesConfig_', 'nominaSincronizarEmpresa_'].concat(opc.exportar || []));
   let n = 0;
   const respuestas = [];
   const pedir = (fn, x) => {
@@ -654,8 +657,9 @@ PRUEBAS.caso('🔒 P425 · cuando Junction falla, la salud dice qué llamada y c
 
 PRUEBAS.caso('P425 · desconectar dos veces, o una marca que no estaba: una sola línea (hallazgo 5)', () => {
   if (!CTX.hayGs) { PRUEBAS.cierto(true, 'se saltea'); return; }
-  /* `accionRelojDesvincular` anota sólo si la marca estaba en la fila leída DENTRO del candado (`relojesCambiar_`). El DELETE se manda igual:
-     la fila puede no saber de una conexión que se hizo sin pasar por `estado`. */
+  /* `accionRelojDesvincular` anota sólo si la marca estaba en la fila leída DENTRO del candado (`relojesCambiar_`) o en la que se leyó antes del
+     DELETE (P426, hallazgo 3: la pasada pudo sacarla en el medio). El DELETE se manda igual: la fila puede no saber de una conexión que se hizo
+     sin pasar por `estado`. Desconectar dos veces seguidas no anota dos: la segunda lee la fila que ya escribió la primera. */
   const m = p425Mundo();
   const v = p425RosaVincula(m);
   m.junction.conectar('a0000000-0000-4000-8000-000000000001', 'garmin');
@@ -666,7 +670,7 @@ PRUEBAS.caso('P425 · desconectar dos veces, o una marca que no estaba: una sola
   PRUEBAS.igual([d1.ok, d2.ok, d3.ok, m.junction.de('delete', /^\/v2\/user\//).length], [true, true, true, 3], 'las tres contestan ok y las tres llegan a Junction');
   PRUEBAS.igual(m.bitReloj().filter(x => x[0] === 'reloj_desvinculado').map(x => [x[2].marca, x[2].origen]), [['garmin', 'persona']],
     '🔴 una sola línea: el doble toque y Oura (que no estaba) no anotan');
-  const d = p425Parche([['      return { lineas: [], fila: Object.assign({}, actual, { persona: q.persona, actualizada: ahora }) };',
+  const d = p425Parche([['      return { lineas: suya ? [lineaPersona] : [], fila: Object.assign({}, actual, { persona: q.persona, actualizada: ahora }) };',
                          '      return { lineas: [lineaPersona], fila: Object.assign({}, actual, { persona: q.persona, actualizada: ahora }) };']]);
   if (d) {
     const dv = p425RosaVincula(d);
@@ -749,7 +753,7 @@ PRUEBAS.caso('P425 · dos pedidos que se cruzan: la fila se compara dentro del c
     const r2 = estadoYDesconexion(d2);
     PRUEBAS.igual(r2.hoja, [['garmin', 'conectado']], 'discriminador: sin la firma, la respuesta vieja vuelve a poner Garmin');
   }
-  const d3 = montar([['      return { lineas: [], fila: Object.assign({}, actual, { persona: q.persona, actualizada: ahora }) };', '      return null;']]);
+  const d3 = montar([['      return { lineas: suya ? [lineaPersona] : [], fila: Object.assign({}, actual, { persona: q.persona, actualizada: ahora }) };', '      return null;']]);
   if (!d3.faltan) PRUEBAS.igual(sinVer(d3).hoja, [['garmin', 'conectado']], 'discriminador: si desconectar no escribe la fila, la respuesta vieja vuelve a poner Garmin');
   if (d1.faltan || d2.faltan || d3.faltan) PRUEBAS.cierto(false, 'el parche no encontró su texto: ' + (d1.faltan || d2.faltan || d3.faltan).join(' · '));
 });
@@ -880,8 +884,8 @@ PRUEBAS.caso('P425 · si la clave va a un equipo donde la persona no existe y vu
   const d2 = m2.reloj('wearable_desvincular', P425.rosa, 'tel-rosa', v2.token, { marca: 'garmin' });
   PRUEBAS.igual([d2.desvinculado, m2.junction.conexiones['a0000000-0000-4000-8000-000000000001'], m2.bitReloj().slice(-2).map(x => [x[0], x[2].origen])],
     [true, [], [['reloj_conectado', 'cuenta'], ['reloj_desvinculado', 'persona']]], '🔴 desconectar directo: lo desconecta allá y lo anota como de ella');
-  const d = p425Parche([['  if (!fila) return json({ ok:true, entorno: cfg.entorno, marcas: [], conectadas: [] });',
-                         '  if (!fila || !fila.idJunction) return json({ ok:true, entorno: cfg.entorno, marcas: [], conectadas: [] });']]);
+  const d = p425Parche([['  if (!fila) return json({ ok:true, entorno: cfg.entorno, marcas: [], conectadas: [], avisos: [] });',
+                         '  if (!fila || !fila.idJunction) return json({ ok:true, entorno: cfg.entorno, marcas: [], conectadas: [], avisos: [] });']]);
   if (d) { const dv = ida(d); PRUEBAS.igual(d.reloj('wearable_estado', P425.rosa, 'tel-rosa', dv.token).conectadas, [], 'discriminador: sin buscarlo, la conexión no se ve más'); }
 });
 
