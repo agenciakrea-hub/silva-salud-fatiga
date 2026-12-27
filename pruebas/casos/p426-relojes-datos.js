@@ -450,7 +450,9 @@ PRUEBAS.caso('🔒 P426 · mis_datos devuelve las noches vigentes de la persona,
   const m0 = p426Mundo();
   const s0 = m0.entrar(P426_ROSA, 'tel-rosa');
   PRUEBAS.igual([m0.reloj('wearable_mis_datos', P426_ROSA, 'tel-rosa', s0.token).noches, !!m0.env.__libro.getSheetByName('Sueño')], [[], false], 'sin reloj: nada, y no crea la hoja');
-  const d = p426Parche([['    if (x[3] !== entorno || x[1] !== c || norm(x[0]) !== e ||', '    if (x[3] !== entorno || norm(x[0]) !== e ||']]);
+  /* P427 · `relojesActividadDe_` copia la línea del filtro: el parche se ata a la de las noches por el renglón que sigue. */
+  const d = p426Parche([['    if (x[3] !== entorno || x[1] !== c || norm(x[0]) !== e || norm(x[L - 4]) !== "si" || !(x[6] >= corte)) return;\n    out.push({ dia: x[6], inicio: x[7]',
+                         '    if (x[3] !== entorno || norm(x[0]) !== e || norm(x[L - 4]) !== "si" || !(x[6] >= corte)) return;\n    out.push({ dia: x[6], inicio: x[7]']]);
   if (d) {
     const dr = p426Conecta(d, P426_ROSA, 'tel-rosa'), dl = p426Conecta(d, P426_LUIS, 'tel-luis');
     d.datos[dl.idJ] = { sleep: [p426Noche(p426Id('d', 7), dl.idJ, 'oura', '2026-12-24T10:00:00Z', { average_hrv: 33.3 })] };

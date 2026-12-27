@@ -33,7 +33,12 @@ vm.runInThisContext(fs.readFileSync(PR + 'emulador-gs.js', 'utf8'), { filename: 
    «verde» con una fracción de las comprobaciones. Ya pasó: 90 en vez de 507. */
 global.CTX = { gs: fs.readFileSync(GSPATH, 'utf8'), hayGs: true, app: '', sw: '' };
 global.document = undefined;
-ARCHIVOS.forEach(a => vm.runInThisContext(fs.readFileSync(PR + a.trim(), 'utf8'), { filename: a.trim() }));
+/* ⚠️ Cada archivo de casos se evalúa como en el panel (`correr.js`, `cargarScript`): con un eval INDIRECTO, así sus `const` y `let`
+   quedan en el ámbito de su propio eval y sus `function` van al global. Con `vm.runInThisContext` las `const` de nivel superior se
+   compartían entre archivos, y un caso que usaba la de otro daba verde acá y rojo en el navegador: pasó en P425 y otra vez en P427
+   (`MISTAKES.md`, 2026-12-25 y 2026-12-27). `sourceURL` deja el nombre del archivo en las pilas. */
+const evalIndirecto = eval;
+ARCHIVOS.forEach(a => evalIndirecto(fs.readFileSync(PR + a.trim(), 'utf8') + '\n//# sourceURL=' + a.trim()));
 
 const DEL_CLIENTE = ['H9 ', 'H21 ', 'R7-8 '];   // los que no pueden medir sin app
 

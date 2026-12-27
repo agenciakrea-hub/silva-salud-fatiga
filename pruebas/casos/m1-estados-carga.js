@@ -511,8 +511,18 @@ PRUEBAS.caso('⚠️ ninguna acción de red que dispara la persona quedó sin bl
        deshace y se avisa. Hay un caso que lo verifica en `y5-de-guardia.js` ("si el guardado FALLA,
        la pantalla se revierte"). Si esa reversión se rompe, esta excepción deja de ser válida.
        P189 · el envío se separó en `ausEnviar` (candado, cola con paridad y reversión): misma excepción. */
-    'ausTocar', 'ausEnviar'
+    'ausTocar', 'ausEnviar',
+    /* P427 · `relojPedir` es la cañería del módulo de relojes, como `dashRequest`: nadie la dispara directamente. Por eso cuenta como
+       pedido de red para quien la llama (`RED`, abajo), y las acciones de la persona —`relojAceptar`, `relojDesconectar` y
+       `relojComprobar` con su botón— bloquean la hoja y encienden el cargador en el botón.
+       `relojCargar` trae lo que la hoja y el inicio muestran: al abrir la app, al volver de la página del fabricante, después de
+       desconectar. Es como `tareasCargar`: bloquear el inicio por una lectura que nadie pidió sería el defecto al revés. Cuando la pide
+       la persona («Actualizar», `relojRefrescar`), el cargador va en su botón. */
+    'relojPedir', 'relojCargar'
   ];
+  /* Qué cuenta como pedido de red: la cañería común y la de cada módulo que esté en FONDO como tal. Sin `relojPedir` acá, este caso no
+     veía ninguna acción de los relojes: ninguna llama a `fetchConReloj` directamente. */
+  const RED = /\b(dashRequest|fetchConReloj|relojPedir)\s*\(/;
 
   const fuente = [...document.querySelectorAll('script')].map(s => s.textContent).join('\n');
   const lineas = fuente.split('\n');
@@ -540,7 +550,7 @@ PRUEBAS.caso('⚠️ ninguna acción de red que dispara la persona quedó sin bl
   const sinBloqueo = [];
   rangos.forEach(r => {
     const cuerpo = lineas.slice(r.desde, r.hasta).join('\n');
-    if (!/\b(dashRequest|fetchConReloj)\s*\(/.test(cuerpo)) return;
+    if (!RED.test(cuerpo)) return;
     if (FONDO.indexOf(r.nombre) >= 0) return;
     if (/\b(conBloqueo|conCarga|cargaBloquear)\s*\(/.test(cuerpo)) return;
     sinBloqueo.push(r.nombre);
@@ -571,7 +581,7 @@ PRUEBAS.caso('⚠️ ninguna acción de red que dispara la persona quedó sin bl
   const sinFeedback = [];
   rangos.forEach(r => {
     const cuerpo = sinComentarios(lineas.slice(r.desde, r.hasta).join('\n'));
-    if (!/\b(dashRequest|fetchConReloj)\s*\(/.test(cuerpo)) return;
+    if (!RED.test(cuerpo)) return;
     if (FONDO.indexOf(r.nombre) >= 0) return;
     if (VISIBLE.test(cuerpo)) return;
     sinFeedback.push(r.nombre);
@@ -583,4 +593,5 @@ PRUEBAS.caso('⚠️ ninguna acción de red que dispara la persona quedó sin bl
   const falsa = 'function p190Falsa(){ /* btnSpin(b, true) */ return conBloqueo(el, fetchConReloj(url)).finally(() => btnSpin(b, false)); }';
   PRUEBAS.cierto(/\b(dashRequest|fetchConReloj)\s*\(/.test(sinComentarios(falsa)) && !VISIBLE.test(sinComentarios(falsa)), 'DISCRIMINADOR · una función con fetch, que sólo apaga el cargador y lo menciona en un comentario, cae en el trinquete');
   PRUEBAS.cierto(VISIBLE.test('function x(){ btnSpin(b, true); return fetchConReloj(u); }'), 'y una que lo enciende pasa');
+  PRUEBAS.cierto(RED.test('function x(){ return relojPedir("wearable_estado"); }'), 'DISCRIMINADOR · llamar a la cañería de los relojes cuenta como pedido de red');
 });

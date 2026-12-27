@@ -515,6 +515,9 @@ nueva**, que es una regla de procedimiento y no un cálculo de margen.
 Y las `const` de un archivo de casos NO se ven desde otro archivo (`(0, eval)` las deja en el
 ámbito léxico de su propio eval); las `function` sí. Si un caso nuevo quiere reusar datos de otro
 (`P089_EMP`, `P089_RED`), los lee por una función de ese archivo o se arma los suyos.
+Desde `P427` (2026-12-27), `correr-node.js` carga los archivos de casos igual, con un eval indirecto: antes usaba
+`vm.runInThisContext`, que comparte las `const` de nivel superior, y un caso que leía la de otro archivo daba verde en
+node y rojo en el navegador (pasó en `P425` y en `P427`).
 
 ## Antes de tocar una función de permisos o de identidad
 

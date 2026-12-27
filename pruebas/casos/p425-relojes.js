@@ -670,8 +670,8 @@ PRUEBAS.caso('P425 · desconectar dos veces, o una marca que no estaba: una sola
   PRUEBAS.igual([d1.ok, d2.ok, d3.ok, m.junction.de('delete', /^\/v2\/user\//).length], [true, true, true, 3], 'las tres contestan ok y las tres llegan a Junction');
   PRUEBAS.igual(m.bitReloj().filter(x => x[0] === 'reloj_desvinculado').map(x => [x[2].marca, x[2].origen]), [['garmin', 'persona']],
     '🔴 una sola línea: el doble toque y Oura (que no estaba) no anotan');
-  const d = p425Parche([['      return { lineas: suya ? [lineaPersona] : [], fila: Object.assign({}, actual, { persona: q.persona, actualizada: ahora }) };',
-                         '      return { lineas: [lineaPersona], fila: Object.assign({}, actual, { persona: q.persona, actualizada: ahora }) };']]);
+  const d = p425Parche([['      return { lineas: suya ? [lineaPersona] : [], fila: Object.assign({}, actual, { persona: q.persona, estado: est, avisos: sinAviso,',
+                         '      return { lineas: [lineaPersona], fila: Object.assign({}, actual, { persona: q.persona, estado: est, avisos: sinAviso,']]);
   if (d) {
     const dv = p425RosaVincula(d);
     d.junction.conectar('a0000000-0000-4000-8000-000000000001', 'garmin');
@@ -699,7 +699,7 @@ PRUEBAS.caso('P425 · con el candado ocupado, desconectar igual deja su línea, 
   PRUEBAS.igual(m.bitReloj().filter(x => x[0] === 'reloj_desvinculado').map(x => x[2].origen), ['persona'], '🔴 y la línea quedó, aunque la fila no se pudo escribir');
   const c = m.reloj('wearable_vincular', P425.rosa, 'tel-rosa', v.token, { marca: 'oura', consiento: true });
   PRUEBAS.igual([c.ok, c.motivo, m.bitReloj().filter(x => x[0] === 'reloj_vinculo_pedido').length], [false, 'ocupado', 1], '🔴 conectar con el candado ocupado: «ocupado», sin línea nueva');
-  const d = p425Mundo({ cambios: FALLA.concat([['    if (antes.indexOf(marca) >= 0) bitacoraServidor(', '    if (false) bitacoraServidor(']]) });
+  const d = p425Mundo({ cambios: FALLA.concat([['    if (antes.indexOf(marca) >= 0 || caidaAntes) bitacoraServidor(', '    if (false) bitacoraServidor(']]) });
   if (!d.faltan) {
     const dv = p425RosaVincula(d);
     d.junction.conectar('a0000000-0000-4000-8000-000000000001', 'garmin');
@@ -753,7 +753,7 @@ PRUEBAS.caso('P425 · dos pedidos que se cruzan: la fila se compara dentro del c
     const r2 = estadoYDesconexion(d2);
     PRUEBAS.igual(r2.hoja, [['garmin', 'conectado']], 'discriminador: sin la firma, la respuesta vieja vuelve a poner Garmin');
   }
-  const d3 = montar([['      return { lineas: suya ? [lineaPersona] : [], fila: Object.assign({}, actual, { persona: q.persona, actualizada: ahora }) };', '      return null;']]);
+  const d3 = montar([['      return { lineas: suya ? [lineaPersona] : [], fila: Object.assign({}, actual, { persona: q.persona, estado: est, avisos: sinAviso,\n        actualizada: ahora }) };', '      return null;']]);
   if (!d3.faltan) PRUEBAS.igual(sinVer(d3).hoja, [['garmin', 'conectado']], 'discriminador: si desconectar no escribe la fila, la respuesta vieja vuelve a poner Garmin');
   if (d1.faltan || d2.faltan || d3.faltan) PRUEBAS.cierto(false, 'el parche no encontró su texto: ' + (d1.faltan || d2.faltan || d3.faltan).join(' · '));
 });

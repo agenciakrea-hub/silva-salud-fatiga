@@ -134,7 +134,10 @@ const P191_EXENTOS_DECL = {
   dashRequest: 'mock de la demo (Maria Gonzalez)',
   dashScopeTodas: 'centinela del servidor y de gestKey(): es dato; lo visible sale de dashScopeVisible()'
 };
-const P191_EXENTOS_TEXTO = { 'Escudo 360 · Silva Salud': 'nombre de marca (alt del escudo)' };
+const P191_EXENTOS_TEXTO = { 'Escudo 360 · Silva Salud': 'nombre de marca (alt del escudo)',
+  // P427 · las marcas de relojes (`relojNombreMarca`): nombres propios, iguales en todos los idiomas. «Fitbit o Pixel Watch» lleva una
+  // «o», así que va por t() (`rlj_m_google`). Por texto y no por declaración: otro literal en esa función sí se marca.
+  Garmin: 'marca', Oura: 'marca', Polar: 'marca', Withings: 'marca', Ultrahuman: 'marca' };
 
 function p191Barrido(src){
   const r = barridoLiterales(src);

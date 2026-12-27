@@ -120,7 +120,6 @@ ESPERADAS = {
     "gestVisible":              "sin consumidor",
     "setFilterValues":          "sin consumidor",
     "entradaCirculosHtml":      "sin consumidor",
-    "activarFlujoApple":        "sin consumidor",
     "tareasArranque":           "sin consumidor",
 }
 
