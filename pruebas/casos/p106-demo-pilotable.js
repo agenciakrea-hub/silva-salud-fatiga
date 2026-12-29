@@ -160,8 +160,12 @@ PRUEBAS.caso('cada vista trae SUS pestañas, no las de otra', () => {
   p106Entrar('supervisor');
   /* ⚠️ QUÉ CAMBIÓ: P162 (2026-09-09) le sumó al supervisor la pestaña «opiniones» — el buzón
      anónimo, que hasta entonces se escribía y no lo leía nadie. La lista crece a propósito. Lo
-     que este caso afirma sigue siendo lo mismo: cada vista trae LO SUYO. */
-  PRUEBAS.igual(DASH.tabs, ['aptitud','reportes','ciclo','opiniones'], 'supervisor');
+     que este caso afirma sigue siendo lo mismo: cada vista trae LO SUYO.
+     K05 (P441, prompt P442 · D2, decisión de Franco) le sumó al supervisor su INICIO (`dashTabsFor`): el estado, «Hoy en tu
+     equipo», «Quién necesita tu atención» y los pilares contados por persona, sin valores. Va SEGUNDO en esta lista a propósito:
+     `aptitud` sigue en `tabs[0]` (lo que queda en `DASH.tab`, del que depende el repintado de `renderAptitud`); el orden en
+     pantalla lo pone `DASH_ORDEN`, que lo pone primero. Lo mide `p442-inicio-supervisor.js`. */
+  PRUEBAS.igual(DASH.tabs, ['aptitud','inicio','reportes','ciclo','opiniones'], 'supervisor');
   demoVerVista('hseq');
   PRUEBAS.cierto(DASH.tabs.indexOf('idc') >= 0, 'dirección tiene su IDC');
   PRUEBAS.falso(DASH.tabs.indexOf('comentarios') >= 0, 'y NO los comentarios, que son clínicos');

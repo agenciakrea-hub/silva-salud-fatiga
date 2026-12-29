@@ -2501,14 +2501,15 @@
 
   /* ⚠️ ZD · LA DESCRIPCIÓN DEL PANEL EN LA DEMOSTRACIÓN. Abierta y arriba de todo, y sólo en
      demostración, así que no le come una línea a nadie que esté trabajando.
-     R13 · ni un color a mano: --sem-azul, --sem-azul-bg, --text-soft y --linea están definidos en
-     los DOS temas. (`--sem-azul-txt` SÍ existe desde P200: alía `--sem-azul-int`.) */
+     R13 · ni un color a mano: --sem-azul, --sem-azul-bg y --text están definidos en los DOS temas.
+     K04 · D2 · UN RENGLÓN: «Ejemplo con datos de muestra · Servicio médico». La descripción larga de cada panel (`pg_desc_*`) y la
+     aclaración del panel de inicio (`pg_desc_inicio`) se leen donde se elige el panel, antes de entrar (`portalMode`); acá eran
+     251 px del primer pantallazo, arriba de lo que el panel tiene para mostrar (primer-vistazo.md, H1). Medido en K04: a 375 entra
+     en un renglón (35 px) en todos los paneles menos «Servicio médico», que pide 319 px de 294 y pasa a dos (53 px); a 768, en uno.
+     No se achica la letra para meterlo: con 12,8 px pide 301 px, y a 360 quedan unos 279 libres (la caja crece con la pantalla). */
   .demo-desc { background: var(--sem-azul-bg); border: 1px solid var(--sem-azul); border-radius: 12px;
-               padding: .8rem .95rem; margin-bottom: 1rem; }
-  .demo-desc .dd-t { font-size: .92rem; font-weight: 800; color: var(--text); line-height: 1.35; }
-  .demo-desc .dd-d { font-size: .85rem; line-height: 1.55; color: var(--text-soft); margin-top: .28rem; }
-  .demo-desc .dd-n { font-size: .8rem; line-height: 1.5; color: var(--text-soft); margin-top: .5rem;
-                     padding-top: .5rem; border-top: 1px solid var(--linea); }
+               padding: .45rem .8rem; margin-bottom: .8rem; }
+  .demo-desc .dd-t { font-size: .85rem; font-weight: 700; color: var(--text); line-height: 1.35; }
 
   /* Aviso "faltan estadísticas" */
   .dash-warn { background: var(--sem-ambar-bg); border: 1px solid var(--sem-ambar); border-radius: 12px; padding: 1rem 1.1rem; margin-bottom: 1rem; }
@@ -6345,6 +6346,8 @@
     font-size: .8rem; letter-spacing: .02em; }
   .hsi { display: flex; flex-direction: column; gap: .85rem; }
   .hsi-cab { font-size: .78rem; color: var(--text-soft); line-height: 1.4; }
+  /* K04 · V1 · el aviso de pocos registros, adentro del inicio del servicio médico (sólo ahí sigue a `.hsi-cab`): el aire lo da el `gap`. */
+  .hsi-cab + .dash-warn { margin-bottom: 0; }
   /* K01 · PV-H6 · qué cuenta el estado («El estado cuenta personas, no promedios»), el primer renglón del inicio. En el cuerpo y
      no en la cabecera fija: ahí, a 320×568 con «Muy grande», dejaba 27 px para leer (eran 138) y acostado, nada (verificador de
      K01, V1). .85rem: 12,2 px también con letra «Pequeño». */
@@ -6370,6 +6373,9 @@
   .kpi-arco svg { display: block; width: 100%; height: auto; }
   .kpi-arco .kv { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; }
   .kpi-desc { font-size: .75rem; line-height: 1.35; color: var(--text-soft); margin-top: .2rem; }
+  /* K04 · PV-H14 · debajo de la tendencia cuando va por semana (`dashKpiCard` con `op.porSemana`): la línea dice otra cosa que la
+     diaria de «Resumen», y se nombra. */
+  .kpi-serie { font-size: .75rem; line-height: 1.3; color: var(--text-soft); margin-top: .15rem; }
   .kpi-div { height: 1px; background: var(--linea-2); margin: .4rem .2rem .3rem; }
   .spark.spark-alta { height: 49px; }
   /* P311 · CON POCOS DÍAS DE DATOS NO HAY LÍNEA QUE DIBUJAR, y cada tarjeta reservaba su alto: un hueco en blanco en el medio de
@@ -6411,6 +6417,14 @@
   #portalDash.con-hseq-bar .adm-fab { z-index: 29; }
   /* Se levanta sólo mientras la botonera ocupa todo el ancho; desde ~520 px queda compacta a la derecha y no lo pisa. */
   @media (max-width: 519px) { #portalDash.con-hseq-bar .adm-fab { bottom: calc(1.1rem + var(--hseq-bar-alto, 46px) + .6rem); } }
+  /* K04 · R24 · y el margen de abajo del panel les deja lugar: con la botonera a todo el ancho, lo último del panel tiene que
+     quedar arriba del ⌂ del administrador o del ojo de la demostración, que suben por encima de ella. El margen de la botonera
+     (arriba) no los contaba: en el servicio médico, que desde K04 tiene botonera, el ⌂ del visor tapaba 4 px del botón «Ver
+     quiénes» del ciclo, a 320 con letra Normal. El cálculo es el del `bottom` de arriba, más el botón (46 px) y un respiro. */
+  @media (max-width: 519px) {
+    #portalDash.con-hseq-bar.con-adm-fab .dash-scroll,
+    #portalDash.con-hseq-bar.con-demo-fab .dash-scroll { padding-bottom: calc(1.1rem + var(--hseq-bar-alto, 46px) + .6rem + 46px + 1rem); }
+  }
   /* Con la botonera, el flotante del administrador («entrar como…») cambia de ícono: el ⌂ de la botonera vuelve al
      inicio del panel, y dos casas iguales que hacen cosas distintas se confunden (verificador, hallazgo 3a). */
   .adm-fab .adm-fab-gente { display: none; }
@@ -6424,6 +6438,25 @@
   .hsem-v.hsem-bajo { font-weight: 600; font-size: .78rem; color: var(--text-soft); }
   .hsem-fila .ktrend { margin: 0; min-width: 4.2rem; text-align: right; }
   .hsem-pie { font-size: .78rem; color: var(--text-soft); margin: .9rem 0 .2rem; line-height: 1.45; }
+  /* ══ K05 · P442 · EL INICIO DEL SUPERVISOR ══ Sólo tokens (R13), que ya existen en los dos temas. Las filas de «Quién necesita tu
+     atención» son las de «Pendientes de revisión» (`.an-res-col`); acá sólo su separación y la línea del semáforo sin su margen de
+     tarjeta. La barra pinta los cuatro niveles con los tokens de la leyenda (`.apt-dot.apt-*`), separados por 2 px para que dos
+     segmentos vecinos no se lean como uno. */
+  .ini-sup-lista { display: flex; flex-direction: column; gap: .5rem; }
+  .ini-sup-lista .an-res-item { margin-bottom: 0; }
+  .ini-sup-p .apt-sem { margin: 0; }
+  .ini-sup-nadie { font-size: .85rem; color: var(--text-soft); line-height: 1.4; margin: 0 .2rem; }
+  .ini-niv { display: flex; gap: 2px; height: 10px; border-radius: 999px; overflow: hidden; background: var(--linea); margin: .45rem .15rem .3rem; }
+  .ini-niv i { flex: 1 1 0; min-width: 4px; }
+  .ini-niv-alto { background: var(--sem-rojo); }
+  .ini-niv-medio { background: var(--sem-ambar); }
+  .ini-niv-ok { background: var(--sem-verde); }
+  .ini-niv-sin { background: var(--text-muted); opacity: .55; }
+  .ini-sup-ley .apt-leyenda { margin: 0 .2rem; }
+  /* Desde 1280 px, las tres personas lado a lado: una debajo de otra, cada fila medía 1.250 px para una insignia, un nombre y una
+     frase, y empujaba los pilares fuera del primer pantallazo. Más angosto, una debajo de otra: con la insignia al lado, el nombre
+     necesita el ancho de la fila entera (K02 · V16). */
+  @media (min-width: 1280px) { .ini-sup-lista { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   /* ══ P310 · EL ESTADO GLOBAL Y EL CHIP (la foto, filas 5, 6, 7 y 10) ══ Una franja azul, centrada, y el chip colgando de su
      borde de abajo a la derecha, sobre un hueco propio: no tapa ni el visor ni la primera tarjeta.
      ⚠️ K03 · D1 · LA FRANJA BAJÓ AL CUERPO: es lo primero de `#dashScroll`, antes de `#dashBody` (afuera de él, para que el repintado
@@ -6459,6 +6492,9 @@
   .hse-c-rojo { color: var(--est-rojo); }
   .hse-c-tenue { color: var(--est-tenue); }
   .hseq-estado-sep { align-self: stretch; width: 1px; margin: .3rem 0; background: var(--est-sep); }
+  /* K04 · el separador separa el estado del glosario: en la franja del servicio médico (`inicioPanelRol`) el glosario va en el ☰
+     (K03, D1) y `#hseqGlosBtn` está escondido, así que el separador tampoco va. */
+  .hseq-estado-sep:has(+ #hseqGlosBtn[hidden]) { display: none; }
   /* P311 · LA FOTO, FILA 9: EL LIBRO CON «GLOSARIO» DEBAJO. `.dash-ir-lbl` va oculta en el celular porque la barra de arriba no
      tiene lugar, pero este botón ya no está en esa barra: a 390 px quedaba un libro solo, sin decir qué es. Por id, para ganarles a
      las reglas de `.dash-refresh` y `.dash-top .dash-ir`, que dependen del ancho. */
@@ -8353,12 +8389,14 @@
       </div>
       <!-- P309 · la botonera del inicio de HSEQ (la foto, filas 35 a 38): ⌂ vuelve al inicio, «Ver reporte semanal ›» abre la
            hoja de la semana y ⓘ la guía de HSEQ (R5). La muestra `dashUpdateHseqUI`; con ella, el ⌂ del administrador y el
-           ojo de la demostración suben por encima. En el naranja sólido de siempre: la marca no los tiñe (fila 38). -->
+           ojo de la demostración suben por encima. En el naranja sólido de siempre: la marca no los tiñe (fila 38).
+           K04 · es la botonera de todo panel con inicio (`inicioPanelRol`): en el servicio médico el botón del medio es «Abrir panel
+           de gestiones ›» y la ⓘ, su guía (`inicioPanelBarRotulo`, `inicioPanelBarAccion`, `inicioPanelGuiaHtml`). -->
       <div class="hseq-bar" id="hseqBar" hidden>
         <div class="hseq-guia" id="hseqGuia" hidden><div class="hseq-guia-in" id="hseqGuiaTexto"></div></div>
         <div class="hseq-bar-fila">
           <button type="button" class="hseq-bar-ini" onclick="hseqIrInicio()" aria-label="Volver al inicio" data-i18n-attr="aria-label:hsi_ir_inicio"><svg class="ico-svg" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></button>
-          <button type="button" class="hseq-bar-sem" onclick="hseqSemanaAbrir()" data-i18n="hsi_ver_semana">Ver reporte semanal ›</button>
+          <button type="button" class="hseq-bar-sem" onclick="inicioPanelBarAccion()" data-i18n="hsi_ver_semana">Ver reporte semanal ›</button>
           <button type="button" class="hseq-bar-info" id="hseqInfoBtn" onclick="hseqGuiaToggle()" aria-expanded="false" aria-controls="hseqGuia" aria-label="Qué es esto" data-i18n-attr="aria-label:que_es_esto"><svg class="ico-svg" aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></button>
         </div>
       </div>
@@ -8709,7 +8747,7 @@
 
 <script>
 /* ════════════════ CONFIG ════════════════ */
-const APP_VERSION = '7.88';                 // ← Subí este número en cada actualización
+const APP_VERSION = '7.89';                 // ← Subí este número en cada actualización
 const EVA_PHONE   = '584129089379';        // WhatsApp de EVA
 const SHEETS_DASHBOARD_URL = 'https://script.google.com/macros/s/AKfycbwAM6BtyPn6pAC1D8OzlbkX1PGGWStngBQNGW9TLGOU0LtlUyHudhxcYeR5Wa2s5Uuy/exec';
 const WEB_SILVA = 'https://www.aeroambulanciasilva.com/';   // web de Aeroambulancias Silva
@@ -10078,6 +10116,25 @@ const I18N = {
       hse_sub_personas:'El estado cuenta personas, no promedios',
       hse_n_de_m:'{n} de {m} personas', hse_n_medidos:'{n} personas', hse_sin_calcular:'Todavía no se calculó el estado', hse_sin_estado:'Sin estado para este período', hse_conf:'Confiabilidad de los datos',
       hse_aria:'Estado global: {e}',
+      /* K04 · P442 · el inicio del servicio médico y la caja de la demostración */
+      ini_ejemplo:'Ejemplo con datos de muestra · {v}',
+      ini_med_est_n:'{n} PENDIENTES', ini_med_est_1:'1 PENDIENTE', ini_med_est_ok:'SIN PENDIENTES',
+      ini_med_est_sub:'de revisión · {m} con patrón sostenido', ini_med_est_sub_0:'de revisión',
+      ini_med_est_sin:'Sin tests en este período',
+      ini_med_cab:'{r} {ur} de {p} {up} en el período',
+      kpi_serie_semanal:'Tendencia por semana',
+      ini_med_guia:'<b>El inicio del servicio médico</b> reúne los siete indicadores de los tests en tres grupos: el riesgo para la seguridad de la operación (fatiga, somnolencia y cansancio), la salud mental (estrés, ansiedad y depresión) y la somatización (síntomas gastrointestinales). Cada tarjeta muestra el promedio del grupo en el período y su tendencia por día; la tarjeta ancha la muestra por semana cuando hay más de {d} días con tests. La flecha compara con el período anterior del mismo largo, cuando lo hay.<br><br><b>El estado de arriba</b> cuenta a las mismas personas que la lista <b>Pendientes de revisión</b>, debajo de los tres grupos: las que el control automático marcó y todavía no determinaste, y las que tienen un patrón sostenido, una restricción operativa con el plazo vencido o un último test poco confiable. Un <b>patrón sostenido</b> es un valor que se viene repitiendo, no uno suelto.<br><br>El <b>arco</b> se llena al llegar a la referencia y se pone rojo si la supera. La <b>tendencia</b> es verde mientras el promedio está por debajo de la referencia y roja si la supera.<br><br><b>☰</b> abre las demás secciones, los filtros y el glosario; <b>⌂</b> vuelve aquí y <b>Abrir panel de gestiones</b> abre el registro de lo que se detectó y qué se hizo.',
+      /* K05 · P442 · el inicio del supervisor */
+      ini_sup_cab:'{m} de {n} {u} con al menos una prueba', ini_sup_cab_sin:'{n} {u} con al menos una prueba',
+      ini_sup_est_n:'{n} PARA REVISAR', ini_sup_est_sub:'con indicadores que sugieren fatiga',
+      ini_sup_est_ok:'EQUIPO EN CONDICIONES', ini_sup_est_0:'NADIE PARA REVISAR', ini_sup_est_sin:'Sin pruebas en tu equipo',
+      ini_sup_hoy:'Hoy en tu equipo', ini_sup_revisar:'Para revisar', ini_sup_rev_1:'pendiente de revisión', ini_sup_rev_n:'pendientes de revisión',
+      ini_sup_sin_medir:'Sin medir', ini_sup_de_nomina:'de {n} en la nómina', ini_sup_aus_1:'y 1 más con ausencia hoy', ini_sup_aus_n:'y {k} más con ausencia hoy',
+      ini_sup_sin_nomina:'sin nómina cargada', ini_sup_nomina_err:'no se pudo leer la nómina', ini_sup_filtro:'con un filtro no se ve',
+      ini_sup_quien:'Quién necesita tu atención', ini_sup_nadie:'Nadie necesita atención hoy.',
+      ini_sup_encima_1:'persona por encima', ini_sup_encima_n:'personas por encima', ini_sup_cerca:'{n} cerca del límite',
+      ini_sup_ver:'Ver a todo el equipo ›',
+      ini_sup_guia:'<b>El inicio del supervisor</b> resume a tu equipo con el nivel de cada indicador, sin los puntajes de los tests ni la nota clínica: cuenta personas, no valores.<br><br><b>El estado de arriba</b> dice cuántas personas tienen indicadores que sugieren fatiga y esperan la revisión del servicio médico: son las mismas que cuenta <b>Pendiente de revisión</b> más abajo. <b>Hoy en tu equipo</b> muestra qué parte de las personas con pruebas está <b>En condiciones</b>, cuántas esperan revisión y cuántas de la nómina todavía no tienen ninguna prueba.<br><br><b>Quién necesita tu atención</b> trae a las tres personas más urgentes de las que no están En condiciones, en el orden con que abre <b>Estado por persona</b>: no cambia si ordenas esa lista, tocas un contador o buscas a alguien. Toca una para ver su tarjeta.<br><br>Los tres grupos de abajo cuentan, en cada indicador, cuántas personas están por encima del límite, cuántas cerca, cuántas bien y cuántas sin datos. La decisión médica la toma el servicio médico.<br><br><b>☰</b> abre las demás secciones y los filtros, <b>⌂</b> vuelve aquí y <b>Ver a todo el equipo</b> te lleva a la lista completa.',
       hst_error:'No llegaron los totales de los tests. Toca ↻ para intentar de nuevo; si sigue igual, avísale al administrador.',
       hst_sin_mapa:'El mapa de los tests por área no se muestra: por área, un grupo chico dejaría ver el resultado de una persona. Los tests se ven como totales de toda la empresa, en «{s}».',
       /* P388 · la causa del panel vacío (decisión de Franco del 2026-11-04: «que diga la causa»; `hseqCausaVacio`) */
@@ -10741,7 +10798,7 @@ const I18N = {
       inf_hist_error:'No se pudo traer el historial de informes. Puede haber informes anteriores que no se están mostrando. Toca ↻ arriba para volver a intentar.',
       casos_odoo_titulo:'Casos para atención interna',
       casos_odoo_off_1:'El traspaso automático al circuito de atención interna está <b>desactivado</b> para esta empresa. <b>No es una falla:</b> viene apagado de fábrica y se enciende sólo cuando la empresa lo aprueba, empresa por empresa.',
-      casos_odoo_off_2:'Mientras tanto <b>no se pierde nada</b>: los casos que corresponderían se siguen viendo aquí arriba, en <b>Pendientes de revisión</b>, y se gestionan a mano como siempre. Lo único que no ocurre es el traspaso solo.',
+      casos_odoo_off_2:'Mientras tanto <b>no se pierde nada</b>: los casos que corresponderían se siguen viendo en <b>Pendientes de revisión</b>, y se gestionan a mano como siempre. Lo único que no ocurre es el traspaso solo.',
       casos_odoo_vacio:'Todavía no hay ningún caso abierto. Se abre solo cuando alguien queda en rojo con un test confiable{extra}.',
       casos_odoo_vacio_extra:' o en amarillo',
       inf_historial:'Historial ({n})', inf_ver:'Ver ▾', inf_ocultar:'Ocultar ▴',
@@ -12491,6 +12548,25 @@ const I18N = {
       hse_sub_personas:'The status counts people, not averages',
       hse_n_de_m:'{n} of {m} people', hse_n_medidos:'{n} people', hse_sin_calcular:'Status not calculated yet', hse_sin_estado:'No status for this period', hse_conf:'Data reliability',
       hse_aria:'Overall status: {e}',
+      /* K04 · P442 */
+      ini_ejemplo:'Example with sample data · {v}',
+      ini_med_est_n:'{n} PENDING', ini_med_est_1:'1 PENDING', ini_med_est_ok:'NOTHING PENDING',
+      ini_med_est_sub:'for review · {m} with a sustained pattern', ini_med_est_sub_0:'for review',
+      ini_med_est_sin:'No tests in this period',
+      ini_med_cab:'{r} {ur} from {p} {up} in the period',
+      kpi_serie_semanal:'Weekly trend',
+      ini_med_guia:'<b>The medical service home</b> brings together the seven test indicators in three groups: the risk to operational safety (fatigue, sleepiness and tiredness), mental health (stress, anxiety and depression) and somatization (gastrointestinal symptoms). Each card shows the group average for the period and its daily trend; the wide card shows it by week when there are more than {d} days with tests. The arrow compares with the previous period of the same length, when there is one.<br><br><b>The status at the top</b> counts the same people as the <b>Pending review</b> list, below the three groups: those the automatic check flagged and you have not determined yet, and those with a sustained pattern, an operational restriction past its deadline or an unreliable latest test. A <b>sustained pattern</b> is a value that keeps repeating, not a one-off.<br><br>The <b>arc</b> fills up when it reaches the reference and turns red if it goes over. The <b>trend</b> is green while the average is below the reference and red if it goes over.<br><br><b>☰</b> opens the other sections, the filters and the glossary; <b>⌂</b> comes back here and <b>Open case notes panel</b> opens the record of what was detected and what was done.',
+      /* K05 · P442 */
+      ini_sup_cab:'{m} of {n} {u} with at least one test', ini_sup_cab_sin:'{n} {u} with at least one test',
+      ini_sup_est_n:'{n} TO REVIEW', ini_sup_est_sub:'with indicators that suggest fatigue',
+      ini_sup_est_ok:'TEAM IN GOOD CONDITION', ini_sup_est_0:'NO ONE TO REVIEW', ini_sup_est_sin:'No tests in your team',
+      ini_sup_hoy:'Your team today', ini_sup_revisar:'To review', ini_sup_rev_1:'pending review', ini_sup_rev_n:'pending review',
+      ini_sup_sin_medir:'Not measured', ini_sup_de_nomina:'of {n} on the roster', ini_sup_aus_1:'plus 1 absent today', ini_sup_aus_n:'plus {k} absent today',
+      ini_sup_sin_nomina:'no roster loaded', ini_sup_nomina_err:'the roster could not be read', ini_sup_filtro:'not shown with a filter',
+      ini_sup_quien:'Who needs your attention', ini_sup_nadie:'No one needs attention today.',
+      ini_sup_encima_1:'person above', ini_sup_encima_n:'people above', ini_sup_cerca:'{n} near the limit',
+      ini_sup_ver:'See the whole team ›',
+      ini_sup_guia:'<b>The supervisor home</b> sums up your team with the level of each indicator, without test scores or the clinical note: it counts people, not values.<br><br><b>The status at the top</b> says how many people have indicators that suggest fatigue and are waiting for the medical service to review them: they are the same people counted under <b>Pending review</b> further down. <b>Your team today</b> shows the share of people with tests counted as <b>Fit to work</b>, how many are waiting for review and how many on the roster have no test yet.<br><br><b>Who needs your attention</b> brings the three most urgent people among those not counted as Fit to work, in the default order of <b>Status by person</b>: it does not change if you reorder that list, tap a counter or search for someone. Tap one to see their card.<br><br>The three groups below count, for each indicator, how many people are above the limit, how many are near it, how many are fine and how many have no data. The medical decision is made by the medical service.<br><br><b>☰</b> opens the other sections and the filters, <b>⌂</b> comes back here and <b>See the whole team</b> takes you to the full list.',
       hst_error:'The test totals did not arrive. Tap ↻ to try again; if it keeps happening, let the administrator know.',
       hst_sin_mapa:'The test map by area is not shown: by area, a small group would expose one person’s result. Tests are shown as whole-company totals, under «{s}».',
       hst_causa_sin_nomina_t:'No payroll loaded',
@@ -13178,7 +13254,7 @@ const I18N = {
       inf_hist_error:'The report history could not be loaded. There may be earlier reports that are not being shown. Tap ↻ above to try again.',
       casos_odoo_titulo:'Cases for internal follow-up',
       casos_odoo_off_1:'Automatic hand-off to the internal follow-up workflow is <b>disabled</b> for this company. <b>This is not a malfunction:</b> it ships off by default and is turned on only when the company approves it, company by company.',
-      casos_odoo_off_2:'In the meantime <b>nothing is lost</b>: the cases that would qualify are still shown above, in <b>Pending review</b>, and are handled by hand as always. The only thing that does not happen is the automatic hand-off.',
+      casos_odoo_off_2:'In the meantime <b>nothing is lost</b>: the cases that would qualify are still shown in <b>Pending review</b>, and are handled by hand as always. The only thing that does not happen is the automatic hand-off.',
       casos_odoo_vacio:'No case is open yet. One opens automatically when someone lands in red on a reliable test{extra}.',
       casos_odoo_vacio_extra:' or in amber',
       inf_historial:'History ({n})', inf_ver:'View ▾', inf_ocultar:'Hide ▴',
@@ -24773,16 +24849,16 @@ function demoDescClave(v){
 /* El bloque que encabeza cada panel de la demostración. Devuelve '' fuera de la demostración: a
    quien está trabajando de verdad no se le come una pantalla explicándole dónde está parado.
    No es un `details` plegado como `.dash-help` — quien mira una demostración no va a tocar un ⓘ
-   para enterarse de qué está viendo. */
+   para enterarse de qué está viendo.
+   ⚠️ K04 · D2 (Franco: «Sí, seguí así») · UN RENGLÓN: «Ejemplo con datos de muestra · Servicio médico». Eran 251 px a 375 con el
+   nombre del panel, su descripción y la aclaración del inicio, arriba de todo lo del rol (primer-vistazo.md, H1). Las dos
+   descripciones se siguen leyendo donde se elige el panel (`portalMode`, con `demoDescClave`): es la misma cadena (ZD). */
 function demoDescBloque(){
   if (!(typeof DASH !== 'undefined' && DASH && DASH.demoMode)) return '';
   const v = (DASH && DASH.vista) || PORTAL_VISTA;
   const titulo = vistaLabel(v) || '';
-  return '<div class="demo-desc">' +
-           (titulo ? '<div class="dd-t">' + esc(titulo) + '</div>' : '') +
-           '<div class="dd-d">' + esc(t(demoDescClave(v))) + '</div>' +
-           '<div class="dd-n">' + esc(t('pg_desc_inicio')) + '</div>' +
-         '</div>';
+  const txt = t('ini_ejemplo', { v: titulo }).replace(/\s*·\s*$/, '');   // sin nombre de panel, sin el «·» colgando
+  return '<div class="demo-desc"><div class="dd-t">' + esc(txt) + '</div></div>';
 }
 function dashPintarVista(vista){
   const el = document.getElementById('dashVista');
@@ -24839,7 +24915,11 @@ function hseqTieneCostos(costosCfg){
 function dashTabsFor(rol, hasPvt, vista, costosCfg, combinada, panel){
   // Vista de SUPERVISOR: aptitud operativa + su bandeja de reportes + el ciclo operativo del día.
   // Nada de indicadores, comentarios ni informes: eso es del servicio médico.
-  if (vista === 'supervisor') return ['aptitud','reportes','ciclo','opiniones'];
+  /* K05 · P442 · Y SU INICIO (decisión de Franco, D2): el estado, «Hoy en tu equipo», «Quién necesita tu atención» y los tres pilares
+     contados por persona (`inicioSupervisorHtml`); con una persona elegida no va (`dashOrderedTabs`). `aptitud` sigue PRIMERA en esta
+     lista a propósito: es `tabs[0]`, la que queda en `DASH.tab`, y `renderAptitud` repinta al llegar las anotaciones del servicio
+     médico sólo si `DASH.tab === 'aptitud'` (R25, lo mismo que la cuenta combinada). El orden en pantalla lo pone `DASH_ORDEN`. */
+  if (vista === 'supervisor') return ['aptitud','inicio','reportes','ciclo','opiniones'];
   // Vista de DIRECCIÓN / HSEQ: agregados de la organización. Nada individual, nada clínico.
   // El ciclo operativo es el MISMO que ve el supervisor (pedido explícito): una sola verdad.
   if (vista === 'hseq'){
@@ -24875,6 +24955,11 @@ function dashTabsFor(rol, hasPvt, vista, costosCfg, combinada, panel){
      «fatigado», «malestar») son un dato clínico dicho con nombre y sólo llegaban a la bandeja del
      supervisor (hallazgo 5 de I1). El servidor le manda sólo ésos; los anónimos son de Dirección. */
   const base = (rol === 'empleado') ? ['resumen','evolucion'] : ['resumen','comparar','individual','evolucion','comentarios','reportes','informe','gestiones'];
+  /* K04 · P442 · EL SERVICIO MÉDICO TIENE INICIO, como el panel de HSEQ: el estado, los tres pilares con el promedio del grupo y
+     «Pendientes de revisión» arriba de todo (decisión de Franco, D2). Lo pinta `inicioMedicoHtml`; con una persona elegida no va
+     (`dashOrderedTabs`). Va ANTES de la cuenta combinada a propósito: ella abre en `aptitud` (`tabs[0]`), y `renderAptitud` repinta
+     al llegar las anotaciones sólo si `DASH.tab === 'aptitud'`. El orden en pantalla lo pone `DASH_ORDEN`. */
+  if (vista === 'medico' && rol !== 'empleado') base.unshift('inicio');
   /* P227f · la cuenta COMBINADA también es el supervisor: le faltaban sus pantallas. `reportes` ya
      está en `base`; `opiniones` no se suma a propósito (ver la cabecera de la función). */
   if (combinada && rol !== 'empleado'){
@@ -24891,7 +24976,7 @@ function dashTabsFor(rol, hasPvt, vista, costosCfg, combinada, panel){
      ✅ P054 · Esta era una de las tres advertencias sobre la doble lista. Ya no aplica: la pestaña
      que se agregue acá aparece sola. */
   if (rol !== 'empleado') base.push('jornada');
-  if (hasPvt){ const at = (rol==='empleado') ? 2 : 4; base.splice(at, 0, 'pvt'); }   // 'pvt' después de Evolución
+  if (hasPvt){ const at = base.indexOf('evolucion') + 1; base.splice(at, 0, 'pvt'); }   // 'pvt' después de Evolución (K04: con `inicio` adelante, el 4 fijo ya no caía ahí)
   return base;
 }
 
@@ -25868,10 +25953,10 @@ function stopDashAutoRefresh(){ if (DASH_TIMER){ clearInterval(DASH_TIMER); DASH
    Lo que el orden no conoce va AL FINAL en vez de descartarse: una pestaña nueva aparece aunque
    nadie toque este objeto, que es exactamente lo contrario de lo que pasaba. */
 const DASH_ORDEN = {
-  supervisor: ['aptitud','reportes','ciclo','opiniones'],
+  supervisor: ['inicio','aptitud','reportes','ciclo','opiniones'],   // K05 · `inicio`
   hseq:       ['inicio','idc','mrfo','intervenciones','auditoria','costos','ciclo','jornada','opiniones'],   // P309 · `inicio`, sólo el panel de HSEQ
   empleado:   ['resumen','evolucion','pvt'],
-  medico:     ['resumen','comparar','individual','evolucion','pvt','comentarios','reportes','informe','gestiones','jornada']   // P075 · reportes
+  medico:     ['inicio','resumen','comparar','individual','evolucion','pvt','comentarios','reportes','informe','gestiones','jornada']   // P075 · reportes · K04 · `inicio`
 };
 function dashOrderedTabs(){
   const orden = DASH_ORDEN[DASH.vista] || DASH_ORDEN.medico;
@@ -25879,6 +25964,10 @@ function dashOrderedTabs(){
   /* Con una persona elegida —o desde una cuenta de empleado— comparar e individual no aplican:
      la pantalla ya está mirando a una sola persona. Se conserva tal cual estaba. */
   if (DASH.rol === 'empleado' || DASH.f.per) tabs = tabs.filter(t => t !== 'comparar' && t !== 'individual');
+  /* K04 · el inicio del servicio médico es el del grupo: con una persona elegida, la pantalla es su ficha y el inicio no va (ni su
+     estado ni su botonera: `inicioPanelRol` pregunta acá). El de HSEQ no tiene filtro por persona.
+     K05 · el del supervisor, igual: con una persona elegida, «Aptitud» es su tarjeta con las acciones (`renderAptitud`). */
+  if ((DASH.vista === 'medico' || DASH.vista === 'supervisor') && DASH.f.per) tabs = tabs.filter(t => t !== 'inicio');
   const pos = t => { const i = orden.indexOf(t); return i < 0 ? orden.length : i; };
   /* `sort` es estable desde ES2019, así que dos desconocidas conservan el orden en que llegaron. */
   return tabs.sort((a, b) => pos(a) - pos(b));
@@ -25973,10 +26062,12 @@ function dashPistaPestanas(){
   wrap.classList.toggle('mas-izq', bar.scrollLeft > 4);
   wrap.classList.toggle('mas-der', resto > 4 && bar.scrollLeft < resto - 4);
 }
-function dashScrollTo(t){
+function dashScrollTo(t, el){
   // "Gestiones" no es una sección más: abre una ventana a pantalla completa (panel de gestiones).
   if (t === 'gestiones'){ openGestiones(); return; }
-  const sec = document.getElementById('dsec-' + t), scroll = document.getElementById('dashScroll');
+  /* K05 · `el`: un bloque de ADENTRO de la sección `t`, para ir a él y no al principio de la sección (el botón del medio del supervisor
+     va a «Estado por persona», que está dentro de `aptitud`). Sin `el`, lo de siempre: todos los llamadores de antes pasan uno solo. */
+  const sec = el || document.getElementById('dsec-' + t), scroll = document.getElementById('dashScroll');
   dashHighlightTab(t);                                   // resalta el destino de una
   if (sec && scroll){
     const top = sec.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop;
@@ -26548,6 +26639,10 @@ function dashSerieDiaria(rows, m){
    (`op.over`: el promedio contra la referencia) y no con la pendiente —en la foto las tres suben y son verdes—;
    `sinRef` no dibuja la referencia punteada (el pilar 1: la cercanía al límite la da el arco); `alto` es el gráfico
    grande del pilar 3 (~49 px). Sin `op`, la de siempre: en «Tus promedios» y en el médico sigue roja si sube. */
+/* K04 · `trazoFijo` (las tarjetas del inicio del servicio médico, PV-H14): la línea queda de 1,6 px a cualquier ancho. Con
+   `preserveAspectRatio="none"` el dibujo se estira sólo de costado, y el trazo con él: medido a 1366, en las tarjetas del inicio
+   (402 px de ancho, 28 días) cada subida salía de hasta 5,4 px y lo plano de 1,6, y en la ancha, por día, de hasta 11,3. Es la
+   línea «gruesa y quebrada» de la maqueta. HSEQ y «Resumen» no lo piden: su línea queda como estaba. */
 function dashSpark(vals, ref, op){
   op = op || {};
   const n = vals.length;
@@ -26568,7 +26663,8 @@ function dashSpark(vals, ref, op){
     '" stroke="var(--ch-ref)" stroke-width="1" stroke-dasharray="2 2"/>' : '';
   return '<svg class="spark' + (op.alto ? ' spark-alta' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' +
     '<path d="' + area + '" fill="' + col + '" opacity=".12"/>' + refLn +
-    '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>' +
+    '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"' +
+      (op.trazoFijo ? ' vector-effect="non-scaling-stroke"' : '') + '/>' +
     /* P311 · CON `preserveAspectRatio="none"` UN `<circle>` SE ESTIRA CON EL ANCHO: en el gráfico grande de HSEQ, tres veces más ancho
        que alto, el punto final de la foto era un óvalo. Una línea de largo cero con punta redonda y trazo que no escala es un círculo
        a cualquier ancho. */
@@ -26754,7 +26850,21 @@ function renderDash(){
   const body = document.getElementById('dashBody');
   buildDashTabs();                                   // los chips siempre reflejan las secciones visibles
   const ord = dashOrderedTabs();
+  /* K04 · qué inicio va (`inicioPanelRol`) y, en el del servicio médico, sus cuentas: UNA derivación para el renglón, el estado de la
+     franja (`hseqEstadoPintar`, que la lee de `DASH._iniMed`) y la lista «Pendientes de revisión» (`dashAnotacionesResumen`), R21. */
+  const iniRol = inicioPanelRol();
+  const iniMed = iniRol === 'medico' ? inicioMedicoCuenta(rows) : null;
+  DASH._iniMed = iniMed;
+  /* K05 · y en el del supervisor, las suyas: UNA derivación para el estado de la franja (`hseqEstadoPintar`) y el cuerpo del inicio
+     (`inicioSupervisorHtml`), R21. Se arma acá, después de limpiar los cachés de arriba: lee las anotaciones y las restricciones. */
+  DASH._iniSup = iniRol === 'supervisor' ? inicioSupervisorCuenta(rows) : null;
   // Aviso de pocos datos: no oculta nada, sólo advierte que puede no ser representativo
+  /* ⚠️ K04 · V1 (verificador) · VA ARRIBA DEL PRIMER PROMEDIO. En la 7.88 quedaba antes de «Resumen», que es donde empezaban los
+     promedios. Desde K04 el inicio del servicio médico los trae arriba de todo, y el aviso quedaba debajo: con 1 o 2 registros, a
+     1.055 px en un teléfono de 738, mientras la tarjeta de una sola persona se leía como «promedio del grupo» (el médico no tiene
+     piso de personas). Con ese inicio, el aviso va ADENTRO, debajo de su renglón («1 registro de 1 persona en el período») y
+     arriba de los pilares, como HSEQ pone los suyos (`renderHseqInicio`). Sin ese inicio (HSEQ, una persona elegida, los demás
+     paneles), queda donde estaba. Se decide con `iniMed` en los dos lugares de abajo. */
   const aviso = (rows.length && rows.length < 3)
     ? dashWarn(t('dw_pocos_registros', { n: rows.length }))
     : '';
@@ -26773,7 +26883,7 @@ function renderDash(){
     else if (tb === 'ciclo') html = renderCicloOperativo();           // ciclo operativo del día (dataset propio)
     else if (tb === 'opiniones') html = renderOpiniones();            // P162 · el buzón anónimo (dataset propio)
     else if (tb === 'jornada') html = renderJornada();                // Y4: duty time y excesos
-    else if (tb === 'inicio') html = renderHseqInicio();              // P309 · el inicio del panel de HSEQ
+    else if (tb === 'inicio') html = inicioPanelHtml(rows, iniMed, iniMed ? aviso : '');   // P309 · el inicio de HSEQ · K04 · y el del servicio médico, con el aviso adentro (V1)
     else if (tb === 'idc') html = renderHseqIdc(rows);                // ── Dirección / HSEQ ──
     else if (tb === 'mrfo') html = renderHseqMrfo(rows);
     else if (tb === 'intervenciones') html = renderHseqIntervenciones();
@@ -26835,7 +26945,7 @@ function renderDash(){
     return propio.length < 120;     // lo que queda además de la ayuda: un título suelto, nada más
   };
   const orden = secciones
-    /* P309 · el inicio de HSEQ es la portada: no baja nunca, aunque sus tarjetas estén todas debajo del piso. */
+    /* P309 · el inicio es la portada: no baja nunca, aunque sus tarjetas estén todas debajo del piso (HSEQ) o no haya tests (K04). */
     .map((x, i) => ({ ...x, i: i, sinDatos: x.tb === 'inicio' ? false : vacia(x.html, x.tb) }))
     .sort((a, b) => (a.sinDatos - b.sinDatos) || (a.i - b.i))
     .map(x => ({ tb: x.tb, html: '<section class="dash-sec' + (x.sinDatos ? ' dash-sec--vacia' : '') + '"' +
@@ -26852,7 +26962,7 @@ function renderDash(){
   const esMedico = DASH.vista === 'medico';
   const anotBloque = !esMedico ? ''
     : (DASH.f.per ? (dashFichaMedica(rows) + dashAnotacionSupervisor(rows, true, esc(DASH.f.per)))
-                  : (dashAnotacionesResumen() + casosOdooBloque()));
+                  : (dashAnotacionesResumen(iniMed ? iniMed.gente : null) + casosOdooBloque()));
   /* ⚠️ "Imprimir este panel" SACADO a pedido del usuario (2026-08-26): andaba mal y prefirió
      quitarlo antes que arreglarlo ahora. Las funciones siguen abajo, sin llamadores, para que
      volver a encenderlo sea restituir esta línea. */
@@ -26868,10 +26978,17 @@ function renderDash(){
   /* ⚠️ K03b · el período va en el contexto (`dashContext`) salvo que el cuerpo ya lo nombre: el inicio de HSEQ abre con su
      período y sus fechas (`.hsi-cab`: «Del 1 Nov 2026 al 30 Nov 2026»), arriba de los números que cubre. Se mira lo que se
      pintó y no el panel: con «Personalizado» o con los totales en error el inicio no nombra ningún período
-     (`renderHseqInicio`), y ahí el chip va. */
-  body.innerHTML = demoDescBloque() + dashContext(inicio.indexOf('class="hsi-cab"') >= 0) + inicio +
-    '<div id="movHueco">' + movBloque() + '</div>' +
-    anotBloque + aviso + seccionesOrdenadas + queViene;
+     (`renderHseqInicio`), y ahí el chip va.
+     K04 · el renglón del inicio del servicio médico usa la misma clase y NO nombra el período («126 registros de 18 personas en el
+     período»): ahí el chip sigue, y por eso se pregunta también de quién es el inicio. */
+  /* ⚠️ K04 · D2 · DONDE HAY INICIO, LA ACTIVIDAD VA DEBAJO (en HSEQ desde P309). En el servicio médico, debajo de «Pendientes de
+     revisión», que es lo que el rol tiene que resolver (R6): inicio, pendientes, actividad, el resto. Sin inicio (una persona
+     elegida, Dirección, la persona), lo de siempre.
+     K05 · el supervisor tiene inicio desde K05 y no tiene `anotBloque` (es del servicio médico): inicio, actividad, el aviso de pocos
+     registros donde estaba (su inicio no muestra promedios, sólo cuenta personas), el resto. */
+  const movHtml = '<div id="movHueco">' + movBloque() + '</div>';
+  body.innerHTML = demoDescBloque() + dashContext(iniRol === 'hseq' && inicio.indexOf('class="hsi-cab"') >= 0) + inicio +
+    (iniMed ? anotBloque + movHtml : movHtml + anotBloque) + (iniMed ? '' : aviso) + seccionesOrdenadas + queViene;
   /* Después de pintar: si el alcance cambió (o nunca se cargó), se pide. `renderDash()` corre en
      cada toque de filtro, así que esto NO puede disparar un fetch cada vez. */
   movCargarSiHaceFalta();
@@ -27178,18 +27295,25 @@ function admAtajoIr(i){
     .catch(() => { volver(); showToast(t('sin_conexion_reintenta')); }));
 }
 
+/* ⚠️ K04 · D2 · CON EL INICIO A LA VISTA, EL ACCESO A GESTIONES ES EL BOTÓN DEL MEDIO DE LA BOTONERA (`inicioPanelBarAccion`), y lo
+   que decía su ⓘ —qué es y cuántas hay— va en la guía del inicio (`inicioPanelGuiaHtml`): una sola zona de flotantes abajo
+   (primer-vistazo.md, H9). Con una persona elegida no hay inicio (`dashOrderedTabs`) y el flotante vuelve, como siempre. */
 function dashUpdateGestFab(){
   const fab = document.getElementById('gestFab'); if (!fab) return;
   const pd = document.getElementById('portalDash');
-  if (!DASH || DASH.tabs.indexOf('gestiones') < 0){ fab.style.display = 'none'; if (pd) pd.classList.remove('con-gest-fab'); return; }
+  if (!DASH || DASH.tabs.indexOf('gestiones') < 0 || inicioPanelRol()){ fab.style.display = 'none'; if (pd) pd.classList.remove('con-gest-fab'); return; }
   fab.style.display = '';
+  const count = document.getElementById('gestFabCount');
+  if (count) count.textContent = gestFabCuentaTexto();
+  dashGestFabLugar();
+}
+/* Cuántas gestiones hay y cuántas sin resolver: UNA derivación para el ⓘ del flotante y para la guía del inicio (R21). */
+function gestFabCuentaTexto(){
   const list = gestCasos();
   const abiertas = list.filter(g => g.estado !== 'resuelta').length;
-  const count = document.getElementById('gestFabCount');
-  if (count) count.textContent = list.length
+  return list.length
     ? t('gest_fab_count', { n: list.length, u: t(list.length===1?'n_gestion':'n_gestiones'), a: abiertas })
     : t('gest_sin_cargadas');
-  dashGestFabLugar();
 }
 /* ⚠️ P418 · EL PANEL LE DEJA ABAJO EL LUGAR QUE OCUPA EL BOTÓN. Medido en la 7.73 a 375 px: el botón tapaba los
    últimos 27 px del panel con letra Normal y 39 con «Muy grande» (el botón «Ver quiénes» del ciclo quedaba debajo).
@@ -27710,14 +27834,11 @@ function movSinMedirNunca(){
      regla que usa Dirección, con la misma función, para no tener dos criterios. */
   try { return nom.filter(n => !ausenteHoy({ nombre: n })); } catch (e) { return nom.slice(0); }
 }
-function movCoberturaBloque(){
+/* K05 · LAS CIFRAS DE «TU GENTE», en una sola función: las pinta `movCoberturaBloque` y las cuenta el inicio del supervisor
+   (`inicioSupervisorCuenta`: el renglón de la nómina y «Sin medir»), R21. Salieron de `movCoberturaBloque` sin cambiar la cuenta. */
+function movCoberturaCuenta(){
   const total = Number(DASH && DASH.nominaTotal) || 0;
   const err = (DASH && DASH.nominaError) ? String(DASH.nominaError) : '';
-  /* Sin nómina no hay nada que contar, y se dice: un bloque de ceros parecería que no hay gente. */
-  if (!total) {
-    return '<div class="mov-cob"><p class="mov-nota mov-nota-sub">' +
-      esc(err ? t('mov_cob_error') : t('mov_cob_sin_nomina')) + '</p></div>';
-  }
   const faltan = movSinMedirNunca();
   /* ⚠️ LOS MEDIDOS SALEN DE `nominaSinDatoN`, NO DE LA LISTA, y esto es la corrección de un defecto
      CRÍTICO que introduje yo. El servidor vacía `nominaSinDato` para Dirección por privacidad; con
@@ -27747,6 +27868,16 @@ function movCoberturaBloque(){
   const nom = Array.isArray(DASH && DASH.nominaSinDato) ? DASH.nominaSinDato : [];
   const sinMedir = sinNombres ? nFaltan : faltan.length;
   const ausentes = sinNombres ? 0 : Math.max(0, nom.length - faltan.length);
+  return { total: total, err: err, faltan: faltan, nFaltan: nFaltan, medidos: medidos, sinNombres: sinNombres, sinMedir: sinMedir, ausentes: ausentes };
+}
+function movCoberturaBloque(){
+  const C = movCoberturaCuenta(), total = C.total, err = C.err;
+  /* Sin nómina no hay nada que contar, y se dice: un bloque de ceros parecería que no hay gente. */
+  if (!total) {
+    return '<div class="mov-cob"><p class="mov-nota mov-nota-sub">' +
+      esc(err ? t('mov_cob_error') : t('mov_cob_sin_nomina')) + '</p></div>';
+  }
+  const faltan = C.faltan, nFaltan = C.nFaltan, medidos = C.medidos, sinNombres = C.sinNombres, sinMedir = C.sinMedir, ausentes = C.ausentes;
   /* ⚠️ EL ESPACIO NO ES COSMÉTICO. Sin él el `textContent` del grupo es «5en la nómina», que es
      exactamente lo que un lector de pantalla pronuncia — y lo que hizo fallar mi propio caso, que
      buscaba el número con `\b5\b` y no lo encontraba porque «5e» no tiene límite de palabra.
@@ -27950,10 +28081,17 @@ function movBloque(){
      igual que siempre.
      En su lugar va una línea (H4 del verificador): sin ella, que falte el bloque se lee como «no falta
      nadie». Misma clase que la de la disponibilidad de Dirección, que dice lo mismo por la misma razón. */
+  /* ⚠️ K05-V2 · Y TAMPOCO CON NIVEL U OPERACIÓN. La condición era `filtrado` (persona o departamento: lo que
+     `movItemsVisibles` puede aplicar a los MOVIMIENTOS), pero la cobertura es otra pregunta: la nómina no se
+     recorta por ningún filtro de alcance. Con un nivel, «Tu gente» decía «21 en la nómina · 19 con pruebas» y
+     nombraba a quien falta medir de toda la empresa debajo de un panel de 4 personas, mientras el inicio del
+     supervisor decía «con un filtro no se ve». La regla es `hseqFiltroDeAlcance`, la misma con la que se esconden
+     la cobertura de Dirección (`renderHseqIdc`, P385 · D2) y la del inicio (`inicioSupervisorCuenta`). El resumen
+     sigue con `filtrado`. */
   return '<section class="mov" aria-labelledby="movTit">' +
     '<div class="mov-h"><h3 id="movTit" class="mov-t">' + esc(t('mov_titulo')) + '</h3>' +
     '<span class="mov-scope" title="' + alc + '">' + alc + '</span>' + ayuda + '</div>' +
-    (filtrado ? '<div class="hs-nota-filtro">' + esc(t('mov_cob_filtro')) + '</div>' : movCoberturaBloque()) +
+    (hseqFiltroDeAlcance() ? '<div class="hs-nota-filtro">' + esc(t('mov_cob_filtro')) + '</div>' : movCoberturaBloque()) +
     resumen + avisoErr + cuerpo + '</section>';
 }
 /* Pide la actividad y repinta. ⚠️ El `pedido` evita que dos cargas en vuelo se pisen: con el
@@ -29519,13 +29657,241 @@ function renderHseqInicio(){
     '<div class="hsi-cab">' + esc(M.nombre) + '</div>' +
     (M.filtro ? '<div class="hs-aviso-est">' + esc(t('hst_filtro')) + '</div>' : '') + M.aviso +
     hseqCausaHtml(M.causa, M.piso, true) +
-    hseqPilares().map(p => '<div class="hsi-pilar" data-pilar="' + p.t + '">' +
-      '<div class="hsi-pt">' + esc(t(p.t)) + '</div>' +
-      '<div class="hsi-fila' + (p.ms.length === 1 ? ' hsi-fila-1' : '') + '">' +
-        p.ms.map(m => dashKpiCardTotal(m, M.met[m], M.prev[m], M.piso, p.op)).join('') +
-      '</div></div>').join('') +
+    inicioPanelPilaresHtml((m, op) => dashKpiCardTotal(m, M.met[m], M.prev[m], M.piso, op)) +
     '<div class="kfresco">' + esc(M.corte) + '</div>' +
   '</div>';
+}
+/* ══ K04 · P442 · EL INICIO COMÚN ══════════════════════════════════════════════════════════════════════════════════════════
+   El de HSEQ (P309) llevado al servicio médico, con lo que ese rol ve (decisión de Franco, D2). Lo común: el renglón de arriba
+   (`.hsi-cab`), el estado en la franja (`hseqEstadoPintar`), los tres pilares con la misma tarjeta (`inicioPanelPilaresHtml` +
+   `dashKpiCardHtml` con su `op`) y la botonera con ⌂, la acción del rol y su guía ⓘ (`dashUpdateHseqUI`). Lo de cada rol: de dónde
+   sale cada tarjeta y qué dicen el estado, el botón del medio y la guía. Para sumar otro rol (el supervisor, K05): su rama en
+   `inicioPanelRol`, su `inicio*Html`, su estado y su guía; las piezas comunes no se copian.
+   Funciones declaradas (R16): las llaman `renderDash`, `dashUpdateGestFab` y la botonera. */
+function inicioPanelRol(){
+  /* '' si el panel no tiene inicio a la vista. El del servicio médico va mientras `dashOrderedTabs` lo deje (sin persona elegida).
+     ⚠️ try/catch: con `DASH` en zona muerta o sin `f`, `typeof` no protege (R16). */
+  try {
+    if (hseqEsPanel()) return 'hseq';
+    if (DASH && DASH.vista === 'medico' && dashOrderedTabs().indexOf('inicio') >= 0) return 'medico';
+    /* K05 · el supervisor, igual: mientras `dashOrderedTabs` lo deje (sin persona elegida). La cuenta, el visor y la demostración. */
+    if (DASH && DASH.vista === 'supervisor' && dashOrderedTabs().indexOf('inicio') >= 0) return 'supervisor';
+  } catch (e) {}
+  return '';
+}
+/* Los tres pilares, con la tarjeta que cada rol arma (`tarjeta(m, op)`): el marcado es el mismo para todos. */
+function inicioPanelPilaresHtml(tarjeta, pilares){
+  return (pilares || hseqPilares()).map(p => '<div class="hsi-pilar" data-pilar="' + p.t + '">' +
+    '<div class="hsi-pt">' + esc(t(p.t)) + '</div>' +
+    '<div class="hsi-fila' + (p.ms.length === 1 ? ' hsi-fila-1' : '') + '">' +
+      p.ms.map(m => tarjeta(m, p.op)).join('') +
+    '</div></div>').join('');
+}
+/* `aviso`: el de pocos registros de `renderDash`, que desde V1 lleva adentro sólo el inicio del servicio médico. El de HSEQ no
+   muestra promedios por debajo del piso de personas, y ahí el aviso sigue donde estaba. */
+function inicioPanelHtml(rows, iniMed, aviso){
+  const rol = inicioPanelRol();
+  if (rol === 'medico') return inicioMedicoHtml(rows, iniMed || inicioMedicoCuenta(rows), aviso);
+  /* K05 · las cuentas que `renderDash` acaba de armar (`DASH._iniSup`), las mismas del estado de la franja (R21) */
+  if (rol === 'supervisor') return inicioSupervisorHtml((DASH && DASH._iniSup) || inicioSupervisorCuenta(rows));
+  return renderHseqInicio();
+}
+/* Quién cuenta en «Pendientes de revisión»: la lista del bloque (`dashAnotacionesResumen`) y el estado del inicio leen ESTA función
+   (R21). Son las puertas de entrada al servicio médico: pendiente, patrón sostenido, restricción vencida y último test poco confiable. */
+function dashPendientesRevision(gente){
+  return (gente || []).filter(p => p.estado === 'pendiente' || p.persist || p.restrVencida || p.ultimoPocoConfiable);
+}
+/* Las cuentas del inicio del servicio médico, con las filas del período (`dashFiltered`, las mismas de «Resumen»): registros,
+   personas, pendientes y cuántos de ellos con patrón sostenido. `gente` viaja para que el bloque de pendientes no la vuelva a armar. */
+function inicioMedicoCuenta(rows){
+  const filas = rows || [];
+  const gente = aptGente(filas), pend = dashPendientesRevision(gente);
+  return { r: filas.length, p: gente.length, n: pend.length, m: pend.filter(p => p.persist).length, gente: gente };
+}
+/* El cuerpo del inicio del servicio médico: el renglón, el aviso de pocos registros si lo hay (V1: con 1 o 2, arriba del primer
+   promedio), los tres pilares con el promedio del grupo y la frescura. Cada tarjeta es la
+   de «Resumen» (`dashKpiCard`, mismas filas, mismo período anterior: R21), con el `op` del pilar; la ancha, por semana si hay muchos
+   días, y la línea de todas sin estirarse con el ancho (`trazoFijo`, PV-H14). Los pilares van con las métricas que el panel tiene
+   (`DASH.metrics`, las que traen algún dato). */
+function inicioMedicoHtml(rows, C, aviso){
+  if (!rows.length) return '<div class="hsi">' + dashVacio(DASH.sinPadron ? 'sin_padron' : 'tests', 'tests') + '</div>';
+  const ms = DASH.metrics || [], prev = dashFilasPrevias();
+  const pilares = hseqPilares().map(p => ({ t: p.t, op: p.op, ms: p.ms.filter(m => ms.indexOf(m) >= 0) })).filter(p => p.ms.length);
+  const tarjeta = (m, op) => dashKpiCard(rows, m, prev, Object.assign({ trazoFijo: true }, op, op.sparkAlto ? { porSemana: true } : null));
+  return '<div class="hsi">' +
+    '<div class="hsi-cab">' + esc(t('ini_med_cab', { r: C.r, ur: t(C.r === 1 ? 'n_registro' : 'n_registros'),
+      p: C.p, up: t(C.p === 1 ? 'n_persona' : 'n_personas') })) + '</div>' +
+    (aviso || '') +
+    inicioPanelPilaresHtml(tarjeta, pilares) +
+    /* P428 · acá va «Estadísticas del reloj», cerrado por defecto (`F144b`), entre los pilares y «Pendientes de revisión». No se pinta
+       todavía: el paquete del servicio médico no trae datos de relojes (las acciones `wearable_*` son de la persona), y un bloque
+       vacío prometería algo que no hay. */
+    dashFrescura(rows) +
+  '</div>';
+}
+/* El estado de la franja del servicio médico: cuántos pendientes de revisión, en rojo con el escudo de alerta; sin pendientes, en
+   verde con la tilde; sin tests en el período, tenue. Mismo marcado que el de HSEQ (`hseqEstadoPintar`). */
+function inicioMedicoEstado(C){
+  if (!C || !C.r) return inicioEstadoMarcado('hse-c-tenue', '', t('ini_med_est_sin'));
+  const hay = C.n > 0;
+  return inicioEstadoMarcado(hay ? 'hse-c-rojo' : 'hse-c-verde', hay ? 'alerta' : 'tilde',
+    hay ? t(C.n === 1 ? 'ini_med_est_1' : 'ini_med_est_n', { n: C.n }) : t('ini_med_est_ok'),
+    hay ? t(C.m > 0 ? 'ini_med_est_sub' : 'ini_med_est_sub_0', { m: C.m }) : '', hay ? 'pendientes' : 'sin_pendientes');
+}
+/* K05 · EL MARCADO DEL ESTADO DE LA FRANJA, común a los inicios que lo cuentan en el cliente (el servicio médico y el supervisor; era
+   de `inicioMedicoEstado` y salió de ahí sin cambiar un carácter): el escudo y la palabra con su círculo, la aclaración debajo y el
+   `aria-label`. Sin `signo`, el tenue: el escudo vacío y el texto solo. El de HSEQ suma la cobertura al lado de la palabra y arma el
+   suyo (`hseqEstadoPintar`). */
+function inicioEstadoMarcado(clase, signo, palabra, sub, etapa){
+  if (!signo) return { html: hseqEscudoSvg(clase, '') + '<div class="hse-txt"><div class="hse-sin ' + clase + '">' + esc(palabra) + '</div></div>',
+    aria: t('hse_aria', { e: palabra }) };
+  return { html: hseqEscudoSvg(clase, signo) + '<div class="hse-txt"><div class="hse-palabra ' + clase + '" data-etapa="' + etapa + '"><span>' +
+      esc(palabra) + '</span>' + hseqCirculoSvg(clase, signo) + '</div>' + (sub ? '<div class="hse-sub">' + esc(sub) + '</div>' : '') + '</div>',
+    aria: t('hse_aria', { e: [palabra, sub].filter(Boolean).join(' · ') }) };
+}
+/* ══ K05 · P442 · EL INICIO DEL SUPERVISOR ═══════════════════════════════════════════════════════════════════════════════════════
+   El de §5.3 (decisión de Franco, D2), con las piezas comunes de K04: el renglón de la nómina (`.hsi-cab`), el estado en la franja
+   («{n} PARA REVISAR», `inicioEstadoMarcado`), los pilares (`inicioPanelPilaresHtml`) y la botonera con ⌂, «Ver a todo el equipo ›» y
+   su guía ⓘ. Lo propio: «Hoy en tu equipo», «Quién necesita tu atención» y las tarjetas de los pilares, que cuentan PERSONAS.
+   🔒 Sale todo de lo que el supervisor ya recibe (la lámina): la clasificación por persona que arma el servidor (`armarAptitudServer`
+   → `aptAutoServer`: por indicador, sólo `{m, nivel}`) y las cifras de la nómina. Ningún valor de test: el servidor no se los manda, y
+   en la demostración, cuyas filas sí los traen, esto no los lee. R2: ni «no apto» ni «apto»; una determinación del servicio médico se
+   nombra como su contador, «Indicación médica».
+   R21 · UNA derivación por número:
+   · las personas, los grupos y el orden, de `aptGente`, la misma de los contadores de «Aptitud» y de la lista «Estado por persona»;
+     también cuántas tienen al menos una prueba, en el renglón de arriba (K05-V1);
+   · el arco, con la cuenta de «Estado general del equipo» (`renderAptitudEquipo`: en condiciones sobre TODAS las personas, I3);
+   · la nómina, de `movCoberturaCuenta`, la de «Tu gente»: «Sin medir» y, en el renglón, el «de {n}» sólo si cuenta a las mismas.
+   Funciones declaradas (R16): las llaman `renderDash`, `hseqEstadoPintar` y la botonera. */
+function inicioSupervisorCuenta(rows){
+  const gente = aptGente(rows || []), n = gente.length;
+  const cuantos = k => gente.filter(p => aptEnGrupo(p, k)).length;
+  const ok = cuantos('ok');
+  /* Por indicador, cuántas personas en cada nivel, con el nivel que ya trae cada una (`p.metricas`). Quien no trae el indicador cuenta
+     como sin datos: así cada barra suma a todo el equipo. */
+  const porM = {};
+  gente.forEach(p => (p.metricas || []).forEach(x => {
+    if (!x || !x.m) return;
+    const c = porM[x.m] || (porM[x.m] = { alto: 0, medio: 0, ok: 0, sin: 0 });
+    c[(x.nivel === 'alto' || x.nivel === 'medio' || x.nivel === 'ok') ? x.nivel : 'sin']++;
+  }));
+  Object.keys(porM).forEach(m => { const c = porM[m], v = c.alto + c.medio + c.ok + c.sin; if (v < n) c.sin += n - v; });
+  return { gente: gente, n: n, pend: cuantos('pendiente'), ok: ok, pct: n ? Math.round(ok / n * 100) : null,
+    /* las tres primeras de «Estado por persona», en su orden (`aptGente` ordena por `aptOrden`), sin las que están en condiciones. Los
+       acomodos de esa lista (un contador tocado, la búsqueda, «lo más tranquilo primero») son de la lista: acá manda la urgencia. */
+    top: gente.filter(p => !aptEnGrupo(p, 'ok')).slice(0, 3), porM: porM,
+    /* K05-V2 · con un filtro de alcance (departamento, persona, nivel u operación) las cifras de la nómina son de toda la empresa
+       y no se pueden recortar (P385 · D1 y D2): el inicio no las muestra. La pregunta es `hseqFiltroDeAlcance`, la MISMA con la que
+       esconden su cobertura «Tu gente» (`movBloque`) y la disponibilidad de Dirección (`renderHseqIdc`). Con dos reglas, con un
+       nivel puesto el inicio decía «con un filtro no se ve» y «Tu gente», debajo, lo mostraba con nombres. */
+    cob: movCoberturaCuenta(), filtro: hseqFiltroDeAlcance() };
+}
+/* El estado de la franja: cuántas personas esperan revisión, en rojo con el escudo de alerta y «con indicadores que sugieren fatiga»
+   (R2). Sin nadie para revisar, en verde: «EQUIPO EN CONDICIONES» sólo si lo están TODAS; si alguien está en seguimiento, con una
+   indicación médica o sin registros, «NADIE PARA REVISAR», porque el arco de abajo dice menos del 100 % y el cartel no puede afirmar
+   lo contrario (R21). Sin nadie con pruebas, tenue. */
+function inicioSupervisorEstado(C){
+  if (!C || !C.n) return inicioEstadoMarcado('hse-c-tenue', '', t('ini_sup_est_sin'));
+  const hay = C.pend > 0, todos = C.ok === C.n;
+  return inicioEstadoMarcado(hay ? 'hse-c-rojo' : 'hse-c-verde', hay ? 'alerta' : 'tilde',
+    hay ? t('ini_sup_est_n', { n: C.pend }) : t(todos ? 'ini_sup_est_ok' : 'ini_sup_est_0'),
+    hay ? t('ini_sup_est_sub') : '', hay ? 'para_revisar' : (todos ? 'en_condiciones' : 'nadie_para_revisar'));
+}
+/* El cuerpo: el renglón de la nómina, «Hoy en tu equipo», «Quién necesita tu atención», los tres pilares y la leyenda de las barras. */
+function inicioSupervisorHtml(C){
+  const cob = C.cob, conNom = cob.total > 0 && !C.filtro;
+  const per = k => t(k === 1 ? 'n_persona' : 'n_personas');
+  /* K05-V1 · R21 · cuántas personas tienen al menos una prueba sale de `aptGente` (`C.n`): las que lista «Estado por persona» y
+     cuenta el arco. La nómina entra al renglón («de {n}») sólo si «Tu gente» cuenta a las MISMAS (`cob.medidos`). Quien hace sus
+     tests con un nombre que no figura en la nómina («Ana Suárez Rojas» por «Ana Suárez») tiene pruebas para `aptGente` y no para
+     la nómina: el renglón decía «18 de 21» con 19 personas en la lista y en el arco. Sin esa igualdad, además, la resta del
+     renglón no daría «Sin medir», que sigue siendo la cifra de «Tu gente». */
+  const cab = '<div class="hsi-cab">' + esc((conNom && C.n === cob.medidos) ? t('ini_sup_cab', { m: C.n, n: cob.total, u: per(cob.total) })
+    : t('ini_sup_cab_sin', { n: C.n, u: per(C.n) })) + '</div>';
+  DASH._iniSupNames = C.top.map(p => p.nombre);
+  if (!C.n) return '<div class="hsi">' + cab + '</div>';
+  const hoy = inicioPanelPilaresHtml(k => inicioSupervisorHoyTarjeta(k, C), [{ t: 'ini_sup_hoy', ms: ['encond', 'revisar', 'sin_medir'], op: {} }]);
+  /* Cada fila es la de «Pendientes de revisión» del servicio médico (`.an-res-col`): la insignia con el grupo del contador (su
+     nombre y su color, `APT_GRUPOS`), el nombre y la línea del semáforo de su tarjeta (`aptSemaforoLinea`, la misma frase). Tocarla
+     abre su tarjeta, como en la bandeja de reportes (`dashGoPerson`). */
+  const filas = C.top.map((p, i) => {
+    const gk = Object.keys(APT_GRUPOS_DEF).find(k => aptEnGrupo(p, k)) || 'sindato', g = APT_GRUPOS[gk];
+    return '<div class="an-res-item an-res-col ini-sup-p" data-grupo="' + gk + '" style="--anc:' + g.c + ';--anbg:' + g.bg + ';--ansol:' +
+      semSolido(g.c) + '" tabindex="0" role="button" onclick="dashGoPerson(DASH._iniSupNames[' + i + '])">' +
+      '<div class="an-res-top">' + APT_TAP_INLINE + '<span class="an-res-badge">' + esc(g.t) + '</span>' +
+      '<span class="an-res-name">' + esc(p.nombre) + '</span></div>' + aptSemaforoLinea(p) + '</div>';
+  });
+  const quien = '<div class="hsi-pilar ini-sup-quien" data-pilar="ini_sup_quien"><div class="hsi-pt">' + esc(t('ini_sup_quien')) + '</div>' +
+    (filas.length ? '<div class="ini-sup-lista">' + filas.join('') + '</div>' : '<div class="ini-sup-nadie">' + esc(t('ini_sup_nadie')) + '</div>') +
+    '</div>';
+  /* Los tres pilares de HSEQ con los indicadores que la empresa usa (el servidor manda en cada persona los que traen algún dato). */
+  const pilares = hseqPilares().map(p => ({ t: p.t, op: p.op, ms: p.ms.filter(m => !!C.porM[m]) })).filter(p => p.ms.length);
+  const ind = inicioPanelPilaresHtml((m, op) => inicioSupervisorIndTarjeta(m, op, C.porM[m]), pilares);
+  return '<div class="hsi">' + cab + hoy + quien + ind + (ind ? '<div class="ini-sup-ley">' + aptLeyendaHtml() + '</div>' : '') + '</div>';
+}
+/* «Hoy en tu equipo»: en condiciones (el arco), para revisar y sin medir. */
+function inicioSupervisorHoyTarjeta(k, C){
+  if (k === 'encond') return '<div class="kpi kpi-con-arco" data-ini="encond"><div class="km">' + esc(t('est_encond')) + '</div>' +
+    dashArco(C.pct, 100, false, { tono: 'verde', formato: a => a + '%' }) +
+    '<div class="kref">' + esc(t('apt_n_de_m', { n: C.ok, m: C.n })) + '</div></div>';
+  if (k === 'revisar') return '<div class="kpi' + (C.pend ? ' over' : '') + '" data-ini="revisar"><div class="km">' + esc(t('ini_sup_revisar')) + '</div>' +
+    '<div class="kv">' + C.pend + '</div><div class="kref">' + esc(t(C.pend === 1 ? 'ini_sup_rev_1' : 'ini_sup_rev_n')) + '</div></div>';
+  /* «Sin medir» es la tercera cifra de «Tu gente» (sin los ausentes de hoy, que van en su renglón). Sin nómina o con un filtro no se
+     sabe, y se dice por qué en vez de poner un cero; el filtro es el mismo con el que «Tu gente» se esconde (K05-V2). */
+  const cob = C.cob, conNom = cob.total > 0 && !C.filtro;
+  const ref = C.filtro ? t('ini_sup_filtro') : !cob.total ? t(cob.err ? 'ini_sup_nomina_err' : 'ini_sup_sin_nomina') : t('ini_sup_de_nomina', { n: cob.total });
+  const aus = (conNom && cob.ausentes) ? t(cob.ausentes === 1 ? 'ini_sup_aus_1' : 'ini_sup_aus_n', { k: cob.ausentes }) : '';
+  return '<div class="kpi" data-ini="sin_medir"><div class="km">' + esc(t('ini_sup_sin_medir')) + '</div>' +
+    '<div class="kv">' + (conNom ? cob.sinMedir : '—') + '</div><div class="kref">' + esc(ref) + '</div>' +
+    (aus ? '<div class="kref">' + esc(aus) + '</div>' : '') + '</div>';
+}
+/* La tarjeta de un indicador: cuántas personas por encima, la barra por niveles (las cuatro de la leyenda, con sus tokens) y cuántas
+   cerca del límite. El lector de pantalla lee la barra entera en su `aria-label`: el color no lleva información sola. */
+function inicioSupervisorIndTarjeta(m, op, c){
+  const partes = [['alto', 'apt_lg_alto'], ['medio', 'apt_lg_medio'], ['ok', 'apt_lg_bien'], ['sin', 'apt_lg_sin']].filter(x => c[x[0]] > 0);
+  const aria = partes.map(x => t(x[1]) + ': ' + c[x[0]]).join(' · ');
+  return '<div class="kpi' + (c.alto ? ' over' : '') + '" data-m="' + esc(m) + '">' +
+    '<div class="km">' + esc(op && op.titulo ? t(op.titulo) : (METRIC_LABELS[m] || m)) + '</div>' +
+    '<div class="kv">' + c.alto + '</div>' +
+    '<div class="kref">' + esc(t(c.alto === 1 ? 'ini_sup_encima_1' : 'ini_sup_encima_n')) + '</div>' +
+    '<div class="ini-niv" role="img" aria-label="' + esc(aria) + '">' +
+      partes.map(x => '<i class="ini-niv-' + x[0] + '" style="flex-grow:' + c[x[0]] + '"></i>').join('') + '</div>' +
+    (c.medio ? '<div class="kref">' + esc(t('ini_sup_cerca', { n: c.medio })) + '</div>' : '') +
+  '</div>';
+}
+/* «Ver a todo el equipo ›» · la lista «Estado por persona» (dentro de `aptitud`), con el desplazamiento del menú (`dashScrollTo`), y el
+   foco en ella para quien usa el teclado o un lector de pantalla. Sin la lista (nadie con pruebas), el principio de «Aptitud».
+   Cierra lo que esté abierto, como el ⌂. */
+function inicioSupervisorVerEquipo(){
+  hseqGuiaCerrar(); dfmClose(); glossClose();
+  const lista = document.getElementById('aptTarjetas'), blk = lista ? lista.closest('.dash-block') : null;
+  dashScrollTo('aptitud', blk);
+  if (blk){ if (!blk.hasAttribute('tabindex')) blk.setAttribute('tabindex', '-1'); try { blk.focus({ preventScroll: true }); } catch (e) {} }
+}
+/* El botón del medio de la botonera, por rol: su texto y su clave (también en `data-i18n`, para que el cambio de idioma lo traduzca
+   sin devolverle el de HSEQ). Se escribe sólo si cambió. */
+function inicioPanelBarRotulo(rol){
+  const b = document.querySelector('#hseqBar .hseq-bar-sem'); if (!b) return;
+  const k = rol === 'medico' ? 'gest_abrir' : rol === 'supervisor' ? 'ini_sup_ver' : 'hsi_ver_semana';   // K05 · el supervisor
+  if (b.getAttribute('data-i18n') !== k) b.setAttribute('data-i18n', k);
+  const txt = t(k); if (b.textContent !== txt) b.textContent = txt;
+}
+function inicioPanelBarAccion(){
+  const rol = inicioPanelRol();
+  if (rol === 'medico'){ hseqGuiaCerrar(); dfmClose(); glossClose(); openGestiones(); return; }
+  if (rol === 'supervisor'){ inicioSupervisorVerEquipo(); return; }   // K05
+  hseqSemanaAbrir();
+}
+/* La guía ⓘ de la botonera (R5), por rol. La del servicio médico suma lo que antes estaba en dos lugares que ya no se ven: el ⓘ del
+   flotante de gestiones (qué es y cuántas hay, `gestFabCuentaTexto`) y, con el traspaso apagado, «Casos para atención interna»,
+   que dejó de ocupar el panel (`casosOdooBloque`, H10). */
+function inicioPanelGuiaHtml(rol){
+  if (rol === 'supervisor') return t('ini_sup_guia');   // K05 · texto fijo: no cuenta nada que cambie después de pintar
+  if (rol !== 'medico') return t('hsi_guia', { n: hseqPiso(), u: hseqUmbralEstado(), c: dashCoberturaMinima() });
+  let h = t('ini_med_guia', { d: dashSerieTopeDiario() }) +
+    '<br><br><b>' + esc(t('gest_realizadas')) + '</b> · ' + esc(gestFabCuentaTexto()) + '<br>' + esc(t('gest_fab_sub'));
+  if (casosOdooApagado()) h += '<br><br><b>' + esc(t('casos_odoo_titulo')) + '</b><br>' + t('casos_odoo_off_1') + ' ' + t('casos_odoo_off_2');
+  return h;
 }
 /* El nombre que muestra el header: el de la marca si la cuenta tiene, si no el alcance. Una sola derivación para el
    nombre y para las iniciales (R21). */
@@ -29549,10 +29915,14 @@ function hseqIniciales(nombre){
 /* Enciende o apaga todo lo del inicio de HSEQ que vive FUERA de `#dashBody`: el ☰, las iniciales, el glosario del
    header y la botonera. Corre en cada `renderDash`, así que sigue al panel cuando el visor cambia de cuenta. */
 function dashUpdateHseqUI(){
-  const on = hseqEsPanel();
+  /* K04 · la botonera y la franja del estado van en todo panel con inicio (`inicioPanelRol`: HSEQ, el servicio médico y, desde K05, el
+     supervisor); lo demás
+     (el glosario de la franja, las iniciales, la clase `dash-hseq`) sigue siendo sólo del panel de HSEQ. */
+  const rol = inicioPanelRol(), on = rol === 'hseq';
   const pd = document.getElementById('portalDash');
-  if (pd){ pd.classList.toggle('dash-hseq', on); pd.classList.toggle('con-hseq-bar', on); }
-  ['hseqGlosBtn', 'hseqBar', 'hseqEstadoFila'].forEach(id => { const e = document.getElementById(id); if (e) e.hidden = !on; });
+  if (pd){ pd.classList.toggle('dash-hseq', on); pd.classList.toggle('con-hseq-bar', !!rol); }
+  [['hseqGlosBtn', on], ['hseqBar', !!rol], ['hseqEstadoFila', !!rol]].forEach(([id, si]) => { const e = document.getElementById(id); if (e) e.hidden = !si; });
+  if (rol) inicioPanelBarRotulo(rol);
   /* K03 · D1 · el ☰ en TODOS los paneles con algo pintado (la barra naranja «Menú y filtros» se fue). Sin panel, no hay menú. */
   const menu = document.getElementById('hseqMenuBtn'); if (menu) menu.hidden = !DASH;
   /* K03 · en HSEQ el glosario se abre desde la franja del cuerpo y cuelga de ella (como cuando la franja era de la cabecera); fuera
@@ -29578,7 +29948,15 @@ function dashUpdateHseqUI(){
     ini.hidden = !(txt && !(logo && logo.style.display !== 'none'));
   }
   hseqEstadoPintar();   // P310
-  if (!on) hseqGuiaCerrar();
+  /* la guía abierta es la de un rol: si el panel ya no tiene inicio, o es el de otro rol, se cierra */
+  const guia = document.getElementById('hseqGuia');
+  if (!rol || (guia && !guia.hidden && guia.dataset.rol !== rol)) hseqGuiaCerrar();
+  /* ⚠️ K04 · V2 (verificador) · Y SI SIGUE ABIERTA, DICE LO DE AHORA (R21). La del servicio médico cuenta las gestiones, que llegan
+     DESPUÉS de pintar: abierta antes de que vuelva el pedido `gestiones` (`onDashData` → `gestPull` → `dashRepintar`), seguía
+     diciendo «Todavía no hay gestiones cargadas.» al lado de tres. Con el cambio de idioma (`aplicarIdioma` → `renderDash`) quedaba
+     en el idioma de antes, también la de HSEQ. En la 7.88 la cuenta vivía en el ⓘ del flotante, y `dashUpdateGestFab` la reescribía
+     en cada `renderDash`. El `try`: lo que la guía lee no puede cortar el resto del repintado; si falla, queda el texto de antes. */
+  else if (guia && !guia.hidden){ try { hseqGuiaPintar(rol); } catch (e) {} }
 }
 /* ══ P310 · EL ESTADO GLOBAL Y EL CHIP DE CONFIABILIDAD (filas 5, 6, 7 y 10 de la foto) ══════════════════════
    Acá sólo se PINTA: la etapa la calcula el servidor (`estadoPeriodoHseq_`, sobre grupos «estado» sellados del piso o más
@@ -29647,6 +30025,18 @@ function hseqEstadoPintar(){
   const ver = (el, si) => { if (el.hidden === si) el.hidden = !si; };   // un atributo reescrito igual también es una mutación
   const nada = () => { poner(box, ''); ver(box, false); if (box.hasAttribute('aria-label')) box.removeAttribute('aria-label');
     poner(chip, ''); ver(chip, false); if (pd) pd.classList.remove('con-hseq-chip'); };
+  /* K04 · el estado del servicio médico: las cuentas que `renderDash` acaba de usar para «Pendientes de revisión» (`DASH._iniMed`,
+     R21). Sin chip de confiabilidad: es de los totales de HSEQ.
+     K05 · y el del supervisor, con las del cuerpo de su inicio (`DASH._iniSup`). */
+  const rolIni = inicioPanelRol();
+  if (rolIni === 'medico' || rolIni === 'supervisor'){
+    const E = rolIni === 'medico' ? inicioMedicoEstado(DASH._iniMed || inicioMedicoCuenta(dashFiltered()))
+      : inicioSupervisorEstado(DASH._iniSup || inicioSupervisorCuenta(dashFiltered()));
+    poner(box, E.html); ver(box, true);
+    if (box.getAttribute('aria-label') !== E.aria) box.setAttribute('aria-label', E.aria);
+    poner(chip, ''); ver(chip, false); if (pd) pd.classList.remove('con-hseq-chip');
+    return;
+  }
   if (!hseqEsPanel()) return nada();
   const M = hseqTotalesMarco();
   /* sin totales (error, cuenta detenida) o con un rango a medida, el inicio ya dice por qué: el cartel no inventa nada */
@@ -29722,13 +30112,22 @@ function hseqIrInicio(){
 function hseqGuiaToggle(){
   const g = document.getElementById('hseqGuia'); if (!g) return;
   if (!g.hidden){ hseqGuiaCerrar(); return; }
-  const x = document.getElementById('hseqGuiaTexto'); if (x) x.innerHTML = t('hsi_guia', { n: hseqPiso(), u: hseqUmbralEstado(), c: dashCoberturaMinima() });
+  const rol = inicioPanelRol();
+  hseqGuiaPintar(rol);   // K04 · la del rol
+  g.dataset.rol = rol;
   g.hidden = false;
   const b = document.getElementById('hseqInfoBtn'); if (b) b.setAttribute('aria-expanded', 'true');
 }
 function hseqGuiaCerrar(){
   const g = document.getElementById('hseqGuia'); if (g) g.hidden = true;
   const b = document.getElementById('hseqInfoBtn'); if (b) b.setAttribute('aria-expanded', 'false');
+}
+/* K04 · V2 · el texto de la guía, el del rol (`inicioPanelGuiaHtml`). Un solo escritor: la apertura (`hseqGuiaToggle`) y cada repintado
+   con la guía abierta (`dashUpdateHseqUI`). Escribe sólo si cambió: en un repintado sin cambios no toca nada. */
+function hseqGuiaPintar(rol){
+  const x = document.getElementById('hseqGuiaTexto'); if (!x) return;
+  const h = inicioPanelGuiaHtml(rol);
+  if (x.__html !== h){ x.innerHTML = h; x.__html = h; }
 }
 /* «Ver reporte semanal ›» · hasta el cierre semanal (P329), la semana del calendario con lo que ya hay: los siete
    totales contra la semana anterior, con las reglas de la tarjeta (debajo del piso, nada de los tests; el rojo, el
@@ -33596,11 +33995,7 @@ function renderAptitud(rows){
   // esconderle la mitad sería trabajar en su contra.
   const tarjetas = aptTarjetasHtml(visibles, hayFiltroExtra);
 
-  const leyenda = '<div class="apt-leyenda">' +
-    '<span class="apt-lg"><i class="apt-dot apt-ok"></i>' + esc(t('apt_lg_bien')) + '</span>' +
-    '<span class="apt-lg"><i class="apt-dot apt-medio"></i>' + esc(t('apt_lg_medio')) + '</span>' +
-    '<span class="apt-lg"><i class="apt-dot apt-alto"></i>' + esc(t('apt_lg_alto')) + '</span>' +
-    '<span class="apt-lg"><i class="apt-dot apt-sin"></i>' + esc(t('apt_lg_sin')) + '</span></div>';
+  const leyenda = aptLeyendaHtml();   // K05 · la misma de las barras del inicio
 
   const nota = '<div class="apt-nota">' + t('apt_nota_pendiente') + '</div>';
 
@@ -33623,6 +34018,15 @@ function renderAptitud(rows){
     '</div>';
 }
 
+/* K05 · la leyenda de los cuatro niveles: la de «Estado por persona» y la de las barras del inicio del supervisor, que pintan los niveles
+   con sus mismos tokens (`.ini-niv-*`). Salió de `renderAptitud` sin cambiar un carácter. */
+function aptLeyendaHtml(){
+  return '<div class="apt-leyenda">' +
+    '<span class="apt-lg"><i class="apt-dot apt-ok"></i>' + esc(t('apt_lg_bien')) + '</span>' +
+    '<span class="apt-lg"><i class="apt-dot apt-medio"></i>' + esc(t('apt_lg_medio')) + '</span>' +
+    '<span class="apt-lg"><i class="apt-dot apt-alto"></i>' + esc(t('apt_lg_alto')) + '</span>' +
+    '<span class="apt-lg"><i class="apt-dot apt-sin"></i>' + esc(t('apt_lg_sin')) + '</span></div>';
+}
 /* ── RESUMEN: promedios + barras + radar + alertas / (o detalle si hay 1 persona) ── */
 function renderResumen(rows){
   const single = DASH.rol === 'empleado' || !!DASH.f.per;
@@ -33811,10 +34215,37 @@ function dashImprimirDesactivado(){
 
    Lo que NO se hace: cambiar el promedio para excluir los tests poco confiables. Ver la nota de
    dashPocoConfiables(). */
-function dashKpiCard(rows, m, filasPrev){
+/* K04 · `op` es el de `dashKpiCardHtml` (los pilares del inicio). Sin `op`, la de siempre («Resumen»).
+   `op.porSemana` (PV-H14): con más de `dashSerieTopeDiario()` días con tests, la tendencia va por semana. La tarjeta ancha se
+   estira sólo de costado (`preserveAspectRatio="none"`): con un tramo por día, cada subida se dibuja más gruesa que lo plano, y
+   eso es el «ruido» de la maqueta a 1366. El grosor lo cierra `trazoFijo` (ver `dashSpark`); la semana, lo quebrado. Lo medido
+   está en el informe de K04 (docs/specs/P441/paquetes/K04.md). */
+function dashKpiCard(rows, m, filasPrev, op){
   const a = dashAvg(rows, m);
+  let serie = dashSerieDiaria(rows, m);
+  if (op && op.porSemana && serie.length > dashSerieTopeDiario()){
+    serie = dashSerieSemanal(rows, m);
+    op = Object.assign({}, op, { serieSemanal: true });
+  }
   return dashKpiCardHtml(m, a, (a != null && filasPrev) ? dashAvg(filasPrev, m) : null,
-    dashSerieDiaria(rows, m), dashPocoConfiables(rows, m));
+    serie, dashPocoConfiables(rows, m), op);
+}
+/* Más de 14 días distintos caen por lo menos en tres semanas del calendario: la línea semanal nunca queda de un solo tramo. */
+function dashSerieTopeDiario(){ return 14; }
+/* K04 · la misma serie que `dashSerieDiaria`, por semana del calendario (de lunes a domingo): el promedio de los tests de cada semana,
+   en orden. Una fecha que no es AAAA-MM-DD no se puede ubicar en una semana y no entra. */
+function dashSerieSemanal(rows, m){
+  const porSem = {};
+  (rows || []).forEach(r => {
+    if (r[m] == null || !r.fecha) return;
+    const x = String(r.fecha).slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!x) return;
+    const d = new Date(Date.UTC(+x[1], +x[2] - 1, +x[3]));
+    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));   // el lunes de esa semana
+    const k = d.toISOString().slice(0, 10);
+    (porSem[k] = porSem[k] || []).push(r[m]);
+  });
+  return Object.keys(porSem).sort().map(k => dashMean(porSem[k]));
 }
 /* ── P308 · LA MISMA TARJETA, CON UN TOTAL DEL SERVIDOR ──
    En HSEQ no hay filas que promediar: llega el total de la empresa ya armado (`totalesHseq_` del
@@ -33844,7 +34275,11 @@ function dashKpiCardBajoPiso(m, piso, op){
    tarjeta sobre el gris de las divisorias, y el número al centro. Muestra qué tan cerca está el promedio de su
    referencia: se llena al llegar a ella (y es rojo si la pasa, igual que la tarjeta). Sin referencia, sólo el gris.
    Tokens, nunca un color a mano (R13). */
-function dashArco(a, ref, over){
+/* K04 · `op` para los inicios que vienen (el supervisor, la persona): `tono` ('rojo', 'ambar' o 'verde') pinta el arco con ese token
+   en vez de decidirlo por `over`, y `formato(a)` escribe el número del centro (un porcentaje, «9 de 12»). Sin `op`, el de siempre. */
+function dashArco(a, ref, over, op){
+  op = op || {};
+  const TONO = { rojo: 'var(--sem-rojo-alt)', ambar: 'var(--sem-ambar-alt)', verde: 'var(--sem-verde-int)' };
   const r = 40, C = 2 * Math.PI * r, L = C * 0.75;
   const frac = (a != null && ref) ? Math.max(0, Math.min(1, a / ref)) : 0;
   const trazo = (largo, color, clase) => '<circle class="' + clase + '" cx="50" cy="50" r="' + r + '" fill="none" stroke="' +
@@ -33852,8 +34287,8 @@ function dashArco(a, ref, over){
     '" transform="rotate(135 50 50)"/>';
   return '<div class="kpi-arco"><svg viewBox="0 0 100 100" aria-hidden="true">' +
     trazo(L, 'var(--linea)', 'kpi-arco-fondo') +
-    (frac > 0 ? trazo(L * frac, over ? 'var(--sem-rojo-alt)' : 'var(--sem-verde-int)', 'kpi-arco-valor') : '') +
-    '</svg><div class="kv">' + (a == null ? '—' : a.toFixed(1)) + '</div></div>';
+    (frac > 0 ? trazo(L * frac, TONO[op.tono] || (over ? TONO.rojo : TONO.verde), 'kpi-arco-valor') : '') +
+    '</svg><div class="kv">' + (a == null ? '—' : (typeof op.formato === 'function' ? esc(String(op.formato(a))) : a.toFixed(1))) + '</div></div>';
 }
 /* ── Hacia dónde va ──
    Sólo si HAY período anterior y HAY dato en los dos lados. Con un lado vacío no hay comparación posible, y un
@@ -33882,7 +34317,8 @@ function dashKpiCardHtml(m, a, prev, serie, nMal, op){
   html += dashVariacionHtml(a, prev);
 
   // ── La forma ──
-  html += dashSpark(serie || [], ref, { semaforo: !!op.semaforo, over: over, sinRef: !!op.sparkSinRef, alto: !!op.sparkAlto });
+  html += dashSpark(serie || [], ref, { semaforo: !!op.semaforo, over: over, sinRef: !!op.sparkSinRef, alto: !!op.sparkAlto, trazoFijo: !!op.trazoFijo });
+  if (op.serieSemanal) html += '<div class="kpi-serie">' + esc(t('kpi_serie_semanal')) + '</div>';   // K04 · PV-H14
   if (op.desc) html += '<div class="kpi-desc">' + esc(t('hsi_d_' + m)) + '</div>';
 
   // ── Contra qué se compara ──
@@ -36731,17 +37167,19 @@ function casosResumenPull(){
 /* Estado del puente, SÓLO para el servicio médico (la vista de Silva).
    🔒 A propósito NO se muestra en la consola de Dirección / HSEQ: esa es la empresa contratante,
    y no debe enterarse de que se abrió un caso (ver HSEQ_ACCIONES_OCULTAS). */
+/* ⚠️ K04 · PV-H10 · APAGADO, NO OCUPA EL PANEL. Eran 283 px del primer pantallazo del servicio médico (a 780 px, a 375) que decían
+   que el traspaso está desactivado y que «no es una falla»: no pide ninguna acción (R6). La explicación se lee en la guía ⓘ del
+   inicio (`inicioPanelGuiaHtml`), que existe en el mismo caso: el servicio médico sin persona elegida. Encendido, el bloque sigue. */
+function casosOdooApagado(){
+  try { return !!(DASH && DASH.vista === 'medico' && !(DASH.demoMode || DASH_DEMO) && !casosOdooCfg('activo')); }
+  catch (e) { return false; }
+}
 function casosOdooBloque(){
   if (!DASH || DASH.vista !== 'medico') return '';
   if (DASH.demoMode || DASH_DEMO) return '';
-  const activo = !!casosOdooCfg('activo');
+  if (casosOdooApagado()) return '';
   const disparo = casosOdooCfg('disparo');
   const ayuda = dashHelp(t('hlp_casos'));
-  if (!activo){
-    return ayuda + '<div class="dash-block"><div class="db-title">' + esc(t('casos_odoo_titulo')) + '</div>' +
-      '<div class="hs-nota">' + t('casos_odoo_off_1') +
-      '<br><br>' + t('casos_odoo_off_2') + '</div></div>';
-  }
   /* ⚠️ 2026-08-08: la lista sale del SERVIDOR (`casos_odoo_resumen`), no del almacén local.
      Antes se leía de localStorage porque este mismo dispositivo era el que generaba los casos.
      Ahora los genera el endpoint por su cuenta, así que el almacén local está siempre vacío y
@@ -37381,14 +37819,16 @@ function aptMotivoCola(p){
   if (p.empeoro)        return { badge:t('mot_revisar'), c:'var(--sem-rojo)', bg:'var(--sem-rojo-bg)', why:t('mot_empeoro') };
   return { badge:t('mot_revisar'), c:'var(--sem-rojo)', bg:'var(--sem-rojo-bg)', why:t('mot_ya_revisado') };
 }
-function dashAnotacionesResumen(){
+function dashAnotacionesResumen(genteDada){
   if (!DASH || DASH.vista !== 'medico') return '';
-  const gente = aptGente(dashFiltered());
+  /* K04 · `renderDash` le pasa la gente que ya armó para el inicio (`inicioMedicoCuenta`): las mismas filas, una sola vez. */
+  const gente = genteDada || aptGente(dashFiltered());
   if (!gente.length) return '';
   // Entra a la cola quien está pendiente Y TAMBIÉN quien tiene un patrón sostenido o una
   // restricción operativa que se venció sin que nadie la mirara — aunque su estado no sea
   // "pendiente". Son las tres puertas de entrada al servicio médico.
-  const pendientes = gente.filter(p => p.estado === 'pendiente' || p.persist || p.restrVencida || p.ultimoPocoConfiable);
+  // K04 · el filtro vive en `dashPendientesRevision`: el estado del inicio cuenta con él (R21).
+  const pendientes = dashPendientesRevision(gente);
   const conInd = gente.filter(p => p.anot && aptEstadoInfo(p.estado).medico);
   if (!pendientes.length && !conInd.length) return '';
 

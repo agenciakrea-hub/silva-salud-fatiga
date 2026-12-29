@@ -410,12 +410,18 @@ PRUEBAS.caso('🔒 P431 · volver con la ← y tocar otra pestaña: mientras car
      siguiente carga en `#portalDash` (`portalAutoLoginSupervisor` lo muestra ANTES de la respuesta). Se mide por alcance (lo que toca
      el dedo en el centro de cada control) contra la misma carga sin un panel antes, como en p423.
      R24 · una instancia de cada familia de panel anterior: Servicio médico (visor, flotante, gestiones y glosario), Supervisor y
-     Dirección, que es el panel de HSEQ (su ☰ y su glosario van en la cabecera, `dashUpdateHseqUI`). */
-  const CUATRO = ['#visorCabBtn', '#admFab', '#gestFab .gest-fab-main', '#gestFabInfoBtn'];
+     Dirección, que es el panel de HSEQ (su ☰ y su glosario van en la cabecera, `dashUpdateHseqUI`).
+     ⚠️ K04 (P442) · el Servicio médico abre con su INICIO, y ahí las gestiones se abren desde la botonera (⌂ · «Abrir panel de
+     gestiones ›» · ⓘ), no desde el botón flotante (decisión de Franco, D2). El botón vuelve con una persona elegida (`dashGoPerson`),
+     pero desde ahí la ← no vuelve al selector: primero suelta a la persona (`dashUpdateBackBtn`) y deja el inicio, que es el estado
+     que se mide. Medido: con una persona elegida, la ← dejó el inicio a la vista y no el selector. Se miden los dos botones de
+     gestiones igual (SEIS): ninguno puede quedar tocable mientras carga. */
+  const CUATRO = ['#visorCabBtn', '#admFab', '#hseqBar .hseq-bar-sem', '#hseqInfoBtn'];               // el médico con su inicio
+  const SEIS = CUATRO.concat(['#gestFab .gest-fab-main', '#gestFabInfoBtn']);
   const alcanza = el => { const b = el.getBoundingClientRect(); if (b.width < 1 || b.height < 1) return false;
     const c = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, b.left + b.width / 2)), Math.min(innerHeight - 1, Math.max(0, b.top + b.height / 2)));
     return !!(c && (c === el || el.contains(c))); };
-  const cuatro = () => CUATRO.filter(sel => { const el = document.querySelector(sel); return !!el && alcanza(el); });
+  const cuatro = () => SEIS.filter(sel => { const el = document.querySelector(sel); return !!el && alcanza(el); });
   const todos = () => [...document.querySelectorAll('#portalDash button, #portalDash a[href], #portalDash [onclick], #portalDash input, #portalDash select')]
     .filter(alcanza).map(el => el.id ? '#' + el.id : el.tagName + '.' + String(el.className || '').trim().split(/\s+/)[0]).sort();
   const medir = async (sabs, previa, siguiente) => {
@@ -475,7 +481,7 @@ PRUEBAS.caso('🔒 P431 · volver con la ← y tocar otra pestaña: mientras car
     PRUEBAS.igual(sinTocar(ok, base), [], '🔒 ' + previa + ' → ' + siguiente + ' · mientras carga no se puede tocar nada que no esté sin un panel antes · ' +
       ok.todos.join(' ') + ' contra ' + base.todos.join(' '));
   }
-  PRUEBAS.igual(res[0].conPanel, CUATRO, 'CONTROL · con Servicio médico abierto, los cuatro se pueden tocar');
+  PRUEBAS.igual(res[0].conPanel, CUATRO, 'CONTROL · con Servicio médico abierto en su inicio, el visor, el flotante y la botonera (con sus gestiones) se pueden tocar');
   /* K03 · D1 · el glosario de los tests clínicos ya no está a la vista: es una fila del menú del ☰ (`#glossToggle`, adentro de
      `#dfmPanel`). Lo que queda a la vista es el ☰, en todos los paneles. */
   PRUEBAS.cierto(res[0].todosConPanel.indexOf('#hseqMenuBtn') >= 0, 'CONTROL · y el ☰, que lleva el menú y el glosario de los tests clínicos (K03)');

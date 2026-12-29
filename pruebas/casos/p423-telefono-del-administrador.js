@@ -1178,6 +1178,15 @@ PRUEBAS.caso('🔴 P423 · verificador, tercera pasada, H1 · «Ver como…» co
 
 /* ═══ 10 · LO QUE QUEDABA DEL PANEL CERRADO (2026-12-23) ════════════════════════════════════════════════════════════════════ */
 
+/* K04 (P442) · la respuesta del panel con una fila de una persona: para poder elegirla y que el servicio médico muestre su ficha y el
+   botón de gestiones (con el inicio, las gestiones van en la botonera). */
+const P423_UNO = 'Luis Prueba P423';
+function p423ConUnaFila(b){
+  const d = p423Responde(b);
+  if (d && d.ok && Array.isArray(d.registros)) d.registros = [{ persona: P423_UNO, empresa: P423_EMP, departamento: 'Operaciones', cargo: 'Piloto', fecha: todayStr(), kss: 3 }];
+  return d;
+}
+
 PRUEBAS.caso('🔒 P423 · cerrar el panel del administrador y tocar «Estadísticas»: mientras carga no queda tocable nada del panel cerrado (el visor, el flotante del administrador, las gestiones)', async () => {
   /* R19 · lo decide `closePortal`, que apaga cada control con la función que lo pinta (`visorPintar`, `dashUpdateGestFab`,
      `dashUpdateAdmFab`): con `DASH` en `null`, las tres esconden. Lo destapó P418 en la suite: un caso anterior dejaba el botón de
@@ -1192,7 +1201,11 @@ PRUEBAS.caso('🔒 P423 · cerrar el panel del administrador y tocar «Estadíst
      pestaña (`portalPestana` → `portalAutoLoginSupervisor`, que muestra `#portalDash` antes de la respuesta). Ahora la protegen DOS
      lugares: `closePortal` (estas tres líneas) y `openPortalGate`, que esconde lo pintado para el panel que se deja (`dashCromoSoltar`,
      P431: soltar el panel no despinta lo que se pintó para él). Cada uno alcanza solo en este camino: el discriminador saca los dos («la redundancia tapa el discriminador»).
-     Las tres líneas solas tienen su discriminador en el caso siguiente, por la portada, donde no pasa `openPortalGate`. */
+     Las tres líneas solas tienen su discriminador en el caso siguiente, por la portada, donde no pasa `openPortalGate`.
+     ⚠️ K04 (P442) · el servicio médico abre con su INICIO, y ahí las gestiones van en la botonera, no en el botón flotante (decisión de
+     Franco, D2): el botón vuelve con una persona elegida (`dashGoPerson`, el toque de la lista). Para medir las tres líneas, el panel
+     que se cierra tiene a una persona elegida (la respuesta trae una fila suya). La botonera la suelta la carga (`dashMostrarEsqueleto`
+     → `dashCabSoltar`), y eso lo mide p431 con su discriminador. */
   const CUATRO = ['#visorCabBtn', '#admFab', '#gestFab .gest-fab-main', '#gestFabInfoBtn'];
   const alcanza = el => { const b = el.getBoundingClientRect(); if (b.width < 1 || b.height < 1) return false;
     const c = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, b.left + b.width / 2)), Math.min(innerHeight - 1, Math.max(0, b.top + b.height / 2)));
@@ -1207,11 +1220,12 @@ PRUEBAS.caso('🔒 P423 · cerrar el panel del administrador y tocar «Estadíst
     const r = {};
     try {
       p423TelefonoDelAdmin({ empresa: P423_EMP, vista: 'medico' });   // una vista con gestiones
-      e.auto = p423Responde;
+      e.auto = p423ConUnaFila;
       if (conPanel) {
         r.abrio = admAbrirAlArrancar(true);
         await p423Espera(() => !!DASH && !!DASH.visor);
         await p423Tic();
+        dashGoPerson(P423_UNO); await p423Tic();   // K04 · con una persona elegida está el botón de gestiones
         r.conPanel = cuatro();
         document.querySelector('#portalDash .portal-x').click();   // la ✕ de la cabecera
         r.cerro = !document.getElementById('portalOverlay').classList.contains('show') && !DASH;
@@ -1259,7 +1273,8 @@ PRUEBAS.caso('🔒 P423 · y por «Administrador» de la portada: sin perfil com
      `portalAutoLoginSupervisor`, que muestra `#portalDash` antes de la respuesta SIN pasar por `openPortalGate` (que desde P431 esconde
      lo pintado, `dashCromoSoltar`). En P431 el caso anterior pasó a medir la carga de una pestaña, donde protegen las dos, y su
      discriminador saca las dos: sacar sólo estas tres líneas no ponía nada en rojo (el verificador lo corrió sobre 188 casos: el mismo
-     rojo ajeno con y sin ellas). Éste les devuelve su discriminador propio. */
+     rojo ajeno con y sin ellas). Éste les devuelve su discriminador propio.
+     ⚠️ K04 (P442) · como en el caso anterior, el panel que se cierra tiene a una persona elegida: es donde está el botón de gestiones. */
   const CUATRO = ['#visorCabBtn', '#admFab', '#gestFab .gest-fab-main', '#gestFabInfoBtn'];
   const TRES = '  try { visorPintar(); } catch(e){}\n  try { dashUpdateGestFab(); } catch(e){}\n  try { dashUpdateAdmFab(); } catch(e){}\n';
   const alcanza = el => { const b = el.getBoundingClientRect(); if (b.width < 1 || b.height < 1) return false;
@@ -1275,11 +1290,12 @@ PRUEBAS.caso('🔒 P423 · y por «Administrador» de la portada: sin perfil com
       p423TelefonoDelAdmin({ empresa: P423_EMP, vista: 'medico' });   // una vista con gestiones
       setProfile({ nombre: P423_PERFIL.nombre, empresa: P423_EMP });   // sin perfil completo: no hay pestañas y la ✕ lleva a la portada
       r.sinPestanas = !perfilCompleto(getProfile()) && admPestanas() === '';
-      e.auto = p423Responde;
+      e.auto = p423ConUnaFila;
       r.abrio = admAbrirAlArrancar(false);
       await p423Espera(() => !!DASH && !!DASH.visor, 4000);
       await p423Espera(() => !document.getElementById('portalDash').hasAttribute('inert'));
       await p423Tic(80);
+      dashGoPerson(P423_UNO); await p423Tic();   // K04 · con una persona elegida está el botón de gestiones
       r.conPanel = cuatro();
       document.querySelector('#portalDash .portal-x').click();   // la ✕ de la cabecera
       r.portada = document.getElementById('splashOv').classList.contains('show') && !DASH;

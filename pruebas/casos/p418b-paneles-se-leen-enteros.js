@@ -207,21 +207,30 @@ PRUEBAS.caso('🔴 el visor del administrador: con letra «Muy grande» el resum
   PRUEBAS.cierto(sab.some(x => /visorResumen/.test(x)), 'DISCRIMINADOR · sin envolver, el resumen se apila');
 });
 
-PRUEBAS.caso('🔴 el botón de gestiones no tapa el final del panel del médico, con letra Normal y «Muy grande» (375)', () => {
+PRUEBAS.caso('🔴 el botón de gestiones (y, con el inicio, la botonera) no tapa el final del panel del médico, con letra Normal y «Muy grande» (375)', () => {
   if (p418pSaltea()) return;
   /* Medido en la 7.73: tapaba los últimos 27 px con letra Normal y 39 con «Muy grande». El derecho lo da
-     `dashGestFabLugar` (el alto medido del botón en `--gest-fab-alto`) y `#portalDash.con-gest-fab .dash-scroll`. */
-  const solapa = ovl => { const sc = document.getElementById('dashScroll'), fab = document.getElementById('gestFab');
+     `dashGestFabLugar` (el alto medido del botón en `--gest-fab-alto`) y `#portalDash.con-gest-fab .dash-scroll`.
+     K04 (P442) · el servicio médico abre con su inicio, y su zona de abajo es la botonera (`#hseqBar`, decisión de Franco, D2): la
+     mide el mismo `dashGestFabLugar` (`--hseq-bar-alto`) y le deja lugar `#portalDash.con-hseq-bar .dash-scroll`. El botón de
+     gestiones vuelve con una persona elegida (`dashGoPerson`, el toque de la lista), y ahí se mide como antes. */
+  const solapa = sel => ovl => { const sc = document.getElementById('dashScroll'), fab = document.querySelector(sel);
     sc.scrollTop = sc.scrollHeight;
     const ult = [...sc.querySelectorAll('*')].filter(p418pVisible).reduce((a, e) => Math.max(a, e.getBoundingClientRect().bottom), 0);
     const f = fab.getBoundingClientRect(); sc.scrollTop = 0;
     return { visible: f.height > 0, solapa: ult - f.top }; };
+  const persona = () => { const r = (DASH.registros || []).find(x => x.persona); if (r) dashGoPerson(r.persona); };
   [1, 3].forEach(n => {
-    const r = p418pPanel('medico', { nivel: n }, solapa);
-    PRUEBAS.cierto(r.visible, 'guarda: con letra ' + n + ' el botón de gestiones está');
+    const b = p418pPanel('medico', { nivel: n }, solapa('#hseqBar'));
+    PRUEBAS.cierto(b.visible, 'guarda: con letra ' + n + ' la botonera del inicio está');
+    PRUEBAS.comoMucho(b.solapa, 1, '🔴 con letra ' + n + ', lo último del panel queda arriba de la botonera · se pisan ' + Math.round(b.solapa) + ' px');
+    const r = p418pPanel('medico', { nivel: n, despues: persona }, solapa('#gestFab'));
+    PRUEBAS.cierto(r.visible, 'guarda: con letra ' + n + ' y una persona elegida, el botón de gestiones está');
     PRUEBAS.comoMucho(r.solapa, 1, '🔴 con letra ' + n + ', lo último del panel queda arriba del botón · se pisan ' + Math.round(r.solapa) + ' px');
   });
-  const sab = p418pPanel('medico', { nivel: 3, sabotaje: '#portalDash.con-gest-fab .dash-scroll { padding-bottom: 2.2rem !important; }' }, solapa);
+  const sabB = p418pPanel('medico', { nivel: 3, sabotaje: '#portalDash.con-hseq-bar .dash-scroll { padding-bottom: 2.2rem !important; }' }, solapa('#hseqBar'));
+  PRUEBAS.cierto(sabB.solapa > 1, 'DISCRIMINADOR · con un margen fijo, la botonera tapa el final · ' + Math.round(sabB.solapa) + ' px');
+  const sab = p418pPanel('medico', { nivel: 3, despues: persona, sabotaje: '#portalDash.con-gest-fab .dash-scroll { padding-bottom: 2.2rem !important; }' }, solapa('#gestFab'));
   PRUEBAS.cierto(sab.solapa > 1, 'DISCRIMINADOR · con el margen fijo de antes, el botón tapa el final · ' + Math.round(sab.solapa) + ' px');
 });
 

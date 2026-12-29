@@ -126,10 +126,14 @@ PRUEBAS.caso('⚠️ `simEntrar` manda la credencial · A15, por sexta vez', () 
   } catch (e) { window.dashRequest = oReq; window.showToast = oToast; window.simSalir = oSalir; DASH = prevDash; SIMUL = prevSim; throw e; }
 });
 
-PRUEBAS.caso('⚠️ ZD · cada panel de la demostración dice QUÉ HACE, y el inicio es otra pantalla', () => {
+PRUEBAS.caso('⚠️ ZD · cada panel de la demostración dice que es un ejemplo y de qué panel, en un renglón; qué hace cada uno se lee donde se elige', () => {
   /* Pedido de Franco: "en cada panel de ver demostración, pone una descripción de que hace ese
      panel, aclarando que es la parte estadística y de accionar, que por otro lado también hay un
      panel de inicio con otras cosas".
+     ⚠️ K04 (P442) · decisión de Franco (D2): la caja pasó a UN renglón («Ejemplo con datos de muestra · {panel}», `ini_ejemplo`).
+     Sus dos párrafos eran 251 px a 375 y dejaban el inicio del panel debajo de la primera pantalla. Qué hace cada panel y la
+     aclaración del panel de inicio (`pg_desc_*`, `pg_desc_inicio`) se siguen leyendo donde se elige el panel (`portalMode`, con
+     `demoDescClave`): eso lo mide el caso siguiente.
      Se entra por `demoDescBloque()`, que es lo que llama `renderDash()` de verdad — no se arma el
      HTML a mano (R17). El discriminador está en el último caso del archivo. */
   const antes = (typeof DASH !== 'undefined') ? DASH : undefined;
@@ -137,13 +141,14 @@ PRUEBAS.caso('⚠️ ZD · cada panel de la demostración dice QUÉ HACE, y el i
     const vistas = ['empleado','supervisor','medico','hseq'];
     const html = vistas.map(v => { DASH = { demoMode:true, vista:v }; return demoDescBloque(); });
     html.forEach((h, i) => {
-      PRUEBAS.cierto(h.indexOf('demo-desc') >= 0, 'la vista ' + vistas[i] + ' tiene su bloque');
-      PRUEBAS.cierto(h.indexOf('dd-n') >= 0,
-        '⚠️ y la aclaración del panel de inicio, que va en las CUATRO — es lo que evita que alguien ' +
-        'confunda el panel con la app entera');
+      const d = document.createElement('div'); d.innerHTML = h;
+      PRUEBAS.cierto(h.indexOf('demo-desc') >= 0, 'la vista ' + vistas[i] + ' tiene su caja');
+      PRUEBAS.igual(d.textContent, t('ini_ejemplo', { v: vistaLabel(vistas[i]) }),
+        'K04 · y dice que es un ejemplo, y de qué panel, en un renglón: «' + t('ini_ejemplo', { v: vistaLabel(vistas[i]) }) + '»');
+      PRUEBAS.igual(d.querySelectorAll('.dd-d, .dd-n').length, 0, 'K04 · sin los dos párrafos: se leen donde se elige el panel');
     });
     PRUEBAS.igual(new Set(html).size, 4,
-      '⚠️ cuatro descripciones DISTINTAS: si dos vistas dijeran lo mismo, el bloque no informaría nada');
+      '⚠️ cuatro cajas DISTINTAS: si dos vistas dijeran lo mismo, la caja no informaría de qué panel es');
     DASH = { demoMode:false, vista:'hseq' };
     PRUEBAS.igual(demoDescBloque(), '',
       '⚠️ y fuera de la demostración no va: a quien trabaja de verdad no se le explica dónde está parado');
