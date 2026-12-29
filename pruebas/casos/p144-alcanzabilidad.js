@@ -28,11 +28,206 @@ var P144_VIGILADAS = [
   'perfilMerge', 'loadSetupLists', 'listasCacheGuardar', 'listasCacheAplicar'
 ];
 
+function p144Segmentar(src){
+  /* P441 (2026-12-29) · EL LEXER DE `pruebas/despojador.py`, PORTADO. Parte el JS en tramos
+     [tipo, ini, fin, prof] (codigo, linea, bloque, cadena, plantilla, regex) y junta en `sinCerrar`
+     los literales que encontró sin cerrar. Lo decisivo es si una `/` abre un REGEX o DIVIDE, y eso
+     sale del último token significativo: regex después de un operador o puntuador, de un `}` de
+     BLOQUE, de un `)` que cierra la cabeza de un if/while/for/with y de return, typeof, case… ;
+     división después de un identificador, un número, una cadena, un template, `]`, `)` común o
+     `}` de objeto. Si cambia una regla acá, cambia igual en el .py: son el mismo lexer, y
+     `comparar-espejo.py` (de P441) falla si el espejo se despega en un solo tramo. */
+  const EXPR = new Set(['await', 'case', 'default', 'delete', 'do', 'else', 'extends', 'in',
+                        'instanceof', 'new', 'return', 'throw', 'typeof', 'void', 'yield']);
+  const CONTROL = new Set(['if', 'while', 'for', 'with']);
+  const BLOQUE = new Set(['else', 'do', 'try', 'finally']);
+  const reId = /[\p{L}\p{Nl}_$#][\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}$\u200c\u200d]*/uy;
+  const reNum = /\.?\d(?:[eE][+-]|[\w.])*/y;
+  const reEsp = /[ \t\r\f\v\u00a0\ufeff\u2028\u2029]+/y;
+  const rePunt = />>>=|\.\.\.|===|!==|\*\*=|<<=|>>=|>>>|&&=|\|\|=|\?\?=|=>|==|!=|<=|>=|&&|\|\||\?\?|\?\.|\+\+|--|\+=|-=|\*=|%=|&=|\|=|\^=|\*\*|<<|>>/y;
+  const reFlags = /[\w$]*/y;
+  const out = [], sinCerrar = [], n = src.length;
+  const V = ['v', '', false], PUNTO = ['punto', '', false];
+  let prev = null, prof = 0, cod = 0, k = 0;
+  const parens = [], llaves = [];
+  const emitir = (tipo, a, b, p) => { if (b > a) out.push([tipo, a, b, p]); };
+  const en = (re, i) => { re.lastIndex = i; const m = re.exec(src); return m ? m[0] : null; };
+  const regexPermitido = () => {
+    if (prev === null) return true;
+    const t = prev[0];
+    if (t === 'e') return true;
+    if (t === 'id') return EXPR.has(prev[1]) && !prev[2];
+    if (t === ')') return prev[2];
+    if (t === '}') return prev[1] === 'bloque';
+    return false;
+  };
+  const tipoDeLlave = () => {
+    if (prev === null) return 'bloque';
+    const t = prev[0];
+    if (t === ')' || t === '}') return 'bloque';
+    if (t === 'id') {
+      if (prev[2]) return 'obj';
+      if (BLOQUE.has(prev[1])) return 'bloque';
+      if (EXPR.has(prev[1])) return 'obj';
+      return 'bloque';
+    }
+    if (t === 'e' && (prev[1] === '=>' || prev[1] === ';' || prev[1] === '{')) return 'bloque';
+    return 'obj';
+  };
+  const cadena = j => {          // [fin, cerrada]
+    const q = src[j]; let i = j + 1;
+    while (i < n) {
+      const c = src[i];
+      if (c === '\\') { i += 2; continue; }
+      if (c === q) return [i + 1, true];
+      if (c === '\n') return [i, false];
+      i++;
+    }
+    return [n, false];
+  };
+  const regex = j => {           // [fin, cerrado]
+    let i = j + 1, clase = false;
+    while (i < n) {
+      const c = src[i];
+      if (c === '\\') { if (src[i + 1] === '\n') return [i + 1, false]; i += 2; continue; }
+      if (c === '\n') return [i, false];
+      if (clase) { if (c === ']') clase = false; }
+      else if (c === '[') clase = true;
+      else if (c === '/') { reFlags.lastIndex = i + 1; reFlags.exec(src); return [reFlags.lastIndex, true]; }
+      i++;
+    }
+    return [n, false];
+  };
+  const plantilla = i => {       // [fin, 'cierra' | 'sustitucion' | 'corto']
+    while (i < n) {
+      const c = src[i];
+      if (c === '\\') { i += 2; continue; }
+      if (c === '`') return [i + 1, 'cierra'];
+      if (c === '$' && src[i + 1] === '{') return [i + 2, 'sustitucion'];
+      i++;
+    }
+    return [n, 'corto'];
+  };
+  while (k < n) {
+    const c = src[k];
+    if (c === '\n') { k++; continue; }
+    let m = en(reEsp, k);
+    if (m) { k += m.length; continue; }
+    if (c === '/' && src[k + 1] === '/') {
+      emitir('codigo', cod, k, prof);
+      let e = src.indexOf('\n', k); if (e < 0) e = n;
+      emitir('linea', k, e, prof); cod = k = e; continue;
+    }
+    if (c === '/' && src[k + 1] === '*') {
+      emitir('codigo', cod, k, prof);
+      let e = src.indexOf('*/', k + 2);
+      if (e < 0) { sinCerrar.push(['bloque', k]); e = n; } else e += 2;
+      emitir('bloque', k, e, prof); cod = k = e; continue;
+    }
+    if (c === "'" || c === '"') {
+      emitir('codigo', cod, k, prof);
+      const [e, ok] = cadena(k);
+      if (!ok) sinCerrar.push(['cadena', k]);
+      emitir('cadena', k, e, prof); cod = k = e; prev = V; continue;
+    }
+    if (c === '`') {
+      emitir('codigo', cod, k, prof);
+      const [e, como] = plantilla(k + 1);
+      emitir('plantilla', k, e, prof + 1); cod = k = e;
+      if (como === 'sustitucion') { llaves.push('tpl'); prof++; prev = ['e', '${', false]; }
+      else { if (como === 'corto') sinCerrar.push(['plantilla', k]); prev = V; }
+      continue;
+    }
+    if (c === '/') {
+      if (regexPermitido()) {
+        const [e, ok] = regex(k);
+        if (ok) { emitir('codigo', cod, k, prof); emitir('regex', k, e, prof); cod = k = e; prev = V; continue; }
+        sinCerrar.push(['regex', k]);
+      }
+      if (src[k + 1] === '=') { k += 2; prev = ['e', '/=', false]; } else { k++; prev = ['e', '/', false]; }
+      continue;
+    }
+    m = en(reId, k);
+    if (m) { prev = ['id', m, prev !== null && prev[0] === 'punto']; k += m.length; continue; }
+    if ((c >= '0' && c <= '9') || (c === '.' && src[k + 1] >= '0' && src[k + 1] <= '9')) {
+      k += en(reNum, k).length; prev = V; continue;
+    }
+    if (c === '{') { llaves.push(tipoDeLlave()); k++; prev = ['e', '{', false]; continue; }
+    if (c === '}') {
+      if (llaves.length && llaves[llaves.length - 1] === 'tpl') {
+        llaves.pop(); prof--;
+        emitir('codigo', cod, k, prof + 1);
+        const [e, como] = plantilla(k + 1);
+        emitir('plantilla', k, e, prof + 1); cod = k = e;
+        if (como === 'sustitucion') { llaves.push('tpl'); prof++; prev = ['e', '${', false]; }
+        else { if (como === 'corto') sinCerrar.push(['plantilla', k]); prev = V; }
+        continue;
+      }
+      prev = ['}', llaves.length ? llaves.pop() : 'bloque', false]; k++; continue;
+    }
+    if (c === '(') {
+      parens.push(prev !== null && prev[0] === 'id' && !prev[2] && CONTROL.has(prev[1]));
+      k++; prev = ['e', '(', false]; continue;
+    }
+    if (c === ')') { prev = [')', '', parens.length ? parens.pop() : false]; k++; continue; }
+    if (c === ']') { k++; prev = V; continue; }
+    m = en(rePunt, k);
+    if (m) {
+      k += m.length;
+      if (m === '?.') {
+        if (src[k] >= '0' && src[k] <= '9') { k--; prev = ['e', '?', false]; } else prev = PUNTO;
+      } else if (m === '++' || m === '--') prev = V;
+      else prev = ['e', m, false];
+      continue;
+    }
+    if (c === '.') { k++; prev = PUNTO; continue; }
+    k++; prev = ['e', c, false];
+  }
+  emitir('codigo', cod, n, prof);
+  if (prof) sinCerrar.push(['plantilla', n]);
+  return { tramos: out, sinCerrar: sinCerrar };
+}
+
 function p144SinComentarios(txt){
   /* Los comentarios de este archivo CITAN funciones muertas para explicar que lo están: contarlos
      como aristas sería medir la propia prosa. Y de `//` sólo se quita el que abre la línea, para
      no comerse las URLs. */
-  return String(txt).replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, '');
+  // ⚠️ P441 (2026-12-29) · QUÉ ES COMENTARIO LO DECIDE `p144Segmentar`, NO DOS REGEX. (Esta nota va
+  // en comentarios de línea a propósito: nombra la secuencia que cierra un comentario de bloque, y
+  // adentro de uno lo cortaría.) Antes era
+  //   .replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, '')
+  // ciego a cadenas, templates y regex: un `/*` dentro de un literal (`'image/*'`, `/[/*]/`) o
+  // dentro de un `//` abría un comentario que no existía y se comía el código hasta el próximo
+  // `*/`; una línea de template que empezara con `//` se borraba. Es el mismo punto ciego que el de
+  // `orden-declaracion.py` (R16).
+  // Lo que NO cambió, a propósito: la POLÍTICA de este espejo. El comentario de bloque sigue siendo
+  // UN espacio (sin sus saltos: las líneas se juntan, como antes, y `L` se arma sobre eso) y el `//`
+  // se quita sólo si abre la línea, con su sangrado. Medido sobre la 7.87 y la 7.88: la salida no
+  // cambia (no había disparadores vivos). Devuelve el texto; los literales sin cerrar quedan en
+  // `p144SinComentarios.sinCerrar` y `p144Grafo` los pasa en `sinCerrar`.
+  const s = String(txt), seg = p144Segmentar(s), out = [];
+  let lineaVacia = true;     // lo emitido desde el último salto es sólo espacio o tabulador
+  seg.tramos.forEach(tr => {
+    const tipo = tr[0], a = tr[1], b = tr[2];
+    if (tipo === 'bloque') { out.push(' '); return; }
+    if (tipo === 'linea' && lineaVacia) {
+      // `^[ \t]*\/\/.*$` → '': se va el comentario y el sangrado ya emitido, sin pasar el salto.
+      while (out.length && /[ \t]$/.test(out[out.length - 1])) {
+        const r = out[out.length - 1].replace(/[ \t]+$/, '');
+        if (r) { out[out.length - 1] = r; break; }
+        out.pop();
+      }
+      return;
+    }
+    const x = s.slice(a, b);
+    out.push(x);
+    const nl = x.lastIndexOf('\n');
+    const resto = nl < 0 ? x : x.slice(nl + 1);
+    if (nl >= 0) lineaVacia = !/[^ \t]/.test(resto);
+    else if (/[^ \t]/.test(resto)) lineaVacia = false;
+  });
+  p144SinComentarios.sinCerrar = seg.sinCerrar;
+  return out.join('');
 }
 
 function p144Grafo(src){
@@ -95,7 +290,8 @@ function p144Grafo(src){
     if (cubiertas[i] || !L[i].trim()) continue;
     (L[i].match(/[A-Za-z_$][\w$]*/g) || []).forEach(v => { if (esFn[v]) raices[v] = 1; });
   }
-  return { llama: llama, raices: Object.keys(raices), nombres: nombres };
+  return { llama: llama, raices: Object.keys(raices), nombres: nombres,
+           sinCerrar: p144SinComentarios.sinCerrar || [] };
 }
 
 function p144Vivas(g, quitar){
@@ -120,6 +316,8 @@ PRUEBAS.caso('🔴 el camino del alta y el login es ALCANZABLE, no sólo está e
   const g = p144Grafo(src);
   PRUEBAS.alMenos(g.nombres.length, 800, 'guarda: el grafo se armó (si el parser falla, todo daría muerto)');
   PRUEBAS.alMenos(g.raices.length, 50, 'guarda: hay raíces reales');
+  PRUEBAS.igual(g.sinCerrar.map(x => x[0] + '@' + x[1]).join(', '), '',
+    'guarda (P441): el despojador no perdió la fase · un literal sin cerrar en JS válido quiere decir que leyó mal una `/`');
   const vivas = p144Vivas(g);
   const muertas = P144_VIGILADAS.filter(n => g.llama[n] !== undefined && !vivas[n]);
   PRUEBAS.igual(muertas.join(', '), '',

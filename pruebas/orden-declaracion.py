@@ -100,13 +100,65 @@ import sys
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
+# El lexer vive al lado (`despojador.py`). Se agrega la carpeta a mano porque con `python -I` (o
+# `-P`) la carpeta del script NO entra sola en sys.path, y un ImportError aca es mejor que nada.
+sys.path.insert(0, AQUI)
+import despojador  # noqa: E402
+
 IDX = os.path.normpath(os.path.join(AQUI, "..", "index.html"))
+# Se puede apuntar a otra copia, igual que en alcanzabilidad.py:
+#     python pruebas/orden-declaracion.py --archivo /ruta/a/otro/index.html
+# Es lo que permite comparar dos versiones sin moverlas (P441: la 7.87 contra la 7.88).
+if "--archivo" in sys.argv:
+    IDX = sys.argv[sys.argv.index("--archivo") + 1]
 PROF_MAX = 3
 
 
+def despojar(s, html=True):
+    """Lo mismo que `sin_comentarios`, y ademas la lista de literales que el lexer encontro SIN
+    CERRAR (`despojador.Fallo`). En JS valido esa lista es vacia: si no lo es, el lexer perdio la
+    fase en algun lado y `cargar()` frena en vez de dar un numero.
+
+    ⚠️ P441 (2026-12-29) · POR QUE CAMBIO. La version anterior era una maquina de estados que
+    conocia comentarios y cadenas pero NO los literales de regex. `buscarNorm()` tiene
+    `/['\\u2019\\u02BC´`.]/g`: la comilla de adentro abria una cadena que no existia, y desde ahi el
+    despojador leia AL REVES —el codigo como cadena, las cadenas como codigo— hasta que otra
+    comilla le devolvia la fase por casualidad: en la 7.88, de la linea 26604 a la ~35588; en la
+    7.87, de la 26417 al final del archivo. Resultado: la 7.87 daba 16 hallazgos y la 7.88, 8:
+    ocho INVENTADOS, sin error. Y la 7.88 tampoco estaba bien: daba los 8 nombres correctos pero
+    atribuia TAREAS a `renderAptitud()`, que solo la nombra en un comentario («QUIEN RESTRINGE
+    TAREAS»), porque seguia desfasada por otro regex, `/"/g`, entre la 30235 y la 35573. El mismo
+    mecanismo puede tapar un hallazgo real (lo muestra `r16/d01` en los discriminadores).
+    Ahora el lexer es `despojador.segmentar()`: decide si una `/` abre un regex o divide mirando
+    el ultimo token significativo, y sabe de clases `[...]`, escapes, templates con `${}`
+    anidados y comentarios con comillas. Fuera de los <script> no lexea JS: el <style> se lee
+    como CSS (solo se le quitan los /* */) y el HTML queda como esta.
+    Lo que NO cambio, a proposito: QUE se quita y COMO se reemplaza. `//...` se borra hasta el
+    salto; `/* ... */` queda como un espacio mas un espacio por caracter interior (los saltos se
+    conservan); las cadenas, los templates y los regex quedan tal cual. Medido sobre la 7.88 y la
+    7.87: con los cuatro regex con comilla neutralizados (mismo largo), la salida es identica a la
+    del despojador viejo byte a byte en el archivo entero, y el informe tambien.
+    `html=False` lee el texto entero como JS: es para correr el barrido sobre un `.js` suelto (los
+    discriminadores de P441), que el despojador viejo tambien leia entero como JS."""
+    tramos, fallos = despojador.segmentar(s, html=html)
+    out = []
+    for tipo, a, b, _p in tramos:
+        if tipo == "linea":
+            continue
+        if tipo == "bloque":
+            # `b - a >= 4`: un `/*/` sin cerrar al final mide 3 y no tiene `*/` propio.
+            cerrado = b - a >= 4 and s[b - 2:b] == "*/"
+            interior = s[a + 2:b - 2] if cerrado else s[a + 2:b]
+            out.append(" " + re.sub(r"[^\n]", " ", interior))
+            continue
+        out.append(s[a:b])
+    return "".join(out), fallos
+
+
 def sin_comentarios(s):
-    """Quita comentarios respetando cadenas, PRESERVANDO los saltos de linea para que los
-    numeros de linea que este barrido reporta sigan siendo los del archivo real.
+    """Quita comentarios respetando cadenas Y REGEX, PRESERVANDO los saltos de linea para que los
+    numeros de linea que este barrido reporta sigan siendo los del archivo real. El trabajo lo
+    hace `despojar()`; esto devuelve solo el texto.
 
     ⚠️ POR QUE ESTA ACA. Hasta el 2026-10-09 este barrido leia el archivo CRUDO, y 7 de sus 19
     hallazgos eran FALSOS POSITIVOS por comentario: `DASH` en `empFlush()`, `TAREAS` en
@@ -117,49 +169,29 @@ def sin_comentarios(s):
     que no ve lo que falta, y el dia que marque un orden de declaracion real nadie lo va a mirar.
     Ademas arregla de paso el conteo de llaves de `funciones()`: una `{` dentro de un comentario
     desincronizaba el cuerpo, que es el defecto que ya mordio a otros dos barridos del repo.
-    ⚠️ Lo que NO hace: no toca las llaves dentro de CADENAS. Una `{` en un template literal sigue
-    desincronizando el conteo. Es el hueco conocido de este script, no se midio cuanto pesa."""
-    out, i, n, estado = [], 0, len(s), None
-    while i < n:
-        c, d = s[i], (s[i + 1] if i + 1 < n else "")
-        if estado is None:
-            # Una barra ESCAPADA no abre comentario: esta rama es la que faltaba y el verificador la
-            # midio. Fuera de una cadena, un `\` antes de `/` solo aparece dentro de un literal de
-            # regex, y el despojador no los modela: `if (/EdgiOS|Edg\//.test(ua)) …` entraba en
-            # estado "linea" y SE COMIA el resto de la linea, incluido codigo. Con el discriminador
-            # ejecutado quedo probado que podia HACER DESAPARECER un hallazgo real de R16 — una
-            # lectura en zona muerta en una de esas lineas dejaba de verse, o sea el script quedaba
-            # PEOR que antes para ese caso. Cinco sitios en el index.html vivo.
-            if c == "/" and s[i - 1:i] == "\\":
-                out.append(c); i += 1; continue
-            if c == "/" and d == "/":
-                estado = "linea"; i += 2; continue
-            if c == "/" and d == "*":
-                estado = "bloque"; out.append(" "); i += 2; continue
-            if c in ('"', "'", "`"):
-                estado = c; out.append(c); i += 1; continue
-            out.append(c); i += 1; continue
-        if estado == "linea":
-            if c == "\n":
-                estado = None; out.append("\n")
-            i += 1; continue
-        if estado == "bloque":
-            if c == "*" and d == "/":
-                estado = None; i += 2; continue
-            out.append("\n" if c == "\n" else " "); i += 1; continue
-        if c == "\\":
-            out.append(c); out.append(d); i += 2; continue
-        out.append(c)
-        if c == estado:
-            estado = None
-        i += 1
-    return "".join(out)
+    ⚠️ La barra escapada (`if (/EdgiOS|Edg\\//.test(ua))`, que el despojador viejo leia como
+    comentario y le hacia comerse media linea) ya no necesita un parche propio: el lexer sabe que
+    eso es un regex. El autochequeo de `cargar()` que la vigila se conserva igual.
+    ⚠️ Lo que NO hace: no toca las llaves dentro de CADENAS. Una `{` en una cadena sigue
+    desincronizando el conteo de `funciones()`. Es el hueco conocido de este script; P441 lo midio
+    sobre la 7.87 y la 7.88 (0 funciones con el cuerpo corrido, los mismos 8 hallazgos, con
+    `peso-llaves.py` de P441) y no lo cambio."""
+    return despojar(s)[0]
 
 
 def cargar(ruta):
     crudo = io.open(ruta, encoding="utf-8", errors="replace").read()
-    limpio = sin_comentarios(crudo)
+    limpio, fallos = despojar(crudo, html=not ruta.lower().endswith(".js"))
     assert limpio.count("\n") == crudo.count("\n"), "el despojador corrio las lineas"
+    # ⚠️ AUTOCHEQUEO DE FASE (P441). El despojador viejo no tenia como saber que habia perdido la
+    # fase: seguia y daba un numero. En JS valido no hay cadenas, regex ni templates sin cerrar, asi
+    # que si el lexer encuentra uno, lo mas probable es que haya leido mal una `/` y este por
+    # informar sobre texto que no es el codigo. Se frena con la linea, para ir a mirar ahi.
+    # El discriminador de esto esta en `discriminadores/` (un archivo con el regex que el lexer no
+    # puede decidir bien tiene que hacer saltar este assert, no pasar en silencio).
+    assert not fallos, (
+        "el despojador perdio la fase: literales SIN CERRAR en el JS (tipo, linea): %s"
+        % [(f.tipo, despojador.linea_de(crudo, f.pos)) for f in fallos[:8]])
     # ⚠️ AUTOCHEQUEO · el assert de arriba NO ve el defecto que importa: la rama "linea" conserva el
     # salto, asi que comerse media linea de codigo deja el conteo intacto. Esto mira el sintoma
     # directo: una linea con `\/` cuyo limpio quedo mas corto que el crudo hasta esa barra.

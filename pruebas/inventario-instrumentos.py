@@ -24,12 +24,20 @@ Uso:  python3 pruebas/inventario-instrumentos.py            → resumen + lista
 ⚠️ Es una heurística sobre texto. Un caso que llama a un helper del propio archivo que lee la
 fuente cuenta como «lee la fuente» sólo si el helper está en el mismo archivo (se resuelve un nivel).
 """
-import io, os, re, sys, json, glob
+import io, os, re, sys, json, glob, bisect
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
+# El lexer vive al lado (`despojador.py`), el mismo de orden-declaracion.py y alcanzabilidad.py.
+sys.path.insert(0, AQUI)
+import despojador  # noqa: E402
+
 RAIZ = os.path.dirname(AQUI)
+# P441 · `--repo <carpeta>` apunta a otra copia del repo (su index.html y su pruebas/casos/), para
+# comparar dos versiones sin moverlas. Sin el argumento, lo de siempre.
+if '--repo' in sys.argv:
+    RAIZ = sys.argv[sys.argv.index('--repo') + 1]
 INDEX = os.path.join(RAIZ, 'index.html')
-CASOS = os.path.join(AQUI, 'casos')
+CASOS = os.path.join(AQUI, 'casos') if '--repo' not in sys.argv else os.path.join(RAIZ, 'pruebas', 'casos')
 
 # ── 1 · nombres de funciones reales de la app (para saber si un caso las LLAMA) ─────────────────
 def funciones_de_la_app():
@@ -44,63 +52,98 @@ def funciones_de_la_app():
     return nombres
 
 # ── 2 · partir un archivo en casos ───────────────────────────────────────────────────────────────
+class _Lexeado(object):
+    """Los tramos de un archivo (o de un cuerpo), con sus inicios para buscar por posicion."""
+    __slots__ = ('src', 'tramos', 'fallos', 'inicios')
+
+    def __init__(self, src):
+        self.src = src
+        self.tramos, self.fallos = despojador.segmentar(src)
+        self.inicios = [t[1] for t in self.tramos]
+
+
+_ULTIMO = [None]
+
+
+def _lexeado(src):
+    """Se lexea una vez por archivo: los helpers y los casos del mismo archivo lo reusan."""
+    if _ULTIMO[0] is None or _ULTIMO[0].src is not src:
+        _ULTIMO[0] = _Lexeado(src)
+    return _ULTIMO[0]
+
+
+def _cerrar(lx, desde, abre, cierra, prof):
+    """Desde `desde` (justo despues de un `abre` ya contado en `prof`), la posicion justo DESPUES
+    del `cierra` que deja la profundidad en cero, contando `abre`/`cierra` SOLO en el codigo (no en
+    comentarios, cadenas, templates ni regex; el codigo de un `${}` si cuenta, que esta
+    balanceado). Si no cierra, None."""
+    src, tramos = lx.src, lx.tramos
+    k = max(0, bisect.bisect_right(lx.inicios, desde) - 1)
+    while k < len(tramos):
+        tipo, a, b, _p = tramos[k]
+        if tipo == 'codigo':
+            for j in range(max(a, desde), b):
+                c = src[j]
+                if c == abre:
+                    prof += 1
+                elif c == cierra:
+                    prof -= 1
+                    if prof == 0:
+                        return j + 1
+        k += 1
+    return None
+
+
 def partir_casos(src):
     """Devuelve [(nombre, cuerpo)] para cada PRUEBAS.caso('…', …). Se sigue el paréntesis de
-    apertura hasta su cierre, ignorando comillas, plantillas, regex simples y comentarios."""
+    apertura hasta su cierre, ignorando comillas, plantillas, regex y comentarios.
+
+    ⚠️ P441 (2026-12-29) · EL CIERRE LO DECIDE EL LEXER. Esto tenia su propia maquina de estados,
+    que reconocia un regex solo por el CARACTER anterior: `return /'/.test(s)` o
+    `if (x) /"/.test(s)` (despues de una letra o de un `)`) se leian como division, la comilla de
+    adentro abria una cadena y el parentesis que cierra el caso quedaba adentro de ella: el cuerpo
+    se comia los casos siguientes y les robaba las senales. Es el mismo punto ciego que el de
+    orden-declaracion.py (R16). Ahora es `despojador.segmentar()`, una vez por archivo."""
     out = []
+    lx = _lexeado(src)
     for m in re.finditer(r"PRUEBAS\.caso\(\s*(['\"`])((?:\\.|(?!\1).)*)\1\s*,", src):
         nombre = m.group(2)
         i = m.end()
-        # buscar el paréntesis que cierra PRUEBAS.caso(
-        prof = 1; j = i; n = len(src)
-        estado = None  # None | "'" | '"' | '`' | '/'  | 'lc' (line comment) | 'bc' (block comment)
-        while j < n and prof > 0:
-            c = src[j]; d = src[j+1] if j + 1 < n else ''
-            if estado is None:
-                if c == '/' and d == '/': estado = 'lc'; j += 2; continue
-                if c == '/' and d == '*': estado = 'bc'; j += 2; continue
-                if c in ('"', "'", '`'): estado = c; j += 1; continue
-                if c == '/':
-                    # regex si lo anterior no es un valor
-                    k = j - 1
-                    while k >= 0 and src[k] in ' \t\n': k -= 1
-                    if k < 0 or src[k] in '(,=:[!&|?{};+-*%<>~^' or src[k-1:k+1] in ('=>',):
-                        estado = '/'; j += 1; continue
-                if c == '(': prof += 1
-                elif c == ')': prof -= 1
-                j += 1; continue
-            if estado == 'lc':
-                if c == '\n': estado = None
-                j += 1; continue
-            if estado == 'bc':
-                if c == '*' and d == '/': estado = None; j += 2; continue
-                j += 1; continue
-            if estado == '/':
-                if c == '\\': j += 2; continue
-                if c == '[':
-                    # clase de caracteres: saltar hasta ]
-                    j += 1
-                    while j < n and src[j] != ']':
-                        j += 2 if src[j] == '\\' else 1
-                    j += 1; continue
-                if c == '/' or c == '\n': estado = None
-                j += 1; continue
-            # cadena
-            if c == '\\': j += 2; continue
-            if c == estado: estado = None
-            j += 1
+        j = _cerrar(lx, i, '(', ')', 1)
+        if j is None:
+            j = len(src)     # sin cierre: como antes, hasta el final menos un caracter
         out.append((nombre, src[i:j-1]))
     return out
 
 def sin_comentarios_ni_cadenas(cuerpo):
     """Para buscar LLAMADAS: se sacan comentarios y el contenido de cadenas/regex, que es donde
-    aparecen nombres de funciones sin que nadie las llame."""
-    s = re.sub(r'/\*[\s\S]*?\*/', ' ', cuerpo)
-    s = re.sub(r'//[^\n]*', ' ', s)
-    s = re.sub(r"'(?:\\.|[^'\\\n])*'", "''", s)
-    s = re.sub(r'"(?:\\.|[^"\\\n])*"', '""', s)
-    s = re.sub(r'`(?:\\.|[^`\\])*`', '``', s)
-    return s
+    aparecen nombres de funciones sin que nadie las llame.
+
+    ⚠️ P441 (2026-12-29) · LO DECIDE EL LEXER, NO CUATRO REGEX EN FILA. La version anterior sacaba
+    primero los comentarios sin saber de cadenas —`'https://x'` perdia `//x'` y la comilla de
+    cierre, y un regex como `/^https?:\\/\\//` se comia el resto de su linea— y despues las cadenas
+    sin saber de regex ni de las otras comillas —en `"it's" + f('x')` la `'` de adentro se emparejaba
+    con la de `f('`, y la llamada desaparecia—. Mismo punto ciego que el de R16.
+    Lo que NO cambio: la salida de cada cosa. Un comentario queda como UN espacio; una cadena,
+    como sus dos comillas (`''` o `""`: los patrones de abajo miran la comilla, ver
+    `querySelector`); un template ENTERO —con sus `${}`, como antes— queda como ``; el regex, tal
+    cual (la version anterior tampoco lo tocaba, aunque esta nota siempre dijo que si)."""
+    lx = despojador.segmentar(cuerpo)[0]
+    out = []
+    for tipo, a, b, p in lx:
+        if p >= 1:
+            # Dentro de un template: su texto, sus `${}` y los templates anidados. Sale entero
+            # como `` una sola vez, al abrir el de afuera.
+            if p == 1 and tipo == 'plantilla' and cuerpo[a] == '`':
+                out.append('``')
+            continue
+        if tipo in ('linea', 'bloque'):
+            out.append(' ')
+        elif tipo == 'cadena':
+            out.append(cuerpo[a] * 2)
+        else:
+            out.append(cuerpo[a:b])
+    return ''.join(out)
 
 # ── 3 · señales ──────────────────────────────────────────────────────────────────────────────────
 TEXTO_OPS = r"(?:match|matchAll|test|exec|indexOf|lastIndexOf|includes|search|slice|substring|split|replace|replaceAll)"
@@ -126,22 +169,15 @@ TOCA_VIVO_FIJO = [
 ]
 
 def cuerpo_por_llaves(src, ini):
-    """Desde la llave de apertura en `ini`, devuelve el cuerpo hasta su cierre (aprox.: ignora
-    llaves dentro de cadenas simples)."""
-    prof = 0; j = ini; n = len(src); estado = None
-    while j < n:
-        c = src[j]
-        if estado:
-            if c == '\\': j += 2; continue
-            if c == estado: estado = None
-            j += 1; continue
-        if c in ('"', "'", '`'): estado = c
-        elif c == '{': prof += 1
-        elif c == '}':
-            prof -= 1
-            if prof == 0: return src[ini + 1:j]
-        j += 1
-    return src[ini + 1:]
+    """Desde la llave de apertura en `ini`, devuelve el cuerpo hasta su cierre.
+
+    ⚠️ P441 (2026-12-29) · antes era aproximado: ignoraba las llaves dentro de cadenas simples,
+    pero no sabia de comentarios (un `it's` en un `//` abria una cadena), ni de regex (`/'/`), ni de
+    los `${}` de un template. Ahora cuenta solo las llaves del CODIGO, segun el lexer."""
+    j = _cerrar(_lexeado(src), ini + 1, '{', '}', 1)
+    if j is None:
+        return src[ini + 1:]
+    return src[ini + 1:j - 1]
 
 def senales(cuerpo, app_fns, helpers, nivel=0):
     """(lee, vivo) de un cuerpo. Los helpers del archivo se resuelven un nivel."""
@@ -162,6 +198,15 @@ def senales(cuerpo, app_fns, helpers, nivel=0):
 
 def analizar_archivo(ruta, app_fns):
     src = io.open(ruta, encoding='utf-8').read()
+    # ⚠️ AUTOCHEQUEO DE FASE (P441), el mismo de orden-declaracion.py y alcanzabilidad.py: en JS
+    #    valido no hay cadenas, regex ni templates sin cerrar. Si el lexer encuentra uno en el
+    #    ARCHIVO, leyo mal una `/` y los cuerpos de los casos que siguen estan corridos: se frena
+    #    con el archivo y la linea en vez de clasificar. Solo sobre el archivo entero: un cuerpo
+    #    suelto puede estar cortado a proposito (un helper flecha se lee hasta el fin de su linea).
+    fallos = _lexeado(src).fallos
+    assert not fallos, (
+        'el despojador perdio la fase en %s: literales SIN CERRAR (tipo, linea): %s'
+        % (os.path.basename(ruta), [(f.tipo, despojador.linea_de(src, f.pos)) for f in fallos[:8]]))
     # helpers del archivo: (lee, vivo) de cada uno, para propagar las dos señales un nivel
     helpers = {}
     for m in re.finditer(r'(?:^|\n)\s*(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*\{', src):

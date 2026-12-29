@@ -79,6 +79,11 @@ import sys
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
+# El lexer vive al lado (`despojador.py`), el mismo que usa orden-declaracion.py. Se agrega la
+# carpeta a mano porque con `python -I` la carpeta del script no entra sola en sys.path.
+sys.path.insert(0, AQUI)
+import despojador  # noqa: E402
+
 IDX = os.path.normpath(os.path.join(AQUI, "..", "index.html"))
 # Se puede apuntar a otra copia: `python pruebas/alcanzabilidad.py --archivo /tmp/viejo.html`.
 # Es lo que permite el DISCRIMINADOR HISTORICO — correrlo contra el commit anterior a
@@ -165,7 +170,7 @@ def funciones(L):
 
 
 def sin_comentarios(txt):
-    """Un comentario que nombra una funcion no la mantiene viva. Este archivo tiene
+    r"""Un comentario que nombra una funcion no la mantiene viva. Este archivo tiene
        comentarios larguisimos que citan funciones muertas justamente para explicar
        que estan muertas: contarlos como aristas seria medir la propia prosa.
 
@@ -177,14 +182,70 @@ def sin_comentarios(txt):
 
        De los `//` solo se quita el que ABRE la linea: uno al final se comeria las
        URLs (`https://...`), y perder una arista real es el error caro — daria por
-       muerta una funcion que si se usa."""
-    txt = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), txt, flags=re.S)
-    # ⚠️ `[ \t]*` y NO `\s*`: en Python `\s` incluye el salto de linea, asi que `^\s*//`
-    #    se traga los saltos ANTERIORES y el texto pierde lineas. Medido: 151 lineas
-    #    menos, que corre todos los numeros y desalinea `cubiertas` — el barrido pasaba
-    #    a ver 454 raices que en realidad viven dentro de una funcion.
-    txt = re.sub(r"(?m)^[ \t]*//.*$", "", txt)
-    return txt
+       muerta una funcion que si se usa.
+
+       ⚠️ P441 (2026-12-29) · LOS COMENTARIOS LOS DECIDE UN LEXER, NO UNA REGEX. Hasta
+       aca esto eran dos `re.sub` que no sabian de cadenas, templates ni regex:
+         · un `/*` DENTRO de un literal —`accept = 'image/*'`, `/[/*]/`— o dentro de un
+           comentario de linea —`// se tapa con /* ... */`— abria un comentario que no
+           existia y se comia el codigo hasta el proximo `*/`, con todas sus aristas;
+         · una linea de un template que empezara con `//` se borraba como comentario.
+       Es la misma familia que el regex con comillas de orden-declaracion.py: el
+       despojador no distinguia un literal de un comentario. Medido sobre la 7.87 y la
+       7.88: no habia ningun disparador vivo (el unico `*/` dentro de un literal es el
+       regex `/\*\*(.+?)\*\*/g`, sin un `/*` abierto antes), asi que la salida no cambia;
+       el defecto era latente y lo muestran los discriminadores de P441 (`alcanzabilidad/a01`
+       a `a03`: el original da por muerta una funcion viva).
+       Lo que NO cambio, a proposito: la POLITICA. El `/* */` se reemplaza por sus
+       saltos de linea (ni un espacio mas); el `//` se borra solo si abre la linea (con
+       la linea entera, como antes), y el `//` al final de una linea de codigo SE QUEDA,
+       aunque ahora se lo podria distinguir de una URL: sacarlo cambiaria lo que este
+       barrido mide (las funciones citadas solo en un comentario final pasarian a
+       muertas) y eso es una decision aparte, no un arreglo del despojador.
+
+       El trabajo lo hace `despojar()`, que ademas devuelve los literales sin cerrar."""
+    return despojar(txt)[0]
+
+
+def despojar(txt):
+    """(texto sin comentarios, literales SIN CERRAR que encontro el lexer). La lista es vacia en
+       JS valido; `analizar()` frena si no lo es."""
+    tramos, fallos = despojador.segmentar(txt)
+    out = []          # pedazos del texto de salida
+    linea_vacia = True  # lo emitido desde el ultimo salto es solo espacio o tabulador
+    for tipo, a, b, _p in tramos:
+        if tipo == "bloque":
+            # ⚠️ como el `re.sub` de antes: el comentario se va entero y quedan SOLO sus saltos.
+            saltos = txt.count("\n", a, b)
+            if saltos:
+                out.append("\n" * saltos)
+                linea_vacia = True
+            continue
+        if tipo == "linea" and linea_vacia:
+            # `^[ \t]*//.*$` -> "": se va el comentario Y el sangrado que lo precedia. El sangrado
+            # ya esta emitido: se recorta del final de lo emitido, sin pasar el ultimo salto.
+            # ⚠️ `[ \t]` y NO `\s` (ver abajo): el salto anterior no se toca.
+            while out and out[-1] and out[-1][-1] in " \t":
+                recorte = out[-1].rstrip(" \t")
+                if recorte:
+                    out[-1] = recorte
+                    break
+                out.pop()
+            continue
+        x = txt[a:b]
+        out.append(x)
+        nl = x.rfind("\n")
+        resto = x if nl < 0 else x[nl + 1:]
+        if nl >= 0:
+            linea_vacia = resto.strip(" \t") == ""
+        elif resto.strip(" \t"):
+            linea_vacia = False
+    # ⚠️ `[ \t]*` y NO `\s*` (nota heredada de la version con regex): en Python `\s` incluye el
+    #    salto de linea, asi que `^\s*//` se tragaba los saltos ANTERIORES y el texto perdia
+    #    lineas. Medido: 151 lineas menos, que corria todos los numeros y desalineaba `cubiertas`
+    #    — el barrido pasaba a ver 454 raices que en realidad viven dentro de una funcion. El
+    #    recorte de arriba solo saca espacios y tabuladores, nunca un salto.
+    return "".join(out), fallos
 
 
 def raices(js, html, nombres, cubiertas):
@@ -232,7 +293,15 @@ def analizar():
     #    de linea para que los numeros sigan valiendo. `funciones()` corre dos veces:
     #    sobre el original (necesita las llaves reales para cerrar los cuerpos) y sobre
     #    el limpio, que es de donde salen las aristas.
-    js_limpio = sin_comentarios("\n".join(js)).split("\n")
+    js_crudo = "\n".join(js)
+    js_limpio, fallos = despojar(js_crudo)
+    # ⚠️ AUTOCHEQUEO DE FASE (P441), el mismo de orden-declaracion.py: en JS valido no hay cadenas,
+    #    regex ni templates sin cerrar. Si el lexer encuentra uno, leyo mal una `/` y el grafo que
+    #    sigue se armaria sobre texto que no es el codigo: se frena con la linea en vez de informar.
+    assert not fallos, (
+        "el despojador perdio la fase: literales SIN CERRAR en el JS (tipo, linea): %s"
+        % [(f.tipo, despojador.linea_de(js_crudo, f.pos)) for f in fallos[:8]])
+    js_limpio = js_limpio.split("\n")
     fns, cubiertas = funciones(js)
     fns_limpias, _ = funciones(js_limpio)
     nombres = set(fns)
