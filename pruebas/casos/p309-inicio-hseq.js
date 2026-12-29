@@ -110,17 +110,22 @@ function p309Pintar(payload, f, extra) {
     try { DASH = prev; dashApplyMarca(null); dashUpdateHseqUI(); localStorage.clear(); } catch (e) {}
   }
 }
-const p309Media = x => (x && x.n > 0) ? x.suma / x.n : null;
-function p309Columnas(v) {
-  const r = /^repeat\((\d+)/.exec(String(v || '').trim());
-  if (r) return Number(r[1]);
-  let prof = 0, n = 0, en = false;
-  for (const ch of String(v || '').trim()) {
-    if (ch === '(') prof++; else if (ch === ')') prof--;
-    if (ch === ' ' && prof === 0) en = false; else if (!en) { en = true; n++; }
-  }
-  return n;
+/* K02 · cuántas tarjetas de cada fila del inicio comparten el primer renglón, con el panel a la vista: sin layout la geometría
+   mide 0 (P392). Abre `#portalOverlay` sólo para medir y lo deja como estaba en el mismo turno: el observador del foco recibe
+   las dos mutaciones juntas, ve la capa cerrada y no hace nada. */
+function p309PrimerRenglon(ventanas) {
+  const ov = document.getElementById('portalOverlay'), gate = document.getElementById('portalGate'), dash = document.getElementById('portalDash');
+  const antes = { c: ov.className, g: gate.style.display, d: dash.style.display };
+  try {
+    ov.classList.add('show'); gate.style.display = 'none'; dash.style.display = '';
+    return ventanas.map(([w, h]) => PRUEBAS.enVentana(w, h, () => [...document.querySelectorAll('#dsec-inicio .hsi-fila')].map(f => {
+      const ks = [...f.children]; if (!ks.length) return 0;
+      const top0 = ks[0].getBoundingClientRect().top;
+      return ks.filter(k => Math.abs(k.getBoundingClientRect().top - top0) < 2).length;
+    })));
+  } finally { ov.className = antes.c; gate.style.display = antes.g; dash.style.display = antes.d; }
 }
+const p309Media = x => (x && x.n > 0) ? x.suma / x.n : null;
 
 /* ── 1 · El orden: el inicio arriba, «Actividad reciente» debajo, «Lo que viene» al final ──────────────────── */
 PRUEBAS.caso('🔴 P309 · en el panel de HSEQ el inicio es la primera sección y la actividad va debajo de los pilares', () => {
@@ -158,11 +163,16 @@ PRUEBAS.caso('🔴 P309 · tres pilares, en el orden y con las métricas de la f
   PRUEBAS.igual(h.tarjetas.gastro.titulo, t('hsi_gastro'), 'la ancha se llama «Métricas gastrointestinales» (fila 30)');
   /* R13 · ni un color escrito a mano: el arco y las tendencias van por token. */
   PRUEBAS.falso(/#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(h.htmlInicio), 'R13 · el inicio no trae colores a mano');
-  /* Las columnas, leídas del estilo computado: con layout son pistas medidas («98px 98px 98px»); sin layout (un
-     ancestro oculto), la declaración («repeat(3, minmax(0px, 1fr))»). Se cuentan las dos formas. */
-  const g = p309Pintar(D.hseq, null, () => [...document.querySelectorAll('#dsec-inicio .hsi-fila')]
-    .map(f => p309Columnas(getComputedStyle(f).gridTemplateColumns))).extra;
-  PRUEBAS.igual(g, [3, 3, 1], '🔴 fila de tres en los pilares 1 y 2 (fila 22: no 2 + 1), una ancha en el 3');
+  /* K02 · LA FILA YA NO ES UNA GRILLA DE TRES COLUMNAS FIJAS. Con ella «SOMNOLENCIA» se partía a 375 (DEMO-10): ahora es
+     flexible y cada tarjeta no baja de su palabra más larga. Lo que pide la foto —tres en un renglón en los pilares 1 y 2, una
+     ancha en el 3— ya no se lee de una declaración de columnas (no la hay): se cuenta en el renglón de verdad, con el panel a
+     la vista, a 375 con letra Normal (el teléfono de la foto) y a 1366. Donde la palabra no entra (letra grande, 320) baja
+     una y queda 2 + 1 sin partirse: eso lo mide `p440-lo-que-se-ve-roto.js`. */
+  const g = p309Pintar(D.hseq, null, () => ({ n: [...document.querySelectorAll('#dsec-inicio .hsi-fila')].map(f => f.children.length),
+    raiz: getComputedStyle(document.documentElement).fontSize, renglon: p309PrimerRenglon([[375, 812], [1366, 768]]) })).extra;
+  PRUEBAS.igual(g.n, [3, 3, 1], '🔴 tres tarjetas en los pilares 1 y 2 (fila 22: no 2 + 1), una ancha en el 3');
+  PRUEBAS.igual(g.raiz, '16px', 'guarda: con letra Normal');
+  PRUEBAS.igual(g.renglon, [[3, 3, 1], [3, 3, 1]], '🔴 y las tres van en un renglón a 375 con letra Normal y a 1366 · ' + JSON.stringify(g.renglon));
 });
 
 /* ── 3 · Cada número es el total del servidor; el semáforo es el de la tarjeta ───────────────────────────── */
@@ -290,7 +300,10 @@ PRUEBAS.caso('🔴 P309 · el ☰ abre y CIERRA el menú, y el ← va adentro co
   PRUEBAS.cierto(h.extra.filtroDeshecho, '🔴 y hace lo mismo: deshace el filtro, sin cerrar el panel');
   const d = p309Pintar(D.dir, { dep: 'Operaciones' });
   PRUEBAS.cierto(d.back && !d.volver, '⚠️ discriminador · en Dirección el ← sigue en el header y el de adentro no está');
-  PRUEBAS.falso(d.menu || d.glos || d.bar || d.conBar, 'en Dirección no hay ☰, ni glosario en el header, ni botonera');
+  /* K03 · D1 (F148a) · desde K03 el ☰ va en TODOS los paneles: la barra naranja «Menú y filtros» se fue y su menú pasó al ☰, como en
+     HSEQ. Lo muestra `dashUpdateHseqUI` (`menu.hidden = !DASH`). El glosario de la franja y la botonera siguen siendo sólo de HSEQ. */
+  PRUEBAS.cierto(d.menu, '🔴 K03 · en Dirección también está el ☰ (D1: la barra naranja se fue)');
+  PRUEBAS.falso(d.glos || d.bar || d.conBar, 'en Dirección no hay glosario de la franja ni botonera');
 });
 
 PRUEBAS.caso('🔴 P309 · las iniciales de la cuenta en un círculo, y con logo, el logo', () => {
@@ -310,7 +323,9 @@ PRUEBAS.caso('🔴 P309 · las iniciales de la cuenta en un círculo, y con logo
   PRUEBAS.falso(p309Pintar(D.dir).iniVisible, '⚠️ discriminador · Dirección no las tiene');
 });
 
-PRUEBAS.caso('🔴 P309 · el glosario va en el header de HSEQ, abre y cierra, y no explica el PVT', () => {
+PRUEBAS.caso('🔴 P309 · el glosario va en la franja del estado de HSEQ, abre y cierra, y no explica el PVT', () => {
+  /* K03 · D1 · la franja del estado (la fila 9 de la foto, con el glosario) bajó de la cabecera al cuerpo: es lo primero de
+     `#dashScroll`. El glosario sigue en ella, y su panel cuelga de ella (`dashUpdateHseqUI` lo muda). */
   if (p309Saltea()) { PRUEBAS.cierto(true, 'se saltea'); return; }
   const D = p309Datos(); if (D.faltan) { PRUEBAS.igual(D.faltan, [], 'guarda'); return; }
   const h = p309Pintar(D.hseq, null, () => {
@@ -319,9 +334,11 @@ PRUEBAS.caso('🔴 P309 · el glosario va en el header de HSEQ, abre y cierra, y
     btn.click(); const abre = panel.classList.contains('open');
     const textos = document.getElementById('glossPanelBody').textContent;
     btn.click(); const cierra = !panel.classList.contains('open');
-    return { abre: abre, cierra: cierra, pvt: textos.indexOf(t('gl_pvt_t')) >= 0, kss: textos.indexOf(t('gl_kss_t')) >= 0 };
+    return { abre: abre, cierra: cierra, pvt: textos.indexOf(t('gl_pvt_t')) >= 0, kss: textos.indexOf(t('gl_kss_t')) >= 0,
+      enFranja: panel.parentElement === document.getElementById('hseqEstadoFila') && !!panel.closest('#dashScroll') };
   });
-  PRUEBAS.cierto(h.glos && !h.glosViejo, '🔴 el glosario está en el header (fila 9), no en la barra que quedó detrás del ☰');
+  PRUEBAS.cierto(h.glos && !h.glosViejo, '🔴 el glosario está en la franja (fila 9), no en el menú del ☰');
+  PRUEBAS.cierto(h.extra.enFranja, '🔴 K03 · y su panel cuelga de la franja, en el cuerpo (no de la cabecera)');
   PRUEBAS.cierto(h.extra.abre && h.extra.cierra, '🔴 abre y cierra con el mismo botón');
   PRUEBAS.cierto(h.extra.kss, 'explica los indicadores que HSEQ ve');
   PRUEBAS.falso(h.extra.pvt, 'y no el PVT, que no está entre sus totales');
@@ -548,5 +565,9 @@ PRUEBAS.caso('P309 · con la botonera, el ⌂ del administrador cambia de ícono
   PRUEBAS.cierto(h.casa === 'none' && h.gente !== 'none', '🔴 el del administrador ya no es otra casa');
   PRUEBAS.cierto(d.casa !== 'none' && d.gente === 'none', '⚠️ discriminador · sin la botonera (Dirección), la casa de siempre');
   PRUEBAS.igual(h.aria, t('adm_fab_personas'), '🔴 y su nombre accesible tampoco es otro «inicio» (verificador, 2.ª vuelta)');
-  PRUEBAS.igual(d.aria, t('adm_ir_inicio'), '⚠️ discriminador · sin la botonera, el nombre de siempre');
+  /* K01 (P441 · H4) · hasta K01 afuera de HSEQ se llamaba «Ir al inicio», y este aserto lo exigía como discriminador del
+     cambio de nombre con la botonera. Era falso: en todos los paneles abre «La app de la persona» (`admAtajosAbrir`). Desde
+     K01 el nombre es uno solo, fijo en el marcado; el ícono de casa de afuera de HSEQ sigue (lo cambia K10) y su
+     discriminador es el de arriba. */
+  PRUEBAS.igual(d.aria, t('adm_fab_personas'), '🔴 K01 · y sin la botonera (Dirección) el mismo nombre: abre la app de la persona, no «el inicio»');
 });

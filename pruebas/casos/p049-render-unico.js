@@ -158,7 +158,14 @@ async function p049Abrir(vista, rol, op){
                { usuario:'sup', empresa:'Empresa P049', pass:'clave' }, vista);
     altoScroll = document.getElementById('dashScroll').clientHeight;
     bloques = document.querySelectorAll('#dashBody .dash-block').length;
-    if (typeof op.entre === 'function') entreMedio = op.entre();   // corre con el panel ya pintado
+    /* K02 (7.88) · ANTES DEL DESPLAZAMIENTO SE CEDE EL TURNO, como pasa siempre con una persona: su gesto llega en otra tarea.
+       Al abrir una capa, el observador de `.show` corre `ovFocoAbrir`, que desde K02 vuelve a cero lo que desplaza adentro
+       (F013: la hoja abre arriba). El observador es una microtarea: corre en el primer `await`. Este arnés abría, pintaba y
+       desplazaba en la MISMA tarea, así que el observador llegaba después del desplazamiento y lo borraba (medido con una
+       sonda: la llamada número 15 a `ovFocoAbrir` encontraba `scrollTop` en 380 y lo dejaba en 0). No es un defecto de la app:
+       ningún código suyo abre el portal y desplaza en la misma tarea (`dashScrollTo` sólo corre al tocar una pestaña, con el
+       panel abierto). */
+    if (typeof op.entre === 'function'){ await Promise.resolve(); entreMedio = op.entre(); }   // corre con el panel ya pintado
     if (cola){ const c = cola.slice(); cola.length = 0; c.forEach(f => f()); }
     await p049Tick(60);
     if (cola && cola.length){ const c = cola.slice(); cola.length = 0; c.forEach(f => f()); await p049Tick(60); }

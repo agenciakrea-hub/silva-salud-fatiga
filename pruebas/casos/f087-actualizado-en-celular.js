@@ -120,11 +120,16 @@ PRUEBAS.caso('🔴 F089 · con letra «Muy grande» baja de renglón, pero se ve
   }
 });
 
-PRUEBAS.caso('F089 · en escritorio (1366) sigue al lado del título, entera', () => {
+PRUEBAS.caso('F089 · K03 · en escritorio (1366) también va en su renglón, debajo del título, entera', () => {
+  /* K03 · D1 (F148a): «abajo, “Actualizado … · toca ↻ para actualizar”, entero», en todas las pantallas. Hasta K03, en escritorio
+     iba al lado del título (`.dash-scope-wrap` en fila, sólo desde 900 px). El derecho lo da `.dash-updated { order: 2;
+     flex: 1 1 100% }`, sin ancho de corte. */
   f089ConPanel(el => PRUEBAS.enVentana(1366, 768, () => {
     updateDashUpdated();
     const r = f089Foto(el);
-    PRUEBAS.cierto(r.alLadoDelNombre, 'al lado del título, como antes de F089');
+    PRUEBAS.cierto(r.debajoDelNombre, 'debajo del título, como en el celular (D1)');
+    PRUEBAS.falso(r.alLadoDelNombre, 'ya no al lado');
+    PRUEBAS.cierto(r.anchoFila >= 0.9 * r.anchoBarra, 'en su renglón, a todo el ancho: ' + r.anchoFila + ' de ' + r.anchoBarra);
     PRUEBAS.igual(r.afuera, 0, 'entera, dentro de la barra');
     PRUEBAS.igual(r.renglones, 1, 'en un renglón');
   }));
@@ -176,8 +181,9 @@ function f088ConAnimaciones(si, fn) {
 PRUEBAS.caso('🔴 P418 · el nombre de la empresa no se desliza ni termina en «…»: baja de renglón, en su fila del celular (375)', () => {
   /* Hasta la 7.73 este caso afirmaba F088: sin animaciones, el nombre que se deslizaba terminaba en «…». P418 (Franco, F121b:
      nada con «…» ni deslizándose, para gente de 40 para arriba) lo sacó del deslizamiento. El derecho lo dan el CSS de
-     `.dash-scope` (`white-space: normal`, `.dash-scope .mq-in` en línea) y, en el celular, el bloque `max-width: 899.98px`
-     (`.dash-scope-top { order: 1; flex: 1 1 100% }` y el resorte `.dash-top::before`): fila propia, debajo de los botones. */
+     `.dash-scope` (`white-space: normal`, `.dash-scope .mq-in` en línea) y, desde K03, `dashCabTituloAjustar`: un nombre que no
+     entra entero al lado de la ✕ baja a su renglón (`.dash-top.cab-titulo-abajo > .dash-titulo { flex: 1 1 100% }` y el resorte
+     `.cab-titulo-abajo::before`). Antes de K03 lo daba el bloque `max-width: 899.98px`. */
   const el = document.getElementById('dashScope');
   const antes = { html: el.innerHTML, cls: el.className, st: el.getAttribute('style') };
   const volver = (x, v) => { if (v === null) x.removeAttribute('style'); else x.setAttribute('style', v); };
@@ -298,7 +304,12 @@ PRUEBAS.caso('🔴 F089 · con el menú abierto, cambiar el período (y el alto 
     const alto0 = barra.getBoundingClientRect().height;
     dashSetPeriod('semana');
     const alto1 = barra.getBoundingClientRect().height;
-    PRUEBAS.cierto(alto1 > alto0 + 5, 'guarda: el header creció al pasar a «Semana» (' + Math.round(alto0) + ' → ' + Math.round(alto1) + ')');
+    /* K03 · D1 · el estado de HSEQ bajó al cuerpo: el período ya no le cambia el alto a la cabecera (hasta K03 crecía, y eso es lo
+       que medía este caso). Desde K03 este caso ya no vigila que el menú se vuelva a medir: acá nada cambia de alto (verificador de
+       K03, V2). Lo que todavía cambia la cabecera con el menú abierto —el nombre que cambia de renglón al girar el teléfono— lo mide
+       `p440-la-cabecera.js` («al girar con el ☰ abierto…»), y su discriminador saca el `dashDesplegablesAjustar()` de adentro de
+       `dashCabTituloAjustar`. */
+    PRUEBAS.cierto(Math.abs(alto1 - alto0) <= 1, 'K03 · el período ya no cambia el alto de la cabecera (' + Math.round(alto0) + ' → ' + Math.round(alto1) + ')');
     PRUEBAS.cierto(panel.classList.contains('open'), 'guarda: el menú sigue abierto');
     PRUEBAS.cierto(panel.getBoundingClientRect().bottom <= f089Piso(panel) + 1, 'el menú sigue terminando antes del borde: ' + Math.round(panel.getBoundingClientRect().bottom) + ' de ' + Math.round(f089Piso(panel)));
   });
@@ -364,7 +375,10 @@ PRUEBAS.caso('F089 · el menú vuelve a abrir desde arriba, no donde quedó desp
   if (typeof p309Datos !== 'function' || (typeof p309Saltea === 'function' && p309Saltea())) { PRUEBAS.cierto(true, 'se saltea (sin el mundo de P309)'); return; }
   const D = p309Datos();
   if (D.faltan) { PRUEBAS.igual(D.faltan, [], 'guarda: el mundo de P308'); return; }
-  f089ConDesplegable(D.dir, 3, 320, 568, () => {
+    /* ⚠️ K03 · 320×480, no 320×568: K03 bajó la cabecera a dos renglones (F148a) y en 320×568 con «Muy grande» el menú más
+       largo de Dirección (424 px) ya entra entero (449 libres), así que la guarda dejó de medir. 480 es más bajo que el
+       iPhone SE: es la pantalla que queda con las barras del navegador a la vista. Lo que se prueba no cambia. */
+  f089ConDesplegable(D.dir, 3, 320, 480, () => {
     /* ⚠️ P386 · con «Personalizado», por lo mismo que el caso de H3 de más abajo: desde D6 el menú de Dirección es más
        corto y con DM Sans entraba entero, así que la guarda («se pudo desplazar») ya no medía. */
     const pers = document.querySelector('#dashFilters .pchip[onclick*="dashSetPeriod(\'custom\')"]');
@@ -394,7 +408,8 @@ PRUEBAS.caso('F089 · el ↻ sin datos nuevos vuelve a medir: updateDashUpdated 
 
 PRUEBAS.caso('🔴 F088 · P418 · el logo que carga tarde no le corta el nombre a la empresa (H2)', async () => {
   /* Hasta la 7.73 afirmaba que, al llegar el logo, el nombre dejaba de entrar y se marcaba para deslizar. Desde P418 el nombre
-     tiene su propia fila en el celular, debajo del logo: el logo no le come ancho, y aunque se lo comiera, envuelve. */
+     tiene su propia fila en el celular, debajo del logo: el logo no le come ancho, y aunque se lo comiera, envuelve. Desde K03
+     (D1) va en el renglón de los botones si entra entero, y el `onload` del logo vuelve a decidirlo (`dashCabTituloAjustar`). */
   /* Camino real: el logo viaja en la `marca` del payload, `onDashData` → `dashApplyMarca`. El nombre se mide con la caja
      sin logo; cuando el logo llega, la caja se achica y sólo su `onload` vuelve a medir. El `?f088=` evita la caché,
      para que llegue DESPUÉS de la medición, como en la red. */
@@ -439,7 +454,12 @@ PRUEBAS.caso('🔴 F088 · P418 · el logo que carga tarde no le corta el nombre
     PRUEBAS.cierto(img.naturalWidth > 0 && img.getBoundingClientRect().width > 0, 'guarda: el logo cargó y se ve');
     PRUEBAS.falso(sc.classList.contains('marquee'), '🔴 con el logo, el nombre sigue sin deslizarse');
     PRUEBAS.comoMucho(sc.scrollWidth - sc.clientWidth, 1, '🔴 y entra entero (' + sc.scrollWidth + ' de ' + sc.clientWidth + ' px)');
-    PRUEBAS.cierto(sc.getBoundingClientRect().top >= img.getBoundingClientRect().bottom - 1, 'porque va en su fila, debajo del logo');
+    /* K03 · D1 · hasta K03 el nombre iba siempre en su fila en el celular, debajo del logo. Desde K03 comparte el renglón de los
+       botones si entra entero (`dashCabTituloAjustar`, que el `onload` del logo vuelve a llamar) y, si no, baja al suyo: en los dos
+       casos, el logo no lo pisa. */
+    const rs = sc.getBoundingClientRect(), ri = img.getBoundingClientRect();
+    PRUEBAS.falso(rs.left < ri.right - 1 && rs.right > ri.left + 1 && rs.top < ri.bottom - 1 && rs.bottom > ri.top + 1,
+      'y el logo no lo pisa: comparte el renglón al lado, o el nombre baja al suyo (K03)');
   } finally {
     window.fetch = oFetch; window.fetchConReloj = oReloj; window.gestPost = oPost; window.requestAnimationFrame = raf;
     try { dashApplyMarca(null); } catch (e) {}
@@ -450,13 +470,16 @@ PRUEBAS.caso('🔴 F088 · P418 · el logo que carga tarde no le corta el nombre
   }
 });
 
-PRUEBAS.caso('🔴 F089 · «Menú y filtros» no pasa el borde: 320×568, letra «Muy grande», Dirección (H3)', () => {
+PRUEBAS.caso('🔴 F089 · el menú del ☰ (antes «Menú y filtros») no pasa el borde: 320×480, letra «Muy grande», Dirección (H3)', () => {
   /* Verificador de F089 (H3): con el header más alto, el menú colgaba 48 px por debajo del borde, sin scroll, y
      Departamento y Empleado no se podían alcanzar. */
   if (typeof p309Datos !== 'function' || (typeof p309Saltea === 'function' && p309Saltea())) { PRUEBAS.cierto(true, 'se saltea (sin el mundo de P309)'); return; }
   const D = p309Datos();
   if (D.faltan) { PRUEBAS.igual(D.faltan, [], 'guarda: el mundo de P308'); return; }
-  f089ConDesplegable(D.dir, 3, 320, 568, () => {
+    /* ⚠️ K03 · 320×480, no 320×568: K03 bajó la cabecera a dos renglones (F148a) y en 320×568 con «Muy grande» el menú más
+       largo de Dirección (424 px) ya entra entero (449 libres), así que la guarda dejó de medir. 480 es más bajo que el
+       iPhone SE: es la pantalla que queda con las barras del navegador a la vista. Lo que se prueba no cambia. */
+  f089ConDesplegable(D.dir, 3, 320, 480, () => {
     /* ⚠️ P386 · CON «PERSONALIZADO», QUE ES EL MENÚ MÁS LARGO DE DIRECCIÓN. Desde P386 (D6) la línea de rango de Dirección
        es sólo el chip del período (sus filas no traen fecha), el menú quedó más corto y la guarda de abajo dejó de medir:
        335 px entraban en 341 y el caso no podía probar que el menú se desplaza. Con «Personalizado» el menú suma los dos

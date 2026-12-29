@@ -92,14 +92,16 @@ PRUEBAS.caso('⚠️ #dashUpdated SALIÓ del deslizamiento (F089): ni con una ca
      uno quieto, y la línea ahora va entera en su propia fila del celular y baja de renglón si no
      entra. Lo que se ve está en `f087-actualizado-en-celular.js`; acá queda que T3 ya no la toca. */
   const el = document.getElementById('dashUpdated');
-  const antes = { html: el.innerHTML, cls: el.className, w: el.style.width };
+  const antes = { html: el.innerHTML, cls: el.className, w: el.style.width, flex: el.style.flex };
   const previoDash = (typeof DASH !== 'undefined') ? DASH : null;
   try {
-    /* A 1366: en el celular la línea va en su propia fila con `flex: 1 1 100%`, que le gana al `width`, y la «caja de
-       40 px» mediría 352 (verificador de F089, T3). La guarda lo dice si vuelve a pasar. */
+    /* La línea va en su propio renglón con `flex: 1 1 100%`, que le gana al `width`, y la «caja de 40 px» mediría el ancho
+       de la cabecera (verificador de F089, T3). Hasta K03 eso pasaba sólo en el celular y este caso medía a 1366; desde K03
+       (F148a: «Actualizado» abajo, entero, en todos los anchos) pasa también en escritorio, así que la caja se pide con
+       `flex` además del `width`. La guarda lo dice si vuelve a pasar. */
     PRUEBAS.enVentana(1366, 768, () => t3ConPanelVisible(() => {
       DASH = { updated: Date.now(), f:{}, _cfg:{} };
-      el.style.width = '40px';
+      el.style.width = '40px'; el.style.flex = '0 0 40px';
       updateDashUpdated();
       dashWireMarquees();
       PRUEBAS.cierto(el.clientWidth <= 45, 'guarda: la caja mide de verdad 40 px (' + el.clientWidth + ')');
@@ -107,7 +109,7 @@ PRUEBAS.caso('⚠️ #dashUpdated SALIÓ del deslizamiento (F089): ni con una ca
       PRUEBAS.falso(!!el.querySelector('.mq-in'), 'ni lleva el contenedor del deslizamiento');
     }));
   } finally {
-    el.innerHTML = antes.html; el.className = antes.cls; el.style.width = antes.w;
+    el.innerHTML = antes.html; el.className = antes.cls; el.style.width = antes.w; el.style.flex = antes.flex;
     DASH = previoDash;
   }
 });

@@ -153,8 +153,10 @@ PRUEBAS.caso('🔴 con nombres largos y letra «Muy grande», nada termina en «
 
 PRUEBAS.caso('🔴 en el celular, el nombre de la empresa va en su propia fila, a todo el ancho, debajo de los botones (375)', () => {
   if (p418pSaltea()) return;
-  /* El derecho lo da el bloque `max-width: 899.98px`: `.dash-scope-top { order: 1; flex: 1 1 100% }` y el resorte
-     `.dash-top::before`. A 1366 sigue al lado del título (CONTROL). */
+  /* El derecho lo da, desde K03 (D1), `dashCabTituloAjustar`: el bloque del título (`.dash-scope-top`, que es `#dashTitulo`) baja
+     a su renglón cuando no entra entero al lado de la ✕ (`.dash-top.cab-titulo-abajo > .dash-titulo { order: 1; flex: 1 1 100% }` y
+     el resorte `.cab-titulo-abajo::before`). Antes de K03 lo daba el bloque `max-width: 899.98px`, por ancho de pantalla. A 1366
+     el nombre entra y sigue en la fila de los botones (CONTROL). */
   const foto = () => { const sc = document.querySelector('#portalDash .dash-scope-top').getBoundingClientRect(),   // la fila: el nombre y la insignia del rol
     btn = document.getElementById('dashRefreshBtn').getBoundingClientRect(), top = document.querySelector('#portalDash .dash-top').getBoundingClientRect();
     return { bajo: sc.top >= btn.bottom - 1, ancho: sc.width / top.width, btnDer: btn.left > top.left + top.width / 2, ok: sc.width > 0 && btn.width > 0 }; };
@@ -167,8 +169,8 @@ PRUEBAS.caso('🔴 en el celular, el nombre de la empresa va en su propia fila, 
   PRUEBAS.falso(esc.bajo, 'CONTROL · a 1366 el nombre sigue en la fila de los botones');
   /* ⚠️ Y EL NOMBRE, NO SÓLO LA FILA (verificador de P418): la insignia del rol no se achica y, al lado, le dejaba al nombre
      88 a 143 px con letra «Muy grande», que lo partía a mitad de palabra («Aeroambulanc/ias»). Medir la fila lo dejaba
-     pasar. El derecho lo da `.dash-scope-top { flex-wrap: wrap }` (la insignia baja). Una palabra partida es una palabra
-     cuyo rango ocupa dos renglones. */
+     pasar. El derecho lo da, con el título bajado (K03), `.dash-top.cab-titulo-abajo > .dash-titulo { flex-wrap: wrap }` (la
+     insignia baja). Una palabra partida es una palabra cuyo rango ocupa dos renglones. */
   const partidas = () => { const el = document.getElementById('dashScope'), out = [];
     [el, ...el.querySelectorAll('*')].forEach(e => [...e.childNodes].filter(n => n.nodeType === 3).forEach(n => {
       const re = /\S+/g; let m; while ((m = re.exec(n.textContent))) { const rg = document.createRange(); rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length);
@@ -494,7 +496,9 @@ PRUEBAS.caso('🔴 la cabecera del panel, con letra grande en un teléfono: se e
   }).then(() => p418pPanelAsync('medico', { ancho: 375, alto: 667, nivel: 3, sabotaje: '#portalDash.cab-oculta { margin-top: 0 !important; }' }, async () => {
     sinFoco(); p418pBajar(600);
     const r = p418pCab();
-    PRUEBAS.cierto(r.oculta && r.leer < 70, 'DISCRIMINADOR · sin el margen negativo, escondida no le da lugar al contenido · ' + r.leer + ' %');
+    /* K03 · el corte era 70 % con la cabecera de antes (204 px a 375 con «Muy grande»); con la de dos renglones (171 px) el
+       contenido sin el margen usa 74 %, y con el margen 95 % o más (arriba). El corte va entre los dos. */
+    PRUEBAS.cierto(r.oculta && r.leer < 90, 'DISCRIMINADOR · sin el margen negativo, escondida no le da lugar al contenido · ' + r.leer + ' %');
   }));
 });
 
@@ -514,7 +518,7 @@ PRUEBAS.caso('la cabecera NO se mueve donde no hace falta, ni con el menú abier
     PRUEBAS.falso(p418pCab().oculta, '🔴 con el menú abierto no se esconde');
     dfmClose();
     await p418pEspera(20);
-    document.getElementById('dfmToggle').focus();   // foco programático sin toque: el navegador lo toma como de teclado
+    document.getElementById('hseqMenuBtn').focus();   // K03 · el ☰ (la barra naranja se fue). Foco programático sin toque: el navegador lo toma como de teclado
     PRUEBAS.cierto(document.activeElement.matches(':focus-visible'), 'guarda: el foco cuenta como de teclado');
     p418pBajar(600);
     PRUEBAS.falso(p418pCab().oculta, 'con el foco de teclado en la cabecera no se esconde');

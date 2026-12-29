@@ -119,6 +119,11 @@
        medido sobre `--navy` del tema claro (el más bajo de los dos): verde 7,6 · ámbar 8,3 · rojo 6,2 · tenue 6,4. */
     --est-verde: #4fd4a0;  --est-ambar: #f0c04a;  --est-rojo: #ff8a86;  --est-tenue: #9fb0cc;
     --est-sep: rgba(255,255,255,.22);  --est-borde-chip: rgba(255,255,255,.2);
+    /* K03 · los botones y la insignia de la cabecera del panel (☰, ←, ↻, ✕, Nómina, Operaciones, el glosario de HSEQ). Son los
+       valores que estaban escritos a mano en `.portal-back`, `.dash-refresh`, `.dash-top .portal-x` y `.dash-vista`, y son
+       iguales en los dos temas: van sobre `--navy`, y la tinta es `--sobre-marca`. No se usa `--navy-line`, que cambia de
+       .10 a .13 en oscuro (corrección del verificador a C05). */
+    --cab-boton: rgba(255,255,255,.1);  --cab-boton-borde: rgba(255,255,255,.22);  --cab-insignia: rgba(255,255,255,.18);
     /* P056 · lo lee el CSS de `.cic-lista` Y `cicloColumnas()`. Una sola fuente. */
     --cic-card-min: 26rem;
     --cic-lista-gap: .9rem;
@@ -575,6 +580,11 @@
        medido sobre `--navy` del tema claro (el más bajo de los dos): verde 7,6 · ámbar 8,3 · rojo 6,2 · tenue 6,4. */
     --est-verde: #4fd4a0;  --est-ambar: #f0c04a;  --est-rojo: #ff8a86;  --est-tenue: #9fb0cc;
     --est-sep: rgba(255,255,255,.22);  --est-borde-chip: rgba(255,255,255,.2);
+    /* K03 · idem (ver :root): los botones y la insignia de la cabecera del panel (☰, ←, ↻, ✕, Nómina, Operaciones, el glosario de HSEQ). Son los
+       valores que estaban escritos a mano en `.portal-back`, `.dash-refresh`, `.dash-top .portal-x` y `.dash-vista`, y son
+       iguales en los dos temas: van sobre `--navy`, y la tinta es `--sobre-marca`. No se usa `--navy-line`, que cambia de
+       .10 a .13 en oscuro (corrección del verificador a C05). */
+    --cab-boton: rgba(255,255,255,.1);  --cab-boton-borde: rgba(255,255,255,.22);  --cab-insignia: rgba(255,255,255,.18);
     --cic-card-min: 26rem;  --cic-lista-gap: .9rem;   /* idem: geometría, no color */
     --spl-tinta: #b8500a;   /* mismo valor: pasa el mínimo sobre --card en los dos temas */
 
@@ -988,7 +998,8 @@
   .pilot-banner.active .pbt .opt-tag { background: var(--orange-bg); color: var(--orange-legible); }
   .pilot-banner input[type=checkbox] { display: none; }
   .pilot-check { width: 24px; height: 24px; border: 2px solid var(--sup-borde); border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all .15s; background: var(--card); }
-  .pilot-banner.active .pilot-check { background: var(--orange); border-color: var(--orange); color: #fff; font-size: 13px; font-weight: 700; }
+  /* K02 · el ✓ blanco sobre `--orange` daba 2,75:1. Fondo de marca para texto (`--orange-solido`, 5,01:1), en los dos temas. */
+  .pilot-banner.active .pilot-check { background: var(--orange-solido); border-color: var(--orange-solido); color: var(--sobre-marca); font-size: 13px; font-weight: 700; }
   .privacy { font-size: .75rem; color: var(--text-muted); text-align: center; margin-top: 1rem; line-height: 1.5; }
 
   /* ── Alta por nómina precargada (2026-08-11) ── */
@@ -1030,7 +1041,7 @@
   /* El resumen de «no falta nada»: los datos que la nómina ya trajo, para confirmar. */
   .setup-resumen { border: 1px solid var(--linea); border-radius: 12px; padding: .2rem .85rem;
     margin: 0 0 1rem; }
-  .setup-resumen div { display: flex; justify-content: space-between; gap: .75rem;
+  .setup-resumen div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .15rem .75rem;
     padding: .55rem 0; border-bottom: 1px solid var(--linea); font-size: .88rem; }
   .setup-resumen div:last-child { border-bottom: 0; }
   /* ⚠️ LA ETIQUETA NO SE ENCOGE Y EL VALOR SÍ PARTE. Medido a 320 y 375 px: sin esto, dos filas se
@@ -1040,8 +1051,13 @@
      DENTRO de la fila, que es otra medición (`scrollWidth > clientWidth`).
      `min-width: 0` es lo que hace falta para que un hijo de flex pueda achicarse por debajo de su
      contenido; sin eso, `overflow-wrap` no llega a aplicarse nunca. */
-  .setup-resumen b { color: var(--text-soft); font-weight: 700; flex: 0 0 auto; }
-  .setup-resumen span { text-align: right; font-weight: 800;
+  /* K02 · V16 · PALABRAS ENTERAS. Con «Grande» y «Muy grande» la etiqueta («Nombre y apellido») se quedaba con casi toda la
+     fila y al dato le quedaban de 0 a 38 px a 320–375: el nombre salía letra por letra, en nueve renglones. Ahora, si al lado
+     de la etiqueta no quedan 7,5rem, el dato baja a su propio renglón con el ancho entero (y la etiqueta, si sola no entra,
+     parte entre palabras). Con letra Normal a 375 y más, igual que antes. El correo es una palabra sin cortes posibles: ése sí
+     se parte donde termina el renglón (`anywhere`); si no, se cortaría, que es lo que cerró P136. */
+  .setup-resumen b { color: var(--text-soft); font-weight: 700; flex: 0 1 auto; }
+  .setup-resumen span { flex: 1 1 7.5rem; text-align: right; font-weight: 800;
     min-width: 0; overflow-wrap: anywhere; }
   .nom-elegido { background: var(--orange-bg); border: 1px solid var(--orange); border-radius: 12px;
     padding: .7rem .85rem; font-size: .9rem; font-weight: 800; color: var(--sem-ambar-txt); }
@@ -1249,23 +1265,46 @@
   #portalDash.cab-oculta { margin-top: calc(-1 * var(--cab-alto, 0px)); }
   #portalDash.cab-oculta > .sim-bar, #portalDash.cab-oculta > .dash-top,
   #portalDash.cab-oculta > .visor, #portalDash.cab-oculta > .dfm-wrap { visibility: hidden; }
-  .dash-top { flex-shrink: 0; display: flex; align-items: center; gap: .6rem; padding: 1rem 1.2rem .85rem;
-    background: var(--navy); flex-shrink: 0; }
-  /* 44, como sus dos hermanos de la misma barra, que ya lo medían. La barra los centra, así que no
-     reacomoda nada. Volver atrás en el panel es la salida más usada: no puede ser la más chica. */
-  .portal-back { width: 44px; height: 44px; border: 1.5px solid rgba(255,255,255,.22); background: rgba(255,255,255,.1);
-    border-radius: 10px; font-size: 1.15rem; color: #fff; cursor: pointer; flex-shrink: 0;
-    display: inline-flex; align-items: center; justify-content: center; }
-  .dash-scope-wrap { flex: 1; min-width: 0; }
-  .dash-scope-top { display: flex; align-items: center; gap: .45rem; min-width: 0; }
+  /* ══ K03 · D1 (F148a) · LA CABECERA EN DOS RENGLONES ══════════════════════════════════════════════════════════════════
+     Franco: «la barra superior es enorme, o sea Ana Juárez y la X con el recargar están en renglones distintos… horrible y ocupa un
+     montón». Arriba, [☰] [←] [el nombre y, debajo, el panel] [Nómina] [↻] [✕]; abajo, «Actualizado … · toca ↻ para actualizar»,
+     entera (F089). El nombre comparte el renglón de los botones cuando ENTRA ENTERO en un renglón; si no, baja al suyo, a todo el
+     ancho (`.cab-titulo-abajo`). Nunca se corta, nunca se desliza, nunca termina en «…» (F121b). El corte NO es un ancho de
+     pantalla (antes, 900 px): lo decide `dashCabTituloAjustar` midiendo el lugar que le dejan los botones que se ven, al pintar el
+     nombre, al girar el teléfono, al cambiar la letra y cuando aparece o se va un botón. Con el nombre abajo, lo de la izquierda
+     (☰, ←, logo, iniciales) va antes del resorte (`::before`) y los botones de la derecha, después: siguen a la derecha.
+     El relleno de los costados (.6rem) y la separación (.35rem) están medidos: con .7rem y .4rem, a 375 px «Empresa Demo · ejemplo»
+     pedía 202 px al lado de [☰] [↻] [✕] y había 201, y la demostración de Servicio médico, Dirección y HSEQ abría en tres renglones. */
+  .dash-top { flex-shrink: 0; display: flex; flex-wrap: wrap; align-items: center; column-gap: .35rem; row-gap: .2rem;
+    padding: .3rem .6rem; background: var(--navy); }
+  .dash-top.cab-titulo-abajo::before { content: ''; order: 0; flex: 1 1 0; min-width: 0; }
+  .dash-top.cab-titulo-abajo > .portal-back, .dash-top.cab-titulo-abajo > .dash-brand-logo,
+  .dash-top.cab-titulo-abajo > .dash-ini { order: -1; }
+  /* Bajado, tiene el renglón entero: el panel va al lado del nombre si entran los dos, y si no, debajo (como el título del celular
+     antes de K03: con «Muy grande» ahorra un renglón). Nunca parte una palabra: si no entran juntos, el panel baja. */
+  .dash-top.cab-titulo-abajo > .dash-titulo { order: 1; flex: 1 1 100%; flex-direction: row; flex-wrap: wrap; align-items: center;
+    justify-content: flex-start; align-content: center; column-gap: .45rem; row-gap: .25rem; }
+  /* ⚠️ K03 · UNA SOLA BASE PARA LOS BOTONES DE LA CABECERA (§7: la usan K10 y K16): 44×44, con tokens (R13). Antes eran tres
+     reglas con los mismos valores escritos a mano (`.portal-back`, `.dash-refresh` y `.dash-top .portal-x`, que además era
+     redonda y sin borde). `.portal-back` y `.dash-refresh` siguen en el selector: las usan el JS y los casos (p200b y m5 miden un
+     botón suelto con esas clases, fuera de la cabecera). 44, como sus hermanos: volver atrás es la salida más usada del panel. */
+  .cab-btn, .portal-back, .dash-refresh { width: 44px; height: 44px; flex-shrink: 0; padding: 0; display: inline-flex;
+    align-items: center; justify-content: center; border: 1.5px solid var(--cab-boton-borde); background: var(--cab-boton);
+    border-radius: 10px; font-family: inherit; font-size: 1.15rem; color: var(--sobre-marca); cursor: pointer; }
+  /* ⚠️ K03 · EL BLOQUE DEL TÍTULO ES UN SOLO ELEMENTO (§7, listo para ser botón en K10): el nombre y, debajo, el panel. 44 px de
+     alto o más. Lo nombra `dashTituloNombrar` («{nombre}, panel {panel}»). `.cab-midiendo` es la medición de
+     `dashCabTituloAjustar`: el ancho que pide entero, en un renglón (dura un instante, dentro de la misma función). */
+  .dash-titulo { flex: 1 1 auto; min-width: 0; min-height: 44px; display: flex; flex-direction: column; align-items: flex-start;
+    justify-content: center; gap: .06rem; }
+  .dash-titulo.cab-midiendo { flex: none !important; width: max-content !important; flex-direction: column !important; }
   /* ⚠️ P418 · EL NOMBRE NO SE CORTA NI SE DESLIZA: BAJA DE RENGLÓN. Historia, para no volver atrás: primero se
      cortaba a la mitad; alguien le puso «…» y T3 lo cambió por deslizarlo (`dashWireMarquees`), que se lee entero
      pero en movimiento; F088 le devolvió la «…» con «reducir movimiento». Franco (F121b, 2026-11-19): para gente de
-     40 para arriba, nada con «…» ni deslizándose. Ahora el nombre envuelve (en el celular tiene su propia fila, ver
-     el bloque de `max-width: 899.98px`); el `.mq-in` que le pone `dashSetMq` va en línea, así que `dashMedirMq` mide
+     40 para arriba, nada con «…» ni deslizándose. Ahora el nombre envuelve (desde K03, en el renglón de los botones si entra
+     entero, y si no, en el suyo: `dashCabTituloAjustar`); el `.mq-in` que le pone `dashSetMq` va en línea, así que `dashMedirMq` mide
      que entra y nunca le pone `.marquee`. Lo mismo para el título del informe plegado (`.inf-prev`). El mecanismo
      queda como último recurso, sin nadie que lo use; `t3-textos-marquee.js` cuida que estos dos no vuelvan a él. */
-  .dash-scope { font-weight: 800; font-size: 1.05rem; line-height: 1.25; color: #fff; white-space: normal; overflow-wrap: break-word; min-width: 0; }
+  .dash-scope { font-weight: 800; font-size: 1.05rem; line-height: 1.25; color: var(--sobre-marca); white-space: normal; overflow-wrap: break-word; min-width: 0; max-width: 100%; }
   .dash-scope .mq-in, .inf-prev .mq-in { display: inline; white-space: normal; }
   /* Insignia de "dónde estoy parado" (P9-post, pedido explícito 2026-08-08): qué panel se está
      viendo — Personal / Supervisor / Servicio médico / Dirección — pegada al nombre de la empresa,
@@ -1372,52 +1411,28 @@
   .adm-gate-tec { margin: .6rem 0 0; font-size: .75rem; line-height: 1.4; color: var(--text-muted); }
   .adm-gate-tec code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .75rem; }
   .dash-vista { flex-shrink: 0; font-size: .75rem; font-weight: 800; text-transform: uppercase;
-    letter-spacing: .03em; color: #fff; background: rgba(255,255,255,.18); border-radius: 999px;
+    letter-spacing: .03em; color: var(--sobre-marca); background: var(--cab-insignia); border-radius: 999px;
     padding: .12rem .5rem; white-space: nowrap; }
-  .dash-updated { font-size: .78rem; font-weight: 600; line-height: 1.35; color: var(--sobre-marca-2); margin-top: 1px; }   /* F089: entera, quieta y legible; si no entra, baja de renglón */
-  /* ⚠️ F089 · EN EL CELULAR, «ACTUALIZADO …» VA EN SU PROPIA FILA, A TODO EL ANCHO. Compartía la columna
-     del nombre con los botones del header: a 375 px eran 130 px para 222 de texto, y se deslizaba (T3)
-     o, en la 7.58 (F087), perdía «toca ↻ para actualizar». Franco: «todo debe verse y leer, y pensá
-     que es para gente 40 plus». En su fila tiene 337 px a 375 y entra entera en 12,5 px, también a
-     320; con letra «Muy grande» baja a dos renglones, pero se ve toda. El header crece 17 a 22 px con
-     letra Normal (17 en HSEQ), y hasta unos 49 con letra grande, donde la línea ocupa dos renglones:
-     por eso los desplegables del header miden el lugar que les queda (`dashAltoHastaElPiso`).
-     `display: contents` deja al nombre y a la línea como hijos directos de la barra, para que la línea
-     baje (`order`) sin tocar el DOM; en escritorio (≥ 900 px) sigue al lado del título.
-     Vacía —antes de que lleguen los datos— guarda su lugar con el MISMO texto, invisible
-     (`data-reserva`, traducido): ocupa los renglones que va a ocupar, también con letra grande, donde
-     son dos. Sin eso el header crecía de golpe al llegar los datos y empujaba todo (verificador de
-     F089, H4 y N4: un espacio duro guardaba un renglón y con letra grande saltaba igual 20 px).
-     Límite: la reserva usa «00:00:00», y en DM Sans el 0 es la cifra más ancha —no tiene cifras del
-     mismo ancho, `tabular-nums` no le hace nada: «00:00:00» mide 58 px y «11:11:11», 33—. La reserva
-     nunca queda corta; en el borde puede guardar un renglón de más, que se devuelve al llegar los datos
-     (el header se achica 20 a 23 px, una vez). Medido por el verificador de F089: en español a 340 y
-     360 con letra Grande y a 390 con Muy grande, sólo con horas de cifras angostas («11:11:11»); en
-     inglés, a 320 y 340 con Muy grande. */
-  @media (max-width: 899.98px) {
-    .dash-top { flex-wrap: wrap; row-gap: .35rem; }
-    .dash-scope-wrap { display: contents; }
-    /* P418 · EL NOMBRE VA EN SU PROPIA FILA, A TODO EL ANCHO, DEBAJO DE LOS BOTONES (como el título grande de iOS).
-       Compartía la fila con atrás, el logo y tres botones: a 375 px le quedaban ~90 px y «Empresa Demo · ejemplo» se
-       deslizaba (T3). Franco (F121b): nada deslizándose. El `::before` es el resorte que deja los botones a la derecha;
-       lo de la izquierda va antes que él (`order: -1`) y el nombre, la hora y el estado de HSEQ, después (1 y 2). */
-    .dash-top::before { content: ''; order: 0; flex: 1 1 0; min-width: 0; }
-    .dash-top > .portal-back, .dash-top > .dash-brand-logo, .dash-top > .dash-ini { order: -1; }
-    /* La fila del nombre ENVUELVE (verificador de P418): la insignia del rol («SERVICIO MÉDICO», 171 px con «Muy grande»)
-       no se achica y, al lado, dejaba 88 a 143 px al nombre, que se partía a mitad de palabra («Aeroambulanc/ias»). Si
-       el nombre y la insignia no entran juntos, la insignia baja y el nombre tiene la fila entera. */
-    .dash-scope-top { order: 1; flex: 1 1 100%; min-width: 0; flex-wrap: wrap; row-gap: .25rem; }
-    .dash-updated { order: 1; flex: 1 1 100%; margin-top: 0; }
-    .dash-updated:empty::before { content: attr(data-reserva); visibility: hidden; }
-    .hseq-estado-fila { order: 2; }
-  }
+  .dash-vista:empty { display: none; }   /* K03 · mientras carga no hay panel que nombrar: sin la píldora vacía */
+  /* ⚠️ F089 · K03 · «ACTUALIZADO …» VA EN SU PROPIO RENGLÓN, A TODO EL ANCHO, EN TODAS LAS PANTALLAS (D1: «abajo»). Compartía la
+     columna del nombre con los botones: a 375 px eran 130 px para 222 de texto, y se deslizaba (T3) o, en la 7.58 (F087), perdía
+     «toca ↻ para actualizar». Franco: «todo debe verse y leer, y pensá que es para gente 40 plus». Va al final de la barra
+     (`order: 2`): después de los botones y, si bajó, del nombre. Con letra «Muy grande» baja a dos renglones, pero se ve toda; los
+     desplegables miden el lugar que les queda (`dashAltoHastaElPiso`).
+     Vacía —antes de que lleguen los datos, y desde K03 también mientras carga otro panel (`dashCabSoltar`)— guarda su lugar con el
+     MISMO texto, invisible (`data-reserva`, traducido): ocupa los renglones que va a ocupar, también con letra grande. Sin eso el
+     header crecía de golpe al llegar los datos (verificador de F089, H4 y N4).
+     Límite: la reserva usa «00:00:00», y en DM Sans el 0 es la cifra más ancha (no tiene cifras del mismo ancho: «00:00:00» mide
+     58 px y «11:11:11», 33). La reserva nunca queda corta; en el borde puede guardar un renglón de más, que se devuelve al llegar los
+     datos. */
+  .dash-updated { order: 2; flex: 1 1 100%; min-width: 0; font-size: .78rem; font-weight: 600; line-height: 1.35;
+    color: var(--sobre-marca-2); }
+  .dash-updated:empty::before { content: attr(data-reserva); visibility: hidden; }
   .dash-brand-logo { height: 30px; max-width: 96px; object-fit: contain; flex-shrink: 0; border-radius: 6px;
     background: var(--card); padding: 2px; }
   .dash-demo { flex-shrink: 0; border: 1.5px solid var(--orange); background: var(--orange-bg); color: var(--orange-legible); border-radius: 999px;
     padding: .34rem .7rem; font-family: inherit; font-weight: 700; font-size: .75rem; cursor: pointer; white-space: nowrap; }
   .dash-demo.on { background: var(--orange); color: #fff; }
-  .dash-refresh { width: 44px; height: 44px; border: 1.5px solid rgba(255,255,255,.22); background: rgba(255,255,255,.1);
-    border-radius: 10px; color: #fff; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; padding: 0; }
   .dash-refresh svg { width: 16px; height: 16px; }
   .dash-refresh.spin svg { animation: dashspin .7s linear infinite; }
   /* F004 · El nombre del destino, sólo donde entra. En el celular la barra tiene seis elementos en
@@ -1442,7 +1457,7 @@
      era que no apareciera. El repo ya tropezó con esto en `.ent-brand`. */
   @media (max-width: 899.98px) { #opsFabTop { display: none !important; } }
   @keyframes dashspin { to { transform: rotate(360deg); } }
-  .dash-top .portal-x { position: static; flex-shrink: 0; background: rgba(255,255,255,.1); color: #fff; }
+  .dash-top .portal-x { position: static; }   /* K03 · la forma y los colores, de `.cab-btn` (cuadrada, como sus hermanos) */
   .dash-tabs { display: flex; gap: .35rem; padding: .65rem 1.2rem; border-bottom: 1px solid var(--linea); overflow-x: auto; flex-shrink: 0; scrollbar-width: none; }
   .dash-tabs::-webkit-scrollbar { display: none; }
   /* ⚠️ `min-height: 44px` en los controles del panel. Medidos: las pestañas daban 35 px de alto,
@@ -1464,43 +1479,15 @@
   @keyframes dtNudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
   .dash-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 1.1rem 1.2rem 2.2rem; scrollbar-gutter: stable; }
 
-  /* Menú y filtros: en celular, pestañas + período + departamento/empleado quedan detrás de UN
-     solo botón desplegable (menos tiras siempre visibles = menos ruido). Al abrirlo, el panel
-     FLOTA por encima del contenido (no lo empuja hacia abajo) y se cierra solo tocando afuera.
-     Va en NARANJA (mismo color que "Abrir panel de gestiones") para que se note que es un botón
-     que se toca, y con un margen + sombra propia para separarlo del header azul de arriba (si no,
-     los dos bloques fijos se leen como uno solo y no se entiende cuál es tocable).
-     En escritorio hay espacio de sobra, así que se fuerza siempre abierto y en flujo normal
-     (ver media query más abajo). */
-  /* ⚠️ SÓLIDO Y BLANCO, y un solo cambio resuelve dos pedidos. Franco pidió (a) que el texto vuelva
-     a ser blanco y (b) que esta barra, el panel de gestiones y el botón de info sean del mismo
-     color, sin brillo.
-     Con el gradiente `--orange → --orange-2` el blanco daba 2.28:1 — la mitad del mínimo—, y por eso
-     yo lo había pasado a navy. Sobre `--orange-solido` (#b8500a), que es EXACTAMENTE el color que
-     ya usa "Abrir panel de gestiones", el blanco da 5.01:1. Se puede tener las dos cosas.
-     ⚠️ El halo `rgba(244,122,31,.35)` era además un color a mano (R13) y el único de los tres con
-     sombra de color: pasa a `--shadow-md`, la neutra que usan los otros dos. Y el radio de 14 a 13,
-     que es el de gestiones. */
-  .dfm-wrap { position: relative; z-index: 25; flex-shrink: 0; margin: .6rem .8rem 0; border-radius: 13px;
-    background: var(--orange-solido); box-shadow: var(--shadow-md); }
-  .dfm-row { display: flex; }
-  .dfm-toggle { display: flex; align-items: center; gap: .7rem; flex: 1; min-width: 0; text-align: left;
-    padding: .65rem .9rem; border: none; background: transparent; font-family: inherit; cursor: pointer; }
-  /* El icono y la flechita van JUNTOS (la flechita como una insignia sobre el icono): así se
-     entiende de un vistazo que ese cuadradito es lo que abre/cierra el desplegable. */
-  .dfm-toggle-ic { position: relative; flex-shrink: 0; width: 34px; height: 34px; border-radius: 10px;
-    background: rgba(255,255,255,.2); color: #fff; display: flex; align-items: center; justify-content: center; }
-  .dfm-toggle-ic svg:first-child { width: 17px; height: 17px; }
-  .dfm-toggle-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .1rem; }
-  .dfm-toggle-title { font-size: .86rem; font-weight: 800; color: #fff; }
-  .dfm-toggle-sub { font-size: .75rem; font-weight: 700; color: #fff; opacity: .88;
-    white-space: normal; overflow-wrap: break-word; }   /* P418: sin «…»; si no entra, otro renglón */
-  /* Insignia circular con la flechita, sobre la esquina del icono: ahí se nota que ESE cuadradito
-     es el que despliega/repliega, en vez de una flecha suelta del otro lado del botón. */
-  .dfm-toggle-chevron { position: absolute; right: -5px; bottom: -5px; width: 16px; height: 16px;
-    padding: 2px; box-sizing: border-box; border-radius: 50%; background: var(--card); color: var(--orange);
-    box-shadow: 0 1px 4px rgba(0,0,0,.25); transition: transform .25s ease; }
-  .dfm-toggle.open .dfm-toggle-chevron { transform: rotate(180deg); }
+  /* ⚠️ K03 · D1 · LA BARRA NARANJA SE FUE: el menú y los filtros se abren con el ☰ de la cabecera (`#hseqMenuBtn`), en todos los
+     paneles, como en HSEQ desde P309. La caja queda sin alto, sin fondo ni sombra, y sus dos desplegables cuelgan justo debajo de la
+     cabecera. El resumen que decía la barra («Resumen · Todo», `dfmUpdateLabel`) queda como descripción del ☰ para el lector de
+     pantalla (`aria-describedby`); a la vista, el período sigue en el menú (`#dashRango`). Esto reemplaza el contraste que K02 le
+     había arreglado a la barra (`.dfm-toggle-sub`): la barra ya no existe.
+     Historia: hasta K03 era una barra naranja (`--orange-solido`, el color de «Abrir panel de gestiones», con el texto blanco a
+     5,01:1) con «Menú y filtros ▾» y, al lado, el Glosario. Al abrir, el panel FLOTA por encima del contenido (no lo empuja) y se
+     cierra tocando afuera (`dfmOutsideClick`). */
+  .dfm-wrap { position: relative; z-index: 25; flex-shrink: 0; margin: 0 .8rem; }
   .dfm-panel { position: absolute; top: 100%; left: 0; right: 0; z-index: 25;
     display: grid; grid-template-rows: 0fr; transition: grid-template-rows .25s ease;
     background: var(--card); border-radius: 0 0 18px 18px; }
@@ -1515,18 +1502,12 @@
   /* P386 · D6 · sin período (Supervisor) la línea queda vacía: sin esto quedaba su relleno de arriba como un hueco */
   .dfm-panel-inner .dash-rango:empty { display: none; }
   .dfm-panel-inner .dash-filters { padding: .7rem 1.2rem 1.1rem; margin-bottom: 0; }
-  /* Botón de Glosario: cuadradito al lado de "Menú y filtros", mismo trato que el ⓘ de Gestiones. */
-  .gloss-toggle { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: .2rem; width: 62px; border: none; border-left: 1.5px solid rgba(255,255,255,.28); background: transparent;
-    color: #fff; font-family: inherit; cursor: pointer; }
-  .gloss-toggle svg { width: 17px; height: 17px; }
-  /* Icono libro/cruz: mientras está cerrado se ve el libro; al abrir se cambia por una cruz
-     (mismo lugar, mismo botón) para que quede claro que ahora sirve para CERRAR. */
-  .gloss-toggle-ic-close { display: none; }
-  .gloss-toggle.open .gloss-toggle-ic-book { display: none; }
-  .gloss-toggle.open .gloss-toggle-ic-close { display: block; }
-  .gloss-toggle-label { font-size: .75rem; font-weight: 800; }
-  .gloss-toggle.open { background: rgba(255,255,255,.16); }
+  /* K03 · UNA FILA DEL MENÚ (la base de «← Volver» de HSEQ, P309, y del glosario, que vivía en la barra naranja): 44 px, todo el
+     ancho, con su separador. Antes era `.dfm-volver` sola. */
+  .dfm-item { display: flex; align-items: center; gap: .55rem; width: 100%; min-height: 44px; padding: .5rem 1.2rem;
+    border: none; border-bottom: 1px solid var(--linea); background: transparent; color: var(--text);
+    font-family: inherit; font-weight: 700; font-size: .9rem; cursor: pointer; text-align: left; }
+  .dfm-item svg { flex-shrink: 0; width: 18px; height: 18px; }
   /* El título queda FIJO arriba (no se mueve) y sólo la lista de abajo scrollea: por eso el
      título vive AFUERA de la parte con overflow. Al alto quedar acotado (no "el alto de todo el
      contenido"), la animación de abrir/cerrar es prolija — antes, con una lista larga, el 0fr→1fr
@@ -1595,7 +1576,7 @@
        y faltaban: una A4 apaisada da ~1123 px, o sea NO engancha el corte de celular y SÍ el de
        escritorio, así que el informe salía con «Nómina» y «Operaciones» impresos en el encabezado.
        Son controles, no contenido. */
-    .bottom-nav, .install, .gest-fab, .dash-top-actions, #dashRefreshBtn, #nomFabBtn, #opsFabTop, .dfm-toggle,
+    .bottom-nav, .install, .gest-fab, .dash-top-actions, #dashRefreshBtn, #nomFabBtn, #opsFabTop, #hseqMenuBtn,
     .dash-filters, .gest-quick, .gest-tools, .undo, .sim-bar, .imp-btn, .ctx-back,
     .an-row, .an-form, .rl-click, .pchip, .metric-picker, .dtab, .dash-tabs, .period-chips,
     .test-next-btn, .save-btn, .cancel-btn, .hh-edit,
@@ -1755,7 +1736,9 @@
   .heat { border-collapse: separate; border-spacing: 3px; width: 100%; min-width: 330px; }
   .heat th, .heat td { padding: .5rem .35rem; text-align: center; font-size: .82rem; }
   .heat thead th { font-weight: 700; color: var(--text-muted); text-transform: uppercase; font-size: .75rem; letter-spacing: .02em; }
-  .heat td.hname, .heat th.hname { text-align: left; font-weight: 700; color: var(--text); white-space: normal; overflow-wrap: break-word; max-width: 132px; position: sticky; left: 0; background: var(--card); z-index: 1; }
+  /* K02 · V16 · con 132 px fijos, «Administración», «Mantenimiento» y «Operaciones» se partían con «Muy grande» (375 y 768): la
+     letra crecía y la columna no. El tope crece con la letra (8.5rem) y no baja de los 132 de siempre. */
+  .heat td.hname, .heat th.hname { text-align: left; font-weight: 700; color: var(--text); white-space: normal; overflow-wrap: break-word; max-width: max(132px, 8.5rem); position: sticky; left: 0; background: var(--card); z-index: 1; }
   .heat td.cell { font-weight: 800; border-radius: 7px; color: var(--sobre-claro); min-width: 36px; font-size: .86rem; }
 
   /* Tabla estadística */
@@ -1843,6 +1826,21 @@
     border: none; background: var(--orange-txt); color: #fff;
     font-family: inherit; font-size: .84rem; font-weight: 800; cursor: pointer; }
   .rank-item { display: grid; grid-template-columns: 24px 1fr auto 16px; gap: .55rem; align-items: center; padding: .6rem 0; border-bottom: 1px solid var(--linea-2); }
+  /* K02 · V16 · PALABRAS ENTERAS. Con «Muy grande» a 320, el nombre recibía 75 px entre el valor y la flecha («Fer/nández»): su
+     envoltorio lleva `min-width:0`. La tarjeta del ranking es un contenedor; si no llega a 12rem, el valor baja debajo del
+     nombre. Sólo la tarjeta que tiene filas de ranking. Un contenedor es el bloque contenedor de lo que tenga posición
+     adentro: medido antes y después en 56 pantallas, nada se movió y ningún contenedor cambió de ancho.
+     ⚠️ K02 · corrección (verificador, V5): `.rank-item .rank-val`, y no `.rank-val` solo. La regla base de `.rank-val`, más
+     abajo y con la misma especificidad, le ganaba el `text-align: right`, y el valor apilado quedaba contra la flecha, no
+     debajo del comienzo del nombre. */
+  .dash-block:has(.rank-item) { container-type: inline-size; }
+  @container (max-width: 12rem) {
+    .rank-item { grid-template-columns: 24px minmax(0, 1fr) 16px; }
+    .rank-pos { grid-row: 1 / span 2; }
+    .rank-item > :nth-child(2) { grid-column: 2; grid-row: 1; }
+    .rank-item .rank-val { grid-column: 2; grid-row: 2; text-align: left; }
+    .rank-go { grid-column: 3; grid-row: 1 / span 2; }
+  }
   .rank-pos { font-size: .82rem; font-weight: 800; color: var(--text-muted); text-align: center; font-variant-numeric: tabular-nums; }
   .rank-name { font-size: .9rem; font-weight: 700; color: var(--text); min-width: 0; white-space: normal; overflow-wrap: break-word; }
   .rank-sub { font-size: .76rem; font-weight: 600; color: var(--text-muted); }
@@ -2193,7 +2191,9 @@
   .mov-retry { margin-left: .3rem; min-height: 32px; border: 1.5px solid var(--orange);
                background: var(--orange-bg); color: var(--orange-legible); border-radius: var(--radius-xs);
                padding: .15rem .55rem; font-family: inherit; font-weight: 800; font-size: .75rem; cursor: pointer; }
-  .mov-list { list-style: none; margin: .35rem 0 0; padding: 0; }
+  /* K02 · V16 · la lista es un CONTENEDOR: las columnas de cada fila se eligen por el ancho que la lista tiene en `rem`, que crece con
+     la letra (en una consulta de contenedor, `rem` es la letra de la raíz; en una media query, no). Ver abajo, junto a `.mov-emp`. */
+  .mov-list { list-style: none; margin: .35rem 0 0; padding: 0; container-type: inline-size; }
   /* Teléfono: DOS líneas por movimiento, no tres. Medido a 375 px: con `cuando | que` en la
      primera fila del grid y `quien | emp` en la segunda, cada ítem ocupaba 66 px y diez de ellos
      daban 777 px. Así «cuándo» y «qué» comparten la primera línea y «quién · empresa» la segunda:
@@ -2213,7 +2213,8 @@
   .mov-cuando { font-size: .76rem; color: var(--text-muted); font-variant-numeric: tabular-nums;
                 white-space: nowrap; }
   .mov-cuando b { color: var(--text-soft); font-weight: 800; }
-  .mov-hora { opacity: .85; }
+  /* K02 · la hora de «Actividad reciente» iba con `opacity: .85` sobre el gris de `.mov-cuando`: 3,7:1 en claro y 4,4 en
+     oscuro. Ese gris ya es el tono de menos peso (4,6:1); la clase queda para quien la lea, sin regla propia. */
   .mov-que { font-size: .82rem; font-weight: 700; color: var(--text); min-width: 0;
              overflow-wrap: anywhere; }
   /* Una prueba contestada es lo que el panel viene a mostrar; una acción del sistema es contexto.
@@ -2227,6 +2228,12 @@
   /* `dashVerMas` inserta un `<details>` como hermano de los `<li>`: se le da el mismo respiro que
      una fila para que no quede pegado al último movimiento. */
   .mov-list .ver-mas { border-top: 1px solid var(--linea-2); padding-top: .3rem; margin-top: .1rem; }
+  /* K02 · V16 · PALABRAS ENTERAS. Con «Muy grande» a 375 la lista mide 12,2rem: la acción recibía 4,4rem al lado de la fecha y
+     «contestada» se partía (a 320, desde «Grande»). Si la lista no llega a 13,5rem, la fecha va en su propio renglón y la acción
+     tiene la fila entera. Con letra normal, a 320, la lista pasa de 13,5rem: ahí no cambia nada. */
+  @container (max-width: 13.5rem) {
+    .mov-it { grid-template-columns: minmax(0, 1fr); }
+  }
   @media (min-width: 620px) {
     .mov-it { grid-template-columns: 7.4rem minmax(9rem, auto) minmax(0, 1fr) auto;
               align-items: baseline; gap: .7rem; }
@@ -2235,13 +2242,34 @@
        peor que el chico — el envoltorio ocuparía una columna y los nombres se apilarían dentro. */
     .mov-who { display: contents; }
     .mov-emp { text-align: right; white-space: nowrap; }
+    /* K02 · V16 · las cuatro columnas necesitan unos 29rem. A 768 con «Muy grande» la lista mide 26,8rem y los nombres se partían
+       («Fernández», «Valentina»); a 620 y 700 con «Grande», igual, con filas de 240 px y el panel deslizándose 17 px. Debajo de
+       29rem vuelve la versión de dos renglones del teléfono (las mismas reglas de arriba), que sí entra. Con letra normal, a 620,
+       la lista mide 29,5rem: siguen las cuatro columnas. Va como excepción DENTRO de la media query, no al revés: un navegador
+       sin consultas de contenedor se queda con lo de siempre. */
+    @container (width < 29rem) {
+      .mov-it { grid-template-columns: 7.1rem minmax(0, 1fr); align-items: normal; gap: 0 .7rem; }
+      .mov-who { display: flex; }
+      .mov-emp { text-align: start; white-space: normal; }
+    }
   }
 
   /* Barra de contexto (breadcrumb) */
   .dash-context { display: flex; align-items: center; gap: .5rem; margin-bottom: .9rem; flex-wrap: wrap; }
   /* 44 de alto · es un chip suelto en su fila, con `flex-wrap` en el contenedor: no reacomoda nada. */
   .ctx-back { min-height: 44px; display: inline-flex; align-items: center; border: 1.5px solid var(--orange); background: var(--orange-bg); color: var(--orange-legible); border-radius: var(--radius-xs); padding: .35rem .7rem; font-family: inherit; font-weight: 800; font-size: .78rem; cursor: pointer; flex-shrink: 0; }
-  .ctx-chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+  .ctx-chips { display: flex; flex-wrap: wrap; gap: .35rem;
+    /* K02 · corrección (verificador, V3) · LA ZONA DE 44 PX DE CADA × ES SUYA SOLA. La × se dibuja de 1.75rem y su `::after`
+       sobresale (44px − 1.75rem) / 2 por lado (`.ctx-x::after`). Con el espacio de siempre (.35rem), esa zona pisaba el
+       chip de al lado: con letra «Pequeño», 2 px del borde del chip siguiente quitaban el filtro de antes; y con los chips
+       en dos o más renglones (un teléfono, o nombres largos), también el de arriba o el de abajo, ya con letra Normal, y las
+       zonas de dos × se cruzaban. El espacio crece sólo lo que hace falta, con 1 px de aire:
+       · de costado, lo que la zona sale del chip (22px − .875rem − .15rem del relleno derecho): 23px − 1.025rem;
+       · entre renglones, lo que salen las DOS zonas, la de arriba y la de abajo: el chip mide 1.95rem y deja .1rem arriba
+         y abajo de la ×, así que cada una sale 22px − .975rem: 45px − 1.95rem.
+       Con «Muy grande» ninguna fórmula pasa de .35rem: queda como estaba. Sin `max()`, el navegador descarta las dos y se
+       queda con el `gap` de arriba. */
+    column-gap: max(.35rem, calc(23px - 1.025rem)); row-gap: max(.35rem, calc(45px - 1.95rem)); }
   /* Q4c · La salida del portal. Discreta a propósito: es una acción de excepción, no un camino.
      Sin color propio: hereda el de texto atenuado, que ya está medido en los dos temas. */
   .portal-olvidar { margin-top: .9rem; text-align: center; }
@@ -2296,8 +2324,15 @@
      pintar, no para escribir. El intenso da 7.06:1. */
   .ctx-chip.ctx-period { background: var(--sem-azul-bg); color: var(--sem-azul-int); }
   .ctx-chip.ctx-person { background: var(--orange-bg); color: var(--orange-legible); }
-  .ctx-chip b { cursor: pointer; font-weight: 800; opacity: .55; padding: 0 .1rem; }
-  .ctx-chip b:hover { opacity: 1; }
+  /* K02 · C14 · la × era un `<b onclick>` de 11×17 px: no llegaba con el teclado, no tenía nombre y con `opacity: .55` casi no
+     se veía. Ahora es un botón (`dashContext`) con nombre («Quitar filtro · …»), tinta plena y 44 px de toque: se dibuja de
+     1.75rem y el `::after` transparente agranda la zona sensible hasta 44 (I2, como `.undo` y `.car-cerrar`). */
+  .ctx-chip:has(> .ctx-x) { padding-right: .15rem; }
+  .ctx-x { position: relative; flex-shrink: 0; width: 1.75rem; height: 1.75rem; margin: -.2rem 0; padding: 0; border: none;
+    border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: transparent;
+    color: inherit; font-family: inherit; font-size: 1.05rem; font-weight: 800; line-height: 1; cursor: pointer; }
+  .ctx-x::after { content: ''; position: absolute; inset: min(0px, calc((1.75rem - 44px) / 2)); }
+  .ctx-x:hover, .ctx-x:focus-visible { background: var(--chip-bg-h); }
   /* Línea legible del período que se está viendo (fechas de verdad + cantidad de registros). */
   .ctx-range { flex-basis: 100%; font-size: .82rem; color: var(--text-soft); font-weight: 600; line-height: 1.4; }
   .ctx-range b { color: var(--text); font-weight: 800; }
@@ -2382,6 +2417,9 @@
   .skc .skc-barras i { flex: 1; border-radius: 5px 5px 2px 2px; }
   /* Mientras una zona carga, se atenúa apenas: se ve que está pero que todavía no se puede usar. */
   [aria-busy="true"] { opacity: .72; }
+  /* K03 · V11 (F024) · «carga gris cuando tocó estadísticas». El esqueleto del panel ya dice «esto está cargando»: atenuarlo además
+     era el velo gris. La señal general se queda (las otras zonas que cargan, y el panel que se actualiza con sus datos a la vista). */
+  #dashScroll[aria-busy="true"]:has(> #dashBody > .dsk-block) { opacity: 1; }
 
   /* ── Cargador de cuadraditos ────────────────────────────────────────────────────────────────
      Reemplaza al aro que giraba. Seis bloques que parpadean en cascada.
@@ -2564,7 +2602,7 @@
   .hh-edit:hover { background: var(--chip-bg-h); }
   .hh-edit svg { width: 18px; height: 18px; }
   /* Tarjeta interna con los datos (como la tarjeta azul dentro del header de OSDE) */
-  .hh-card { display: flex; align-items: center; gap: 1.05rem;
+  .hh-card { display: flex; flex-wrap: wrap; align-items: center; gap: 1.05rem;
     background: var(--sup-suave); border: 1px solid var(--sup-borde); border-radius: 17px; padding: 1.05rem 1.15rem; }
   /* Círculo naranja a la IZQUIERDA con el RANGO adentro */
   /* I2: el tamaño bajaba por tramos para que un rol largo entrara en UNA línea — 0,6rem normal,
@@ -2584,7 +2622,12 @@
   /* P418 · piso de 12 px (letra Normal): los tres tramos quedan iguales; lo que cede es el largo de renglón. */
   .hh-rango.r-medio { font-size: 0.75rem; }
   .hh-rango.r-largo { font-size: 0.75rem; }
-  .hh-data { flex: 1; min-width: 0; }
+  /* K02 · V16 · PALABRAS ENTERAS. Al lado del círculo del rol, con «Grande» y «Muy grande» en un teléfono, a los datos les
+     quedaban de 95 a 150 px: a 320 «Documento» y la cédula se partían, y a 360 un nombre de empresa como «Aeroambulancias»
+     (unos 7rem, con cualquier letra) también. Si al lado del círculo no quedan 7,5rem, los datos bajan a su propio renglón,
+     debajo del círculo, con el ancho entero de la tarjeta. Medido: sólo pasa a 320 y 340 con «Grande» y «Muy grande», y a 360
+     y 375 con «Muy grande»; en el resto (y en la computadora) la tarjeta queda igual al píxel. */
+  .hh-data { flex: 1 1 7.5rem; min-width: 0; }
   /* P418 · un nombre largo («María Alejandra Rodríguez Fernández») salía con «…»: ahora sigue en otro renglón. */
   .hh-full { font-size: 1.1rem; font-weight: 800; color: var(--text); line-height: 1.25;
     white-space: normal; overflow-wrap: anywhere; }
@@ -3036,15 +3079,11 @@
     /* El espejo "Así lo ve el supervisor" se lee como una tarjeta de vista previa, no como una
        banda estirada de borde a borde. */
     .an-espejo { max-width: 34rem; }
-    /* Header COMPACTO: el título y el "Actualizado…" van en la misma línea y los botones más
-       chicos, así la barra fija deja de comerse alto que le sirve a los gráficos. */
-    .dash-top { padding: .55rem 1.1rem; gap: .45rem; }
-    .dash-scope-wrap { display: flex; align-items: baseline; gap: .55rem; flex-wrap: wrap; }
+    /* K03 · D1 · los mismos dos renglones que en el celular: el nombre en el de los botones (acá casi siempre entra) y
+       «Actualizado» debajo. El área de los botones sigue en 44; se achica sólo el dibujo de adentro. */
+    .dash-top { padding: .3rem 1.1rem; column-gap: .45rem; }
     .dash-scope { font-size: 1rem; }
-    .dash-updated { margin-top: 0; }   /* F089: el tamaño es el del celular (.78rem): se lee igual en los dos */
-    /* Antes esto los bajaba a 30 px justo en la pantalla donde MÁS importa el tamaño del toque.
-       Se mantiene el área en 44 y se achica sólo el dibujo de adentro. */
-    .portal-back, .dash-refresh, .dash-top .portal-x { width: 44px; height: 44px; font-size: 1rem; }
+    .cab-btn, .portal-back, .dash-refresh { font-size: 1rem; }
     .dash-refresh svg { width: 14px; height: 14px; }
     /* ⚠️ VA DESPUÉS de la regla de arriba a propósito: esa fija `width: 44px` para toda
        `.dash-refresh`, y con la misma especificidad ganaría la última. `.dash-top .dash-ir` suma
@@ -3052,12 +3091,9 @@
     .dash-top .dash-ir { width: auto; min-width: 44px; gap: .42rem; padding: 0 .72rem; }
     .dash-top .dash-ir .dash-ir-lbl { display: inline; font-size: .75rem; font-weight: 700;
       letter-spacing: .01em; white-space: nowrap; }
-    /* El menú/filtros TAMBIÉN se despliega en escritorio (antes quedaba fijo abierto): expandido
-       se comía ~180 px de alto entre pestañas, rango y selectores, y encima dejaba al Glosario en
-       un renglón propio. Colapsado es una sola fila compacta: [Menú y filtros ▾] [Glosario]. */
-    .dfm-wrap { margin: .5rem 1.1rem 0; }
+    /* El menú y los filtros se despliegan desde el ☰ (K03), también acá. */
+    .dfm-wrap { margin: 0 1.1rem; }
     .dfm-panel-inner .dash-filters { padding: .8rem 1.2rem 1.1rem; }
-    .gloss-toggle { flex-direction: row; gap: .45rem; width: auto; padding: .65rem 1.05rem; }
     /* Aptitud en dos columnas: izquierda los contadores + el estado del equipo (esa columna antes
        quedaba medio vacía), derecha la lista por persona, que es la parte larga. */
     .dash-sec > .apt-layout { flex: 1 1 100%; }
@@ -3115,25 +3151,12 @@
   @keyframes barraCrece    { from { transform: scaleY(0); } to { transform: scaleY(1); } }
   @keyframes lineaDibuja   { from { stroke-dashoffset: 2400; } to { stroke-dashoffset: 0; } }
   @keyframes apareceSuave  { from { opacity: 0; transform: scale(.93); } to { opacity: 1; transform: scale(1); } }
-  @keyframes ondaEstadisticas { 0% { transform: scale(1); opacity: 1; } 65% { opacity: 1; } 100% { transform: scale(48); opacity: 0; } }
 
   /* Cambio de vista (Inicio ↔ Más): entra deslizando de costado */
   .view-in-der { animation: vistaDesdeDer .34s cubic-bezier(.22,.61,.36,1) both; }
   .view-in-izq { animation: vistaDesdeIzq .34s cubic-bezier(.22,.61,.36,1) both; }
 
-  /* Onda que cubre la pantalla al tocar Estadísticas */
-  .stats-reveal { position: fixed; inset: 0; z-index: 1200; pointer-events: none; display: none; overflow: hidden; }
-  .stats-reveal.on { display: block; }
-  .stats-reveal .sr-circle { position: absolute; left: 50%; bottom: 24px; width: 56px; height: 56px; margin-left: -28px;
-    border-radius: 50%; background: var(--card);
-    animation: ondaEstadisticas .46s cubic-bezier(.4,0,.2,1) forwards; }
-  /* Escritorio: la onda nace del círculo de Estadísticas del RIEL IZQUIERDO (en celular nace del
-     centro-abajo, que es donde está el FAB ahí). El círculo del riel está centrado horizontalmente
-     en el riel (ancho 5.8rem) y verticalmente al medio de la pantalla (los 3 ítems del riel se
-     centran como grupo, así que el del medio cae muy cerca del centro vertical real). */
-  @media (min-width: 900px) {
-    .stats-reveal .sr-circle { left: 2.9rem; top: 50%; bottom: auto; margin-left: -28px; margin-top: -28px; }
-  }
+  /* K03 · V11 (F024) · la onda que cubría la pantalla al tocar Estadísticas (`.stats-reveal`) se fue: ver `irAEstadisticas`. */
 
   /* ── Control de tamaño de letra (deslizador grande, fácil de usar) ── */
   /* Cerrado por defecto: arranca sin abrir, se despliega al tocar el título y se cierra solo al
@@ -3285,7 +3308,7 @@
   @media (prefers-reduced-motion: reduce) { .anim-target, .anim-target * { opacity: 1 !important; } }
   /* Respeta a quien pide menos movimiento */
   @media (prefers-reduced-motion: reduce) {
-    .view-in-der, .view-in-izq, .stats-reveal .sr-circle { animation: none !important; }
+    .view-in-der, .view-in-izq { animation: none !important; }
   }
 
   /* ── A prueba de "reloj de animación congelado" ──
@@ -3414,6 +3437,8 @@
      principal que aparezca — un `<button class="accion-principal">` entra al lenguaje sin tocar
      esta lista. Se deja por eso, pero contarla como una de las que existen hacía creer que el
      inventario estaba completo cuando faltaba mirar una.
+     K02 · el primero que entró así es «✓ Registrar» de los tests (`resultBtnHTML`, rama del piloto): traía el naranja
+     claro con blanco escrito en línea (2,75:1). Lo mide `p440-lo-que-se-ve-roto.js` contra esta misma clase sola.
      ⚠️ `.ini-ahora.ini-listo` NO es una acción —es el estado «al día», un `<div>` verde sin
      `cursor:pointer`— y queda afuera sola: su regla tiene dos clases contra una y gana. */
   .accion-principal,
@@ -4919,7 +4944,14 @@
     font-size: .78rem; color: var(--text-soft); cursor: pointer; }
   .apt-ctrl-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
   .apt-ctrl-btn.on { border-color: var(--sem-azul); background: var(--sem-azul-bg); color: var(--sem-azul); }
-  .apt-chips-row { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .8rem; }
+  .apt-chips-row { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .8rem;
+    /* K02 · corrección (verificador, V4) · la × de cada chip (`.apt-filtro-x`, 20 px) lleva una zona de 44 px que sobresale
+       12 px por lado. Como en `.ctx-chips`, el espacio crece lo que hace falta para que esa zona no pise el otro chip ni
+       cruce la zona de la otra ×, con 1 px de aire: de costado, 12px − .4rem del relleno derecho (13px − .4rem); entre
+       renglones, las dos zonas, y la × deja .3rem arriba y abajo en su chip: 2 × (12px − .3rem) + 1px = 25px − .6rem.
+       Medido con los dos chips puestos, de 320 a 1366 y con las cuatro letras: sin esto, con letra «Pequeño» y Normal y
+       los chips en dos renglones, las zonas se cruzaban y la de abajo pisaba el chip de arriba. */
+    column-gap: max(.5rem, calc(13px - .4rem)); row-gap: max(.5rem, calc(25px - .6rem)); }
   /* Buscador de personas */
   .apt-buscar-wrap { position: relative; display: flex; align-items: center; margin-bottom: .6rem; }
   .apt-buscar-ico { position: absolute; left: .7rem; width: 16px; height: 16px; color: var(--text-muted); pointer-events: none; }
@@ -4934,7 +4966,12 @@
   .apt-filtro-chip { display: inline-flex; align-items: center; gap: .45rem; background: var(--sem-azul-bg);
     border-radius: 999px; padding: .3rem .4rem .3rem .8rem; font-size: .78rem; color: var(--text-soft); margin-bottom: 0; }
   .apt-filtro-x { border: none; background: var(--card); color: var(--text-soft); width: 20px; height: 20px;
-    border-radius: 50%; font-family: inherit; font-weight: 800; cursor: pointer; line-height: 1; }
+    border-radius: 50%; font-family: inherit; font-weight: 800; cursor: pointer; line-height: 1;
+    /* K02 · corrección (verificador, V4) · la otra × de «Quitar filtro» del panel (la de «Mostrando…» y «con indicación»).
+       Se dibuja igual (20 px); el `::after` transparente agranda el toque a 44, como `.ctx-x`, y `flex-shrink: 0` deja de
+       aplastarla: con «Muy grande» a 320, el chip la encogía a 12 px de ancho. */
+    position: relative; flex-shrink: 0; }
+  .apt-filtro-x::after { content: ''; position: absolute; inset: min(0px, calc((20px - 44px) / 2)); }
   /* Estado general del equipo: todo conteos de personas, ningún valor de test */
   .apt-eq-gauge { display: flex; align-items: center; gap: .85rem; }
   .apt-eq-pct { font-size: 2.1rem; font-weight: 800; color: var(--text); line-height: 1; flex-shrink: 0; }
@@ -4945,8 +4982,18 @@
     padding: .45rem 0; border-bottom: 1px solid var(--linea-2); font-size: .82rem; }
   .apt-eq-row:last-of-type { border-bottom: none; }
   .apt-eq-k { color: var(--text-soft); font-weight: 600; min-width: 0; line-height: 1.35; }
-  .apt-eq-v { font-weight: 800; color: var(--text); flex-shrink: 0; }
-  .apt-eq-v small { font-weight: 700; color: var(--text-muted); }
+  /* K02 · V10 · F021 · con `flex-shrink: 0` un nombre largo de departamento («… Aéreas y Mantenimiento de Flota · 1») no se
+     encogía: con «Muy grande» salía 144 px de su fila y el panel entero se deslizaba 108 px de costado, con el «· 1» fuera
+     de la pantalla. Ahora el valor se encoge y baja de renglón (alineado a la derecha), y la cuenta va en su propia celda,
+     que no se encoge: siempre se lee.
+     ⚠️ K02 · corrección (verificador, V2): la cuenta va al pie del nombre (`flex-end`), con su ÚLTIMO renglón. Con
+     `baseline` se alineaba con el primero, y en tres o cuatro renglones se leía «Operaciones · 1» y, debajo, el resto del
+     nombre, como si el número fuera de «Operaciones». No `last baseline`: medido, el contenedor pasa a exportar ESA línea
+     como la suya, y la fila bajaba la etiqueta («Departamento a mirar») al último renglón del nombre. Con `flex-end` la
+     fila sigue alineada por el primero (sale del nombre, su primer hijo). */
+  .apt-eq-v { font-weight: 800; color: var(--text); flex: 0 1 auto; min-width: 0; max-width: 65%;
+    display: inline-flex; align-items: flex-end; justify-content: flex-end; gap: .3em; text-align: right; overflow-wrap: break-word; }
+  .apt-eq-v small { font-weight: 700; color: var(--text-muted); flex-shrink: 0; white-space: nowrap; }
   .apt-eq-v.rojo { color: var(--sem-rojo-txt); }
   .apt-eq-v.amarillo { color: var(--sem-ambar-txt); }
   .apt-eq-v.gris { color: var(--text-muted); }
@@ -5028,8 +5075,11 @@
   .restr-actions > button { flex:1; }
 
   /* ── Nivel 1 · Semáforo personal, turno y reporte rápido (sólo vista empleado) ── */
-  .sf-block { border-left:4px solid var(--sfc); background:var(--sfbg); }
-  .sf-t { font-size:1.02rem; font-weight:800; color:var(--sfc); }
+  /* K02 · PV-H5 · el título se pintaba con `--sfc`, que es el RELLENO del estado (el borde): «Estás en condiciones» daba
+     2,8:1, el ámbar 3,1 y el gris 3,4. La tinta sale de `APT_ESTADOS` (`ct`, I6) y la pone `dashSemaforoPersonal` en
+     `--sft`; el valor de acá es sólo por si un escritor nuevo se olvida de ponerla. */
+  .sf-block { border-left:4px solid var(--sfc); background:var(--sfbg); --sft: var(--text); }
+  .sf-t { font-size:1.02rem; font-weight:800; color:var(--sft); }
   .sf-x { font-size:.86rem; color:var(--text-soft); margin-top:.3rem; line-height:1.5; }
   .sf-restr { margin-top:.7rem; padding:.55rem .65rem; border-radius:var(--radius-sm);
     background:var(--sem-azul-bg); border-left:3px solid var(--sem-azul); font-size:.82rem; color:var(--sem-azul-int); }
@@ -5059,7 +5109,10 @@
     background:linear-gradient(135deg, var(--btn-marca-1), var(--btn-marca-2)); color:#fff; font-size:.8rem; font-weight:800; cursor:pointer; font-family:inherit; align-self:flex-start; }   /* I6: blanco sobre --orange daba 2.75 */
 
   .sf-reporte-cerrado { cursor:pointer; text-align:center; }
-  .sf-reporte-btn { font-size:.92rem; font-weight:800; color:var(--sem-azul-int); }
+  /* K02 · V12 · la bajada es un `.db-sub`, que sube .5rem para pegarse a un `.db-title` (que deja .7rem abajo). Este título no
+     dejaba nada y la bajada lo pisaba 8 px (10,8 con «Muy grande»). Se arregla acá, con el aire del título: `.db-sub` tiene
+     63 usos y está bien en todos. */
+  .sf-reporte-btn { font-size:.92rem; font-weight:800; color:var(--sem-azul-int); margin-bottom:.7rem; line-height:1.25; }
   .sf-rep-chips { display:flex; flex-wrap:wrap; gap:.4rem; margin:.5rem 0; }
   .sf-rep-chip { min-height:44px; padding:.5rem .8rem; border-radius:999px; border:1.5px solid var(--sup-borde);
     background: var(--card); color:var(--text-soft); font-size:.8rem; font-weight:700; cursor:pointer; font-family:inherit; }
@@ -5370,7 +5423,9 @@
   .tm-aceptada .tm-t, .tm-hecha .tm-t { color:var(--sem-verde-int); }
   .tm-x { font-size:.86rem; color:var(--text-soft); margin-top:.3rem; line-height:1.5; }
   .tm-si { flex:1; min-height:44px; padding:.7rem; border-radius:11px; border:none;
-    background:var(--sem-verde-int); color:#fff; font-size:.88rem; font-weight:800; cursor:pointer; font-family:inherit; }
+    background:var(--sem-verde-solid); color:var(--sobre-marca); font-size:.88rem; font-weight:800; cursor:pointer; font-family:inherit; }
+  /* K02 · con `--sem-verde-int` daba 4,35:1 en claro y 2,13 en oscuro (ese verde se aclara en oscuro: es tinta). El relleno
+     sólido es el mismo en los dos temas: 5,37:1, como `.fm-nota-btn`. */
   .tm-si:active { transform:scale(.98); }
 
   /* ── Bandeja de reportes (vista supervisor) ── */
@@ -5697,7 +5752,8 @@
      quedaban en 154–173 px y ese texto se cortaba.
      Además esto sobrevive a que cambien las etiquetas: con un sector que no dice "aeropuerto"
      (R14) o con otra traducción, los números elegidos a mano vuelven a quedar mal solos. */
-  .cic-tramos { display:grid; grid-template-columns:repeat(auto-fit, minmax(185px, 1fr)); gap:.45rem; }
+  .cic-tramos { display:grid; grid-template-columns:repeat(auto-fit, minmax(185px, 1fr)); gap:.45rem;
+    container-type:inline-size; }   /* K02 · ver la consulta de contenedor debajo de la de 480 px */
   .cic-tramo { background:var(--card); border-radius:10px; padding:.5rem .6rem; min-width:0;
     border-left:3px solid var(--ch-neutro); }
   .cic-tr-top { display:block; min-width:0; }
@@ -5907,6 +5963,15 @@
     .cic-tr-extra { grid-area:2/2/3/3; justify-self:end; align-self:center; margin-top:0; }
     .cic-barra { height:30px; }
   }
+  /* K02 · V16 · PALABRAS ENTERAS. Con «Muy grande» a 320 y 340, el valor del tramo («2 h 55 min») se queda con su ancho entero
+     y al nombre le quedaban de 62 a 84 px: «aeropuerto» y «Llegando» se partían. Si la lista de tramos no llega a 12rem, el
+     valor va debajo del nombre y el nombre tiene el renglón entero. Va DESPUÉS de la regla de 480 px, que reparte las áreas. */
+  @container (max-width: 12rem) {
+    .cic-tramo { grid-template-columns: minmax(0, 1fr); }
+    .cic-tr-top, .cic-tr-val, .cic-tr-det, .cic-tr-extra { grid-area: auto; }
+    .cic-tr-val { text-align: left; }
+    .cic-tr-extra { justify-self: start; }
+  }
 
   /* ── Ficha médica interna (exclusiva del servicio médico) ── */
   .fm-block { border-top:3px solid var(--sem-verde-int); }
@@ -5959,8 +6024,10 @@
   .fm-nota-btn:active { transform:scale(.98); }
   /* Los estados nuevos son más largos ("Pendiente de revisión", "Apto con condiciones"): la
      insignia puede envolver en dos líneas en vez de forzar nowrap y desbordar en celular. */
-  .apt-badge { flex-shrink: 0; max-width: 45%; font-size: .75rem; font-weight: 800; padding: .25rem .6rem;
-    border-radius: 12px; text-align: center; line-height: 1.3; }
+  /* K02 · V10 · con «Muy grande» una palabra sola («Seguimiento») no entraba en el 45 % y salía 12 px de la insignia: el
+     mínimo es su palabra más larga (`min-content` le gana a `max-width`); el renglón sigue partiéndose entre palabras. */
+  .apt-badge { flex-shrink: 0; max-width: 45%; min-width: min-content; font-size: .75rem; font-weight: 800; padding: .25rem .6rem;
+    border-radius: 12px; text-align: center; line-height: 1.3; white-space: normal; }
   .apt-boxes { display: flex; flex-wrap: wrap; gap: .4rem; }
   /* Cada cuadrito: color del semáforo + nombre del indicador. Nunca un valor. */
   .apt-box { display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .55rem .3rem .4rem;
@@ -5969,12 +6036,14 @@
      color de fondo. `title` no alcanza: no funciona al tacto y no siempre lo lee un lector de
      pantalla. Se le suma un símbolo — mismo criterio que las tarjetas de estado, que ya nunca
      dependen sólo del color. */
-  .apt-box i { width: 12px; height: 12px; border-radius: 4px; flex-shrink: 0;
+  /* K02 · el cuadrito era de 12 px fijos con el glifo a .62rem (9,9 px; el ✕ a 8,3): no crecía con la letra y quedaba por
+     debajo de los 12 px que se leen. Ahora crece con la letra y no baja de 16 px, y el glifo no baja de 12. */
+  .apt-box i { width: max(16px, 1rem); height: max(16px, 1rem); border-radius: 4px; flex-shrink: 0;
     display: flex; align-items: center; justify-content: center;
-    font-size: .62rem; font-weight: 800; line-height: 1; color: var(--sem-glyph); }
+    font-size: max(12px, .75rem); font-weight: 800; line-height: 1; color: var(--sem-glyph); }
   .apt-box.apt-ok i::before { content: '✓'; }
   .apt-box.apt-medio i::before { content: '!'; }
-  .apt-box.apt-alto i::before { content: '✕'; font-size: .52rem; }
+  .apt-box.apt-alto i::before { content: '✕'; }
   .apt-box.apt-sin i::before { content: '–'; }
   .apt-ok i, .apt-dot.apt-ok { background: var(--sem-verde); }
   .apt-medio i, .apt-dot.apt-medio { background: var(--sem-ambar); }
@@ -6103,7 +6172,7 @@
   .an-res-item:active { transform: scale(.99); }
   /* Las etiquetas nuevas pueden ser largas ("Apto con condiciones"): se limita el ancho y se deja
      envolver, así nunca aplastan el nombre de la persona que va al lado. */
-  .an-res-badge { flex-shrink: 0; max-width: 40%; font-size: .75rem; font-weight: 800; color: #fff;
+  .an-res-badge { flex-shrink: 0; max-width: 40%; min-width: min-content; white-space: normal; font-size: .75rem; font-weight: 800; color: var(--sobre-marca);   /* K02 · V10: ídem `.apt-badge` («Con condiciones» salía 18 px); y la tinta por token (R13: era `#fff`, el mismo blanco en los dos temas) */
     background: var(--ansol); padding: .2rem .55rem; border-radius: 10px; line-height: 1.3; text-align: center; }
   /* flex-shrink:0 en el nombre = NUNCA se recorta (se banca empujar/arrugar lo de al lado);
      el que cede es el bloque de la fecha (flex-shrink:1 + max-width), que además se desliza
@@ -6117,8 +6186,15 @@
   .an-res-hasta-in { display: inline; white-space: normal; }
   .an-res-hasta.an-res-pronto { color: var(--sem-rojo-int); font-weight: 800; }
   /* Variante de DOS líneas (cola de pendientes): insignia + nombre arriba, motivo abajo. */
-  .an-res-item.an-res-col { flex-direction: column; align-items: stretch; gap: .35rem; }
+  .an-res-item.an-res-col { flex-direction: column; align-items: stretch; gap: .35rem; container-type: inline-size; }
   .an-res-col .an-res-top { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+  /* K02 · V16 · PALABRAS ENTERAS. Con «Grande» y «Muy grande» a 320 y 340, la insignia («Sin revisar») y el nombre comparten
+     el renglón y al nombre le quedaban de 33 a 66 px: «Nicolás», «Herrera», «Giménez» se partían (con el piso de la insignia
+     de K02, peor: de 66 a 33 px). Si la fila no llega a 12rem, el nombre baja a su propio renglón (pide 9rem: `flex-basis`)
+     y se lee entero. Más ancho, como siempre: insignia y nombre juntos. */
+  @container (max-width: 12rem) {
+    .an-res-col .an-res-top { flex-wrap: wrap; }
+  }
   .an-res-why { font-size: .75rem; font-weight: 600; color: var(--text-muted); line-height: 1.35; }
   .an-res-hasta.marquee .an-res-hasta-in { animation: anResMarquee 5s ease-in-out infinite; }
   @keyframes anResMarquee {
@@ -6267,20 +6343,27 @@
   .dash-ini { flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%; display: inline-flex; align-items: center;
     justify-content: center; background: var(--orange-solido); color: var(--sobre-marca); font-weight: 800;
     font-size: .8rem; letter-spacing: .02em; }
-  #portalDash.dash-hseq .dfm-row { display: none; }
-  .dfm-volver { display: flex; align-items: center; gap: .45rem; width: 100%; min-height: 44px; padding: .5rem 1.2rem;
-    border: none; border-bottom: 1px solid var(--linea); background: transparent; color: var(--text);
-    font-family: inherit; font-weight: 700; font-size: .9rem; cursor: pointer; text-align: left; }
   .hsi { display: flex; flex-direction: column; gap: .85rem; }
   .hsi-cab { font-size: .78rem; color: var(--text-soft); line-height: 1.4; }
+  /* K01 · PV-H6 · qué cuenta el estado («El estado cuenta personas, no promedios»), el primer renglón del inicio. En el cuerpo y
+     no en la cabecera fija: ahí, a 320×568 con «Muy grande», dejaba 27 px para leer (eran 138) y acostado, nada (verificador de
+     K01, V1). .85rem: 12,2 px también con letra «Pequeño». */
+  .hsi-personas { font-size: .85rem; font-weight: 700; color: var(--text); line-height: 1.4; }
   .hsi-pilar { background: var(--card); border: 1.5px solid var(--sup-borde); border-radius: 16px;
     padding: .85rem .65rem .75rem; box-shadow: var(--shadow-sm); }
   .hsi-pt { font-size: .75rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
     color: var(--text-soft); margin: 0 .2rem .6rem; }
-  .hsi-fila { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
-  .hsi-fila.hsi-fila-1 { grid-template-columns: minmax(0, 1fr); }
-  .hsi .kpi { padding: .6rem .35rem .55rem; min-width: 0; }
-  .hsi .kpi .km { font-size: .75rem; letter-spacing: .03em; overflow-wrap: anywhere; }
+  /* K02 · DEMO-10, PV-H8, V16 · «SOMNOLENC / IA». Con la grilla de tres columnas iguales y `overflow-wrap: anywhere` la palabra
+     se partía donde no entraba: a 375 con letra Normal (92,5 px de palabra en 81,6 de caja), y con «Muy grande» también
+     «Cansancio», «Ansiedad» y «Depresión». Ni `normal` ni `hyphens` alcanzan: la palabra no entra en un tercio.
+     Ahora la fila es flexible y cada tarjeta no baja de su palabra más larga (`min-width: min-content`, que `anywhere`
+     anulaba): las tres van juntas mientras entran —la foto (fila 22), y a 375 con letra Normal entran— y si no, la que no
+     entra baja y ocupa el renglón entero (2 + 1). Lo decide el contenido, no un ancho escrito: vale con la letra de
+     respaldo si DM Sans no cargó (sin señal) y en inglés. El relleno de costado baja de .35 a .25rem para ganar los
+     px que faltaban a 375. */
+  .hsi-fila { display: flex; flex-wrap: wrap; gap: .45rem; }
+  .hsi .kpi { flex: 1 1 0; min-width: min-content; padding: .6rem .25rem .55rem; }
+  .hsi .kpi .km { font-size: .75rem; letter-spacing: .02em; overflow-wrap: break-word; }
   .hsi .kpi .kv { font-size: 1.3rem; }
   .hsi .kpi .kref, .hsi .kpi .kconf, .hsi .kpi .ktrend { font-size: .75rem; }
   .kpi-arco { position: relative; width: 100%; max-width: 96px; margin: .1rem auto 0; }
@@ -6293,9 +6376,6 @@
      cada una, 49 px en la grande (medido en producción). El hueco sirve para alinear con la de al lado cuando ésa sí tiene línea: si
      nadie en el pilar la tiene, no alinea nada. */
   .hsi-pilar:not(:has(svg.spark)) .spark-vacia { display: none; }
-  /* En el panel de HSEQ la fila naranja del menú no se ve (el ☰ está en el header): la caja queda sin alto, y sus dos
-     desplegables cuelgan justo debajo del header. Sin fondo ni sombra, para que no quede una rayita naranja. */
-  #portalDash.dash-hseq .dfm-wrap { margin-top: 0; background: transparent; box-shadow: none; }
   .hsi .kfresco { margin: 0 .2rem; }
   .hsi .kpi .kv.kv-bajo-piso { font-size: .8rem; }
   .hsem-v.hsem-over { color: var(--sem-rojo-txt); }
@@ -6344,13 +6424,27 @@
   .hsem-v.hsem-bajo { font-weight: 600; font-size: .78rem; color: var(--text-soft); }
   .hsem-fila .ktrend { margin: 0; min-width: 4.2rem; text-align: right; }
   .hsem-pie { font-size: .78rem; color: var(--text-soft); margin: .9rem 0 .2rem; line-height: 1.45; }
-  /* ══ P310 · EL ESTADO GLOBAL Y EL CHIP (la foto, filas 5, 6, 7 y 10) ══ Una segunda fila del header, centrada, y el
-     chip colgando del borde de abajo a la derecha, sobre un hueco propio: no tapa ni el visor ni la primera tarjeta. */
+  /* ══ P310 · EL ESTADO GLOBAL Y EL CHIP (la foto, filas 5, 6, 7 y 10) ══ Una franja azul, centrada, y el chip colgando de su
+     borde de abajo a la derecha, sobre un hueco propio: no tapa ni el visor ni la primera tarjeta.
+     ⚠️ K03 · D1 · LA FRANJA BAJÓ AL CUERPO: es lo primero de `#dashScroll`, antes de `#dashBody` (afuera de él, para que el repintado
+     no la reescriba: `poner` compara contra lo último escrito, P310). Al abrir se ve igual que antes, pegada a la cabecera y del mismo
+     azul; al bajar, se va con el contenido y la parte fija queda en dos renglones. Los márgenes negativos son el relleno de
+     `.dash-scroll` en cada ancho, para que llegue a los bordes. */
   .hseq-estado-fila[hidden], .hseq-chip[hidden] { display: none !important; }
-  #portalDash.dash-hseq .dash-top { flex-wrap: wrap; position: relative; z-index: 3; }
-  #portalDash.dash-hseq.con-hseq-chip .dash-top { margin-bottom: 1.6rem; }
-  .hseq-estado-fila { flex: 1 1 100%; display: flex; align-items: center; justify-content: center; gap: .7rem;
-    min-width: 0; padding: .1rem 0 .3rem; }
+  .hseq-estado-fila { position: relative; display: flex; align-items: center; justify-content: center; gap: .7rem; min-width: 0;
+    margin: -1.1rem -1.2rem 1.1rem; padding: .25rem 1.2rem .85rem; background: var(--navy); }
+  #portalDash.con-hseq-chip .hseq-estado-fila { margin-bottom: 2.7rem; }
+  @media (min-width: 760px) {
+    .hseq-estado-fila { margin: -1.4rem -1.8rem 1.4rem; padding-left: 1.8rem; padding-right: 1.8rem; }
+    #portalDash.con-hseq-chip .hseq-estado-fila { margin-bottom: 3rem; }
+  }
+  @media (min-width: 900px) {
+    .hseq-estado-fila { max-width: none; margin: -1.6rem -2.4rem 1.6rem; padding-left: 2.4rem; padding-right: 2.4rem; }
+    #portalDash.con-hseq-chip .hseq-estado-fila { margin-bottom: 3.2rem; }
+  }
+  /* K03 · en el panel de HSEQ el glosario se abre desde la franja (`#hseqGlosBtn`) y cuelga de ella, como cuando la franja estaba en
+     la cabecera: `dashUpdateHseqUI` lo muda adentro y, fuera de HSEQ, de vuelta a `.dfm-wrap`. */
+  .hseq-estado-fila > .gloss-panel { right: 1.1rem; }
   .dash-estado { display: flex; align-items: center; gap: .55rem; min-width: 0; color: var(--sobre-marca); }
   .hse-escudo { flex-shrink: 0; width: 38px; height: 42px; }
   .hse-txt { min-width: 0; }
@@ -6916,8 +7010,8 @@
 <div class="overlay" id="docOverlay">
   <div class="doc-win">
     <div class="doc-top">
-      <div class="doc-title">Cómo funciona la app por dentro</div>
-      <button class="portal-x" onclick="admCerrarDocUI()">✕</button>
+      <div class="doc-title" data-i18n="adm_doc">Cómo funciona la app por dentro</div>
+      <button class="portal-x" onclick="admCerrarDocUI()" aria-label="Cerrar" data-i18n-attr="aria-label:cerrar">✕</button>
     </div>
     <div class="doc-body" id="docBody"></div>
   </div>
@@ -6943,8 +7037,6 @@
   </button>
 </nav>
 
-<!-- Onda naranja que cubre la pantalla al tocar Estadísticas -->
-<div class="stats-reveal" id="statsReveal" aria-hidden="true"><span class="sr-circle"></span></div>
 
 
 <!-- Paso 1 (solo la primera vez): elegir el tamaño de letra con ejemplos reales -->
@@ -7783,7 +7875,7 @@
 <!-- iOS install modal -->
 <div class="ios-modal" id="iosModal">
   <div class="ios-card">
-    <button class="x" onclick="instalGuiaCerrarUI('iosModal')">✕</button>
+    <button class="x" onclick="instalGuiaCerrarUI('iosModal')" aria-label="Cerrar" data-i18n-attr="aria-label:cerrar">✕</button>
     <h3 data-i18n="inst_ios_tit">Instalar en iPhone</h3>
     <p data-i18n="inst_ios_sub">Funciona en Safari y también en Chrome. Para agregar esta app a tu pantalla de inicio:</p>
     <ol>
@@ -7799,7 +7891,7 @@
 <!-- Android install modal (guía si Chrome no ofrece el instalador nativo en el momento) -->
 <div class="ios-modal" id="androidModal">
   <div class="ios-card">
-    <button class="x" onclick="instalGuiaCerrarUI('androidModal')">✕</button>
+    <button class="x" onclick="instalGuiaCerrarUI('androidModal')" aria-label="Cerrar" data-i18n-attr="aria-label:cerrar">✕</button>
     <h3 data-i18n="inst_and_tit">Instalar en Android</h3>
     <p data-i18n="inst_and_sub">Si no apareció el cartel de instalación automático:</p>
     <ol>
@@ -7956,7 +8048,7 @@
 
     <!-- GATE (login) -->
     <div id="portalGate">
-      <button class="portal-x" onclick="closePortalUI()">✕</button>
+      <button class="portal-x" onclick="closePortalUI()" aria-label="Cerrar el panel" data-i18n-attr="aria-label:cerrar_panel">✕</button>
       <div class="portal-gate-card">
       <img class="pg-logo" src="escudo360.svg" alt="Escudo 360 · Silva Salud">
       <h2 data-i18n="pg_titulo">Panel de estadísticas</h2>
@@ -8121,20 +8213,20 @@
            (`#demoFab`, abajo a la izquierda como el del administrador), y la hoja `#demoVistasOv`
            con el aviso, los cuatro paneles y «Salir». -->
       <div class="dash-top">
-        <!-- P309 · el ☰ del panel de HSEQ (la foto): abre el menú y los filtros, y el ← va adentro (`#dfmVolverBtn`).
-             Lo muestran `dashUpdateHseqUI` y su `[hidden]`. -->
-        <button type="button" class="portal-back hseq-menu" id="hseqMenuBtn" onclick="dfmToggle()" hidden aria-expanded="false" aria-controls="dfmPanel" aria-label="Menú y filtros" data-i18n-attr="aria-label:mnu_filtros"><svg class="ico-svg" aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg></button>
-        <button class="portal-back" id="portalBackBtn" onclick="portalBackToGate()">←</button>
+        <!-- P309 · el ☰ (la foto de HSEQ): abre el menú y los filtros. K03 · D1 · desde K03, en TODOS los paneles: la barra naranja
+             «Menú y filtros» se fue. En HSEQ el ← va adentro (`#dfmVolverBtn`). Lo muestra `dashUpdateHseqUI` (con un panel pintado);
+             mientras carga, lo esconde `dashCabSoltar`, que pasa esa ← a la cabecera (K03, verificador, V1). Lo que decía la barra («Resumen · Todo») es su descripción (`#dfmToggleLabel`). -->
+        <button type="button" class="cab-btn portal-back hseq-menu" id="hseqMenuBtn" onclick="dfmToggle()" hidden aria-expanded="false" aria-controls="dfmPanel" aria-describedby="dfmToggleLabel" aria-label="Menú y filtros" data-i18n-attr="aria-label:mnu_filtros"><svg class="ico-svg" aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg><span id="dfmToggleLabel" hidden></span></button>
+        <button class="cab-btn portal-back" id="portalBackBtn" onclick="portalBackToGate()" aria-label="Volver" data-i18n-attr="aria-label:volver">←</button>
         <img id="dashBrandLogo" class="dash-brand-logo" alt="" style="display:none">
         <span class="dash-ini" id="dashIni" hidden aria-hidden="true"></span>
-        <div class="dash-scope-wrap">
-          <div class="dash-scope-top">
-            <div class="dash-scope" id="dashScope">—</div>
-            <span class="dash-vista" id="dashVista"></span>
-          </div>
-          <div class="dash-updated" id="dashUpdated" data-reserva="Actualizado 00:00:00 · toca ↻ para actualizar" data-i18n-attr="data-reserva:dash_reserva"></div>
+        <!-- K03 · el bloque del título: el nombre y, debajo, el panel. Un solo elemento (lo nombra `dashTituloNombrar`), en el renglón
+             de los botones si el nombre entra entero, y si no, en el suyo (`dashCabTituloAjustar`). -->
+        <div class="dash-scope-top dash-titulo" id="dashTitulo" role="group" aria-label="—">
+          <div class="dash-scope" id="dashScope">—</div>
+          <span class="dash-vista" id="dashVista"></span>
         </div>
-        <button class="dash-refresh dash-ir" id="nomFabBtn" onclick="nominaListAbrir()" style="display:none" title="Nómina" aria-label="Nómina" data-i18n-attr="aria-label:nomlist_titulo;title:nomlist_titulo">
+        <button class="cab-btn dash-refresh dash-ir" id="nomFabBtn" onclick="nominaListAbrir()" style="display:none" title="Nómina" aria-label="Nómina" data-i18n-attr="aria-label:nomlist_titulo;title:nomlist_titulo">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2h6a1 1 0 0 1 1 1v2H8V3a1 1 0 0 1 1-1z"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/><path d="M8 11h8M8 15h5"/></svg>
           <span class="dash-ir-lbl" data-i18n="nomlist_titulo">Nómina</span>
         </button>
@@ -8148,23 +8240,17 @@
              ⚠️ Los dos botones los muestra `opsActualizarBoton()`, que los recorre a los dos: el
              permiso se deriva UNA vez. Dos criterios para la misma puerta es el defecto que este
              repo más repitió. -->
-        <button class="dash-refresh dash-ir" id="opsFabTop" onclick="opsAbrir()" style="display:none" title="Operaciones" aria-label="Operaciones" data-i18n-attr="aria-label:ops_titulo;title:ops_titulo">
+        <button class="cab-btn dash-refresh dash-ir" id="opsFabTop" onclick="opsAbrir()" style="display:none" title="Operaciones" aria-label="Operaciones" data-i18n-attr="aria-label:ops_titulo;title:ops_titulo">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>
           <span class="dash-ir-lbl" data-i18n="ops_titulo">Operaciones</span>
         </button>
-        <button class="dash-refresh" id="dashRefreshBtn" onclick="dashRefresh(true)" title="Actualizar" aria-label="Actualizar" data-i18n-attr="aria-label:tar_actualizar;title:tar_actualizar">
+        <button class="cab-btn dash-refresh" id="dashRefreshBtn" onclick="dashRefresh(true)" title="Actualizar" aria-label="Actualizar" data-i18n-attr="aria-label:tar_actualizar;title:tar_actualizar">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
         </button>
-        <button class="portal-x" onclick="closePortalUI()">✕</button>
-        <!-- P310 · la segunda fila del header del panel de HSEQ (la foto, filas 5 a 10): el estado global —escudo, palabra
-             y círculo—, el separador y el glosario (P309), y el chip de confiabilidad colgando del borde. La pinta
-             `hseqEstadoPintar`; fuera del panel de HSEQ no se ve. -->
-        <div class="hseq-estado-fila" id="hseqEstadoFila" hidden>
-          <div class="dash-estado" id="dashEstado" role="status" hidden></div>
-          <span class="hseq-estado-sep" aria-hidden="true"></span>
-          <button type="button" class="dash-refresh dash-ir hseq-glos" id="hseqGlosBtn" onclick="glossToggle()" hidden aria-expanded="false" aria-controls="glossPanel" aria-label="Glosario de indicadores" data-i18n-attr="aria-label:gloss_titulo"><svg class="ico-svg" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span class="dash-ir-lbl" data-i18n="gloss_btn">Glosario</span></button>
-          <div class="hseq-chip" id="hseqChip" hidden></div>
-        </div>
+        <!-- K01 · el nombre lo pone `dashUpdateCerrarNombre()`: en la demostración la ✕ vuelve a los paneles y lo dice -->
+        <button class="cab-btn portal-x" id="dashCerrarBtn" onclick="closePortalUI()" aria-label="Cerrar el panel" data-i18n-attr="aria-label:cerrar_panel">✕</button>
+        <!-- K03 · D1 · el segundo renglón, entero (F089): lo escribe `updateDashUpdated` -->
+        <div class="dash-updated" id="dashUpdated" data-reserva="Actualizado 00:00:00 · toca ↻ para actualizar" data-i18n-attr="data-reserva:dash_reserva"></div>
       </div>
       <!-- P185 · EL VISOR DEL ADMINISTRADOR. Sólo se muestra en una sesión de admin (`visorPintar`).
            Va ARRIBA de los filtros y con peso, porque Franco lo pidió así: «dale peso a elegir
@@ -8212,26 +8298,12 @@
         </div>
       </div>
       <div class="dfm-wrap">
-        <div class="dfm-row">
-          <button type="button" class="dfm-toggle" id="dfmToggle" onclick="dfmToggle()" aria-expanded="false">
-            <span class="dfm-toggle-ic" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="1.8" fill="currentColor" stroke="none"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="16" cy="12" r="1.8" fill="currentColor" stroke="none"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="7" cy="18" r="1.8" fill="currentColor" stroke="none"/></svg>
-              <svg class="dfm-toggle-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-            </span>
-            <span class="dfm-toggle-text">
-              <span class="dfm-toggle-title" data-i18n="mnu_filtros">Menú y filtros</span>
-              <span class="dfm-toggle-sub" id="dfmToggleLabel">Resumen · Todo</span>
-            </span>
-          </button>
-          <button type="button" class="gloss-toggle" id="glossToggle" onclick="glossToggle()" aria-expanded="false" aria-label="Glosario de indicadores" data-i18n-attr="aria-label:gloss_titulo">
-            <svg class="gloss-toggle-ic-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-            <svg class="gloss-toggle-ic-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
-            <span class="gloss-toggle-label" data-i18n="gloss_btn">Glosario</span>
-          </button>
-        </div>
         <div class="dfm-panel" id="dfmPanel"><div class="dfm-panel-inner">
           <!-- P309 · el ← del panel de HSEQ, adentro del menú: mismo destino y misma regla de visibilidad que el ← del header -->
-          <button type="button" class="dfm-volver" id="dfmVolverBtn" onclick="dfmVolver()" hidden><span aria-hidden="true">←</span> <span data-i18n="hsi_volver">Volver</span></button>
+          <button type="button" class="dfm-item dfm-volver" id="dfmVolverBtn" onclick="dfmVolver()" hidden><span aria-hidden="true">←</span> <span data-i18n="hsi_volver">Volver</span></button>
+          <!-- K03 · D1 · el glosario vivía en la barra naranja: ahora es una fila del menú. Lo muestra o esconde `renderDash` (no va en
+               Supervisor ni en Dirección/HSEQ; en HSEQ se abre desde la franja, `#hseqGlosBtn`). -->
+          <button type="button" class="dfm-item gloss-toggle" id="glossToggle" onclick="glossToggle()" aria-expanded="false" aria-controls="glossPanel"><svg class="ico-svg" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span data-i18n="gloss_titulo">Glosario de indicadores</span></button>
           <div class="dash-tabs-wrap" id="dashTabsWrap">
             <div class="dash-tabs" id="dashTabs"></div>
             <span class="dt-fade dt-fade-l" aria-hidden="true">‹</span>
@@ -8246,6 +8318,16 @@
         </div></div>
       </div>
       <div class="dash-scroll" id="dashScroll">
+        <!-- P310 · la franja del panel de HSEQ (la foto, filas 5 a 10): el estado global —escudo, palabra y círculo—, el
+             separador y el glosario (P309), y el chip de confiabilidad colgando del borde. La pinta `hseqEstadoPintar`; fuera del
+             panel de HSEQ no se ve. K03 · D1 · era la segunda fila de la cabecera: ahora es lo primero del cuerpo, afuera de
+             `#dashBody` (el repintado no la toca). -->
+        <div class="hseq-estado-fila" id="hseqEstadoFila" hidden>
+          <div class="dash-estado" id="dashEstado" role="status" hidden></div>
+          <span class="hseq-estado-sep" aria-hidden="true"></span>
+          <button type="button" class="cab-btn dash-refresh dash-ir hseq-glos" id="hseqGlosBtn" onclick="glossToggle()" hidden aria-expanded="false" aria-controls="glossPanel" aria-label="Glosario de indicadores" data-i18n-attr="aria-label:gloss_titulo"><svg class="ico-svg" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span class="dash-ir-lbl" data-i18n="gloss_btn">Glosario</span></button>
+          <div class="hseq-chip" id="hseqChip" hidden></div>
+        </div>
         <div id="dashBody"></div>
       </div>
 
@@ -8255,7 +8337,7 @@
       <!-- P166 · el flotante chico del administrador. Su onclick estático es raíz para
            `pruebas/alcanzabilidad.py`; el resto cuelga de `admAtajosPintar`. -->
       <button class="adm-fab demo-fab" id="demoFab" style="display:none" onclick="demoVistasAbrir()" aria-label="Demostración: cambiar de panel" data-i18n-attr="aria-label:demo_ojo"><svg class="ico-svg" aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>
-      <button class="adm-fab" id="admFab" style="display:none" onclick="admAtajosAbrir()" aria-label="Ir al inicio" data-i18n-attr="aria-label:adm_ir_inicio"><svg class="ico-svg adm-fab-casa" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><svg class="ico-svg adm-fab-gente" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></button>
+      <button class="adm-fab" id="admFab" style="display:none" onclick="admAtajosAbrir()" aria-label="Ver la app de la persona" data-i18n-attr="aria-label:adm_fab_personas"><svg class="ico-svg adm-fab-casa" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><svg class="ico-svg adm-fab-gente" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></button>
       <div class="gest-fab" id="gestFab" style="display:none">
         <div class="gest-fab-info-panel" id="gestFabInfoPanel">
           <div class="gest-fab-info-card">
@@ -8627,7 +8709,7 @@
 
 <script>
 /* ════════════════ CONFIG ════════════════ */
-const APP_VERSION = '7.87';                 // ← Subí este número en cada actualización
+const APP_VERSION = '7.88';                 // ← Subí este número en cada actualización
 const EVA_PHONE   = '584129089379';        // WhatsApp de EVA
 const SHEETS_DASHBOARD_URL = 'https://script.google.com/macros/s/AKfycbwAM6BtyPn6pAC1D8OzlbkX1PGGWStngBQNGW9TLGOU0LtlUyHudhxcYeR5Wa2s5Uuy/exec';
 const WEB_SILVA = 'https://www.aeroambulanciasilva.com/';   // web de Aeroambulancias Silva
@@ -8678,6 +8760,8 @@ const I18N = {
     _: {
       // ── Vocabulario compartido ──
       si:'Sí', no:'No', guardar:'Guardar', cancelar:'Cancelar', cerrar:'Cerrar',
+      /* K01 · los nombres accesibles de la ✕ del panel (la del selector y la de la cabecera) y de la ← */
+      cerrar_panel:'Cerrar el panel', volver:'Volver', cab_titulo:'{n}, panel {p}',
       siguiente:'Siguiente', atras:'Atrás', reintentar:'Reintentar', entendido:'Entendido',
       cargando:'Cargando…', guardando:'Guardando…', sin_datos:'Sin datos',
       // ── Estados y avisos comunes ──
@@ -8854,6 +8938,8 @@ const I18N = {
       baja_titulo:'Tu empresa te dio de baja en la nómina',
       baja_texto:'Lo que registres desde ahora no se toma en cuenta. Si crees que es un error, consulta con tu supervisor o con quien administra la nómina.',
       demo_ojo:'Demostración: cambiar de panel', demo_ojo_lead:'Elige qué panel ver:', demo_salir:'Salir de la demostración',
+      /* K01 · la ✕ de la cabecera en la demostración no cierra: vuelve a elegir el panel (`closePortal`) */
+      demo_x_volver:'Elegir otro panel de la demostración',
       dc_titulo:'Demostración', dc_lead:'Un recorrido por la plataforma con datos de ejemplo. Escribe la clave que recibiste para abrirla.', dc_entrar:'Abrir la demostración',
       splash_h1:'Tu bienestar y seguridad, en un solo lugar',
       /* Las cinco pantallas de la tira del splash. Texto corto a propósito: se leen de reojo
@@ -9534,7 +9620,7 @@ const I18N = {
       adm_doc_d:'La lógica de cada decisión, explicada. Las tablas se generan con los valores que la app usa de verdad, así que no pueden quedar desactualizadas.',
       adm_abrir_doc:'Abrir documentación', adm_salir:'Cerrar sesión de administrador',
       /* P166 · el flotante del administrador */
-      adm_ir_inicio:'Ir al inicio', adm_fab_personas:'Ver la app de la persona', adm_hoja_t:'La app de la persona',
+      adm_fab_personas:'Ver la app de la persona', adm_hoja_t:'La app de la persona',
       /* P346b · F116 · la demostración del inicio por sector */
       dapp_titulo:'Así ve la app la persona', dapp_aviso:'Demostración: los botones no registran ni envían nada.',
       dapp_salir:'Salir de la demostración', dapp_toque:'Es una demostración: este botón no registra ni envía nada.',
@@ -9988,6 +10074,8 @@ const I18N = {
       hsi_guia:'<b>El inicio de HSEQ</b> reúne los siete indicadores de los tests en tres grupos: el riesgo para la seguridad de la operación (fatiga, somnolencia y cansancio), la salud mental (estrés, ansiedad y depresión) y la somatización (síntomas gastrointestinales).<br><br><b>El estado de arriba</b> mira a las personas, no al promedio: en cada tanda de tests (grupos de {n} o más personas medidas que se cerraron juntos), cada una cuenta con su peor test. <b>SEGURO</b>: todos en verde. <b>SEGURO · requiere atención</b>: alguien en amarillo. <b>LEVEMENTE SEGURO</b>: más del {u} % en amarillo, y al menos dos. <b>POCO SEGURO</b>: algún test en rojo; nunca se atenúa, porque un test en rojo es un hecho aunque se haya medido a pocos. Cada test se mira por su valor, contra el límite de su puesto: el semáforo de cada persona espera dos resultados seguidos para ponerse en rojo; el estado, no. Si se midió menos del {c} % de la nómina (redondeado), se ve atenuado y dice cuántos se midieron. La <b>confiabilidad</b> es la parte de los tests evaluados que no se respondieron apurados.<br><br>El <b>arco</b> muestra qué tan cerca está el promedio de su referencia: se llena al llegar a ella y se pone rojo si la supera. La <b>tendencia</b> es verde mientras el promedio está por debajo de la referencia y roja si la supera, y la flecha compara con el período anterior.<br><br>De los tests, HSEQ ve <b>sólo totales de {n} o más personas medidas</b>, calculados en el servidor: mientras no se completa un grupo, la tarjeta no muestra ni el número ni el color, y ningún resultado llega con el nombre de una persona. Si todo un grupo está igual (por ejemplo, todos en verde con el promedio justo en el límite), lo que dice el grupo vale para cada uno.<br><br><b>☰</b> abre las demás secciones y los filtros, <b>⌂</b> vuelve aquí y <b>Ver reporte semanal</b> resume la semana contra la anterior.',
       hse_seguro:'SEGURO', hse_atencion:'SEGURO', hse_levemente:'LEVEMENTE SEGURO', hse_poco:'POCO SEGURO',
       hse_sub_atencion:'requiere atención', hse_sub_poco:'requiere acción',
+      /* K01 · PV-H6 · con «POCO SEGURO» y ninguna tarjeta en rojo: la etapa mira a cada persona, las tarjetas el promedio */
+      hse_sub_personas:'El estado cuenta personas, no promedios',
       hse_n_de_m:'{n} de {m} personas', hse_n_medidos:'{n} personas', hse_sin_calcular:'Todavía no se calculó el estado', hse_sin_estado:'Sin estado para este período', hse_conf:'Confiabilidad de los datos',
       hse_aria:'Estado global: {e}',
       hst_error:'No llegaron los totales de los tests. Toca ↻ para intentar de nuevo; si sigue igual, avísale al administrador.',
@@ -10481,6 +10569,9 @@ const I18N = {
       demo_bar_corto:'Demostración · nada se guarda',
       demo_aplicado:'Aplicado en el ejemplo. Al salir vuelve todo como estaba.',
       rol_quitado:'Tu empresa actualizó tu rol. Ahora ves la aplicación como el resto del personal.',
+      /* K01 · cuando le quedan otros paneles, «como el resto del personal» es falso: se nombra lo que perdió */
+      rol_quitado_uno:'Tu empresa actualizó tus accesos: ya no tienes el panel de {rol}.',
+      rol_quitado_dos:'Tu empresa actualizó tus accesos: ya no tienes los paneles de {a} y {b}.',
       hs_nunca_1:'1 persona de la nómina no tiene ninguna medición:',
       hs_nunca_n:'{n} personas de la nómina no tienen ninguna medición:',
       nom_sup_tengo:'Tengo un código de supervisor',
@@ -10548,8 +10639,13 @@ const I18N = {
       mov_cob_faltan:'sin medir',
       mov_cob_lista:'Todavía sin ninguna prueba:',
       mov_cob_todos:'Todas las personas de la nómina tienen al menos una prueba.',
-      /* Cuando el conteo dice que faltan pero los nombres se recortaron (Dirección). */
-      mov_cob_n_sin_nombres:'{n} personas de la nómina todavía no tienen ninguna prueba. Los nombres no se muestran en esta vista.',
+      /* Cuando el conteo dice que faltan y la vista no recibe nombres (Dirección y HSEQ). K01: con singular. */
+      mov_cob_n_sin_nombres_1:'1 persona de la nómina todavía no tiene ninguna prueba. Los nombres no se muestran en esta vista.',
+      mov_cob_n_sin_nombres_n:'{n} personas de la nómina todavía no tienen ninguna prueba. Los nombres no se muestran en esta vista.',
+      /* K01 · los sin pruebas que hoy tienen una ausencia cargada: no van en «sin medir» y se dicen, para que las cifras sumen */
+      mov_cob_ausentes_1:'1 sin pruebas tiene una ausencia cargada hoy.',
+      mov_cob_ausentes:'{k} sin pruebas tienen una ausencia cargada hoy.',
+      mov_cob_y_mas:'{q} y {n} más',
       mov_cob_sin_nomina:'Esta empresa todavía no tiene una nómina cargada, así que no se puede saber a quién falta medir.',
       mov_cob_error:'No se pudo leer la nómina, así que el conteo de abajo no es sobre el total de tu gente.',
       mov_resumen_ultimo:'Último movimiento: {cuando}',
@@ -11160,6 +11256,7 @@ const I18N = {
   en: {
     _: {
       si:'Yes', no:'No', guardar:'Save', cancelar:'Cancel', cerrar:'Close',
+      cerrar_panel:'Close the panel', volver:'Back', cab_titulo:'{n}, {p} panel',
       siguiente:'Next', atras:'Back', reintentar:'Try again', entendido:'Got it',
       cargando:'Loading…', guardando:'Saving…', sin_datos:'No data',
       guardado:'Saved', sin_conexion:'Could not connect',
@@ -11297,6 +11394,7 @@ const I18N = {
       baja_titulo:'Your company removed you from the roster',
       baja_texto:'Whatever you record from now on is not taken into account. If you think this is a mistake, check with your supervisor or whoever manages the roster.',
       demo_ojo:'Demo: switch panel', demo_ojo_lead:'Choose which panel to see:', demo_salir:'Leave the demo',
+      demo_x_volver:'Choose another demo panel',
       dc_titulo:'Demo', dc_lead:'A walkthrough of the platform with sample data. Enter the password you received to open it.', dc_entrar:'Open the demo',
       splash_h1:'Your wellbeing and safety, in one place',
       spl_m_estres:'STRESS', spl_m_gastro:'GASTRO', spl_m_fatiga:'FATIGUE', spl_m_somnol:'SLEEPINESS',
@@ -11922,7 +12020,7 @@ const I18N = {
       adm_doc:'How the app works inside',
       adm_doc_d:'The logic behind every decision, explained. The tables are generated from the values the app actually uses, so they cannot go out of date.',
       adm_abrir_doc:'Open documentation', adm_salir:'Sign out of administrator',
-      adm_ir_inicio:'Go to home', adm_fab_personas:'See the person’s app', adm_hoja_t:'The person’s app',
+      adm_fab_personas:'See the person’s app', adm_hoja_t:'The person’s app',
       dapp_titulo:'How the app looks to the person', dapp_aviso:'Demo: the buttons do not record or send anything.',
       dapp_salir:'Exit the demo', dapp_toque:'This is a demo: this button does not record or send anything.',
       dapp_rol:'What its people are called', dapp_entrar_t:'See the app as the person sees it',
@@ -12390,6 +12488,7 @@ const I18N = {
       hsi_guia:'<b>The HSEQ home</b> brings together the seven test indicators in three groups: the risk to operational safety (fatigue, sleepiness and tiredness), mental health (stress, anxiety and depression) and somatization (gastrointestinal symptoms).<br><br><b>The status at the top</b> looks at people, not at the average: in each batch of tests (groups of {n} or more measured people closed together), each person counts with their worst test. <b>SAFE</b>: everyone in green. <b>SAFE · needs attention</b>: someone in yellow. <b>SLIGHTLY SAFE</b>: more than {u}% in yellow, and at least two. <b>LOW SAFETY</b>: some test in red; it is never dimmed, because a test in red is a fact even if few were measured. Each test is judged by its own value, against the limit of the person’s role: each person’s light waits for two results in a row to turn red; the status does not. If less than {c}% of the payroll was measured (rounded), it is dimmed and says how many were measured. <b>Reliability</b> is the share of evaluated tests that were not answered in a rush.<br><br>The <b>arc</b> shows how close the average is to its reference: it fills up when it reaches it and turns red if it goes over. The <b>trend</b> is green while the average is below the reference and red if it goes over, and the arrow compares with the previous period.<br><br>Of the tests, HSEQ sees <b>only totals of {n} or more measured people</b>, calculated on the server: until a group is complete, the card shows neither the number nor the color, and no result arrives with a person’s name. If a whole group is the same (for example, everyone in green with the average right at the limit), what the group says holds for each one.<br><br><b>☰</b> opens the other sections and the filters, <b>⌂</b> comes back here and <b>See weekly report</b> sums up the week against the previous one.',
       hse_seguro:'SAFE', hse_atencion:'SAFE', hse_levemente:'SLIGHTLY SAFE', hse_poco:'LOW SAFETY',
       hse_sub_atencion:'needs attention', hse_sub_poco:'action needed',
+      hse_sub_personas:'The status counts people, not averages',
       hse_n_de_m:'{n} of {m} people', hse_n_medidos:'{n} people', hse_sin_calcular:'Status not calculated yet', hse_sin_estado:'No status for this period', hse_conf:'Data reliability',
       hse_aria:'Overall status: {e}',
       hst_error:'The test totals did not arrive. Tap ↻ to try again; if it keeps happening, let the administrator know.',
@@ -12930,6 +13029,8 @@ const I18N = {
       demo_bar_corto:'Demo · nothing is saved',
       demo_aplicado:'Applied in the demo. Everything resets when you leave.',
       rol_quitado:'Your company updated your role. You now see the app like the rest of the staff.',
+      rol_quitado_uno:'Your company updated your access: you no longer have the {rol} panel.',
+      rol_quitado_dos:'Your company updated your access: you no longer have the {a} and {b} panels.',
       hs_nunca_1:'1 person on the roster has no measurements at all:',
       hs_nunca_n:'{n} people on the roster have no measurements at all:',
       nom_sup_tengo:'I have a supervisor code',
@@ -12993,7 +13094,11 @@ const I18N = {
       mov_cob_faltan:'not measured',
       mov_cob_lista:'Still without any test:',
       mov_cob_todos:'Everyone on the roster has at least one test.',
-      mov_cob_n_sin_nombres:'{n} people on the roster still have no tests. Names are not shown in this view.',
+      mov_cob_n_sin_nombres_1:'1 person on the roster still has no tests. Names are not shown in this view.',
+      mov_cob_n_sin_nombres_n:'{n} people on the roster still have no tests. Names are not shown in this view.',
+      mov_cob_ausentes_1:'1 person without tests has an absence recorded today.',
+      mov_cob_ausentes:'{k} people without tests have an absence recorded today.',
+      mov_cob_y_mas:'{q} and {n} more',
       mov_cob_sin_nomina:'This company has no roster loaded yet, so there is no way to know who is missing.',
       mov_cob_error:'The roster could not be read, so the count below is not against your full headcount.',
       mov_resumen_ultimo:'Last activity: {cuando}',
@@ -18411,7 +18516,9 @@ function resultCardHTML(cat){
 function resultBtnHTML(fn){
   const pilot = !!(getProfile()||{}).esPiloto;
   return pilot
-    ? `<button type="button" class="save-btn" style="background:var(--orange);color:#fff" onclick="${fn}()">✓ ${esc(t('test_registrar'))}</button>`
+    /* K02 · el estilo en línea (`--orange` con blanco: 2,75:1) pasa al lenguaje del botón principal de P052, por su clase:
+       fondo `--orange-solido`, tinta `--sobre-marca` (5,01:1), su sombra y su respuesta al tacto. */
+    ? `<button type="button" class="save-btn accion-principal" onclick="${fn}()">✓ ${esc(t('test_registrar'))}</button>`
     : `<button type="button" class="save-btn wa-send-btn" onclick="${fn}()">${waSVG}${esc(t('test_enviar_eva'))}</button>`;
 }
 function scorePerelli(nivelFatiga, funciones, calidadSuenio, capacidad){
@@ -19596,21 +19703,13 @@ function marcarStatsActivo(on){
   const b = document.getElementById('bnStats');
   if (b) b.classList.toggle('active', !!on);
 }
-// Estadísticas: una onda naranja cubre la pantalla y, cuando está cubierta, se despliega
-// lo que corresponde según el tipo de usuario (empleado → sus registros; supervisor → elector).
+// Estadísticas: se despliega lo que corresponde según el tipo de usuario (empleado → sus registros;
+// supervisor → elector). Hasta K03 lo tapaba antes una onda: ver adentro.
 function irAEstadisticas(){
-  const rev = document.getElementById('statsReveal');
-  // La onda blanca tapa toda la pantalla y, como el panel ahora abre a pantalla completa
-  // (también en escritorio), la ventana tapa todo al terminar la onda: la transición cierra bien.
-  if (rev){
-    rev.classList.remove('on');
-    void rev.offsetWidth;                                  // reinicia la animación
-    rev.classList.add('on');
-    setTimeout(() => rev.classList.remove('on'), 480);
-    setTimeout(abrirDestinoEstadisticas, 180);             // se abre mientras la onda tapa la pantalla
-  } else {
-    abrirDestinoEstadisticas();
-  }
+  /* K03 · V11 (F024) · «carga gris cuando tocó estadísticas». Una onda de `--card` (`#statsReveal`) crecía hasta tapar la pantalla
+     entre 150 y 320 ms —blanca en claro y gris en oscuro, el «panel que después se va»— y el panel se abría debajo, a los 180 ms.
+     Se fue: la transición es la entrada del panel. Lo gris que queda es el esqueleto (sin el velo de `aria-busy`, ver el CSS). */
+  abrirDestinoEstadisticas();
 }
 // Muestra el Panel de estadísticas de siempre: pestañas "Mis estadísticas" y "Supervisor"
 // (con el botón de demostración y el acceso de administrador ya incluidos ahí).
@@ -19689,6 +19788,7 @@ function aplicarTamanoTexto(){
     const e = document.getElementById(id);
     if (e) e.textContent = tamLabel(n) + (n === TEXTO_POR_DEFECTO ? ' ' + t('recomendado') : '');
   });
+  try { dashCabTituloAjustar(); } catch(e){}   // K03 · con otra letra, el nombre puede entrar o dejar de entrar al lado de la ✕
 }
 function fijarTamanoTexto(n){
   n = Math.min(Math.max(parseInt(n, 10) || 0, 0), TEXTO_NIVELES.length - 1);
@@ -21520,6 +21620,17 @@ function rolActivado(rol, perfil){
    la nómina sólo decía Dirección.
    Los flags activados sólo cuentan cuando la nómina NO dice nada —un perfil viejo, sin lista y sin
    `rol`—, que es el caso de quien usa el panel sin haber pasado nunca por la nómina. */
+/* K01 · N3 · EL AVISO DE ROL QUITADO DICE LA VERDAD. `rol_quitado` («ahora ves la aplicación como el resto del personal») es
+   cierto sólo si no le queda ningún panel. Lo que le queda lo dice `rolesConPanel` —la misma función que arma sus pestañas—
+   sobre el perfil YA escrito por `tareasCargar`. Función declarada (R16): `tareasCargar` corre en el arranque. */
+function rolQuitadoTexto(perdidos){
+  let quedan = [];
+  try { quedan = rolesConPanel(getProfile()); } catch (e) { quedan = []; }
+  const p = Array.isArray(perdidos) ? perdidos : [];
+  if (!quedan.length || !p.length) return t('rol_quitado');
+  if (p.length === 1) return t('rol_quitado_uno', { rol: rolNombre(p[0]) });
+  return t('rol_quitado_dos', { a: rolNombre(p[0]), b: rolNombre(p[1]) });
+}
 function rolesConPanel(perfil){
   const p = perfil || getProfile() || {};
   const dice = rolesDeNomina(p);
@@ -22275,6 +22386,20 @@ function demoBorrarLoEscrito(){
     const b = bitStoreAll();  delete b[k]; bitSaveStoreAll(b);
   } catch(e){}
 }
+/* K01 · ¿la ✕ de la cabecera vuelve a los paneles de la demostración? La pregunta de `closePortal` (con el panel abierto,
+   que es cuando la cabecera se ve), en un solo lugar: la usa para decidir y `dashUpdateCerrarNombre` para nombrar la ✕.
+   Funciones declaradas (R16); `DASH` puede estar en zona muerta si algo la llama antes de tiempo: sólo el `try` protege. */
+function demoXVuelveAVistas(){
+  try { return !!(DASH && DASH.demoMode) && !!DEMO_PAYLOAD; } catch (e) { return false; }
+}
+function dashUpdateCerrarNombre(){
+  const x = document.getElementById('dashCerrarBtn'); if (!x) return;
+  const k = demoXVuelveAVistas() ? 'demo_x_volver' : 'cerrar_panel';
+  /* la clave va también en `data-i18n-attr`, para que un cambio de idioma no le devuelva la otra */
+  if (x.getAttribute('data-i18n-attr') !== 'aria-label:' + k) x.setAttribute('data-i18n-attr', 'aria-label:' + k);
+  const nombre = t(k);
+  if (x.getAttribute('aria-label') !== nombre) x.setAttribute('aria-label', nombre);
+}
 function closePortalUI(){
   var apilo = !!_portalApilo;      // se lee ANTES: `closePortal()` la baja
   var ojo = demoVistasApilada();
@@ -22303,7 +22428,7 @@ function closePortal(todo){
   const _eraDemo = !!(DASH && DASH.demoMode);   // se lee ANTES de perder DASH
   /* sólo desde un PANEL abierto: la ✕ del propio gate de la demo cierra todo, como siempre */
   const _panelAbierto = (document.getElementById('portalDash') || {}).style && document.getElementById('portalDash').style.display !== 'none';
-  const _volverAlSelector = _eraDemo && !todo && !!DEMO_PAYLOAD && _panelAbierto;
+  const _volverAlSelector = !todo && demoXVuelveAVistas() && _panelAbierto;   // K01 · la misma pregunta que nombra la ✕
   DASH = null;
   _admEntrada = null;                 // P423 · H1 · la vista de entrada era de este panel
   cicloPedidosInvalidar();            // P386 · H7 · el pedido de período (7/30/90) era de este panel
@@ -22337,6 +22462,9 @@ function closePortal(todo){
   try { dashUpdateGestFab(); } catch(e){}
   try { dashUpdateAdmFab(); } catch(e){}
   try { demoVistasCerrar(); } catch(e){}
+  /* K01 · y la ✕ de la cabecera vuelve a «Cerrar el panel»: sin `DASH` no hay demostración a la que volver, y la próxima
+     carga la muestra con el esqueleto antes de que `renderDash` la nombre de nuevo */
+  try { dashUpdateCerrarNombre(); } catch(e){}
   /* P187 · el reloj del inicio vuelve a correr: `renderDash` lo apaga cuando el panel no tiene pestaña de
      ciclo (el piloto en «Mis estadísticas») y nadie lo volvía a prender hasta un cambio de visibilidad —
      con la app a la vista, el chip del ciclo quedaba congelado. Se apaga solo si no hay nada vivo. */
@@ -22583,10 +22711,35 @@ function dashPanelSoltar(){
 function dashCromoSoltar(){
   const vb = document.getElementById('visorBloque'); if (vb) vb.hidden = true;
   ['admFab', 'gestFab', 'glossToggle'].forEach(id => { const e = document.getElementById(id); if (e) e.style.display = 'none'; });
-  ['hseqMenuBtn', 'hseqGlosBtn', 'hseqBar', 'hseqEstadoFila'].forEach(id => { const e = document.getElementById(id); if (e) e.hidden = true; });
   const pd = document.getElementById('portalDash');
-  if (pd) pd.classList.remove('dash-hseq', 'con-hseq-bar', 'con-gest-fab');
-  try { glossClose(); dfmClose(); } catch(e){}
+  if (pd) pd.classList.remove('con-gest-fab');
+  dashCabSoltar();   // K03 · lo de la cabecera (el ☰, la insignia, la hora, las iniciales, la franja y la botonera de HSEQ)
+}
+/* ⚠️ K03 · V08 (F024, F028) · LO QUE LA CABECERA PINTÓ PARA EL PANEL ANTERIOR SE VA ANTES DEL ESQUELETO. Medido (`f024.js`): tras
+   HSEQ, toda la carga de «Estadísticas» mostraba la insignia «HSEQ», la hora vieja, «POCO SEGURO · requiere acción», el chip de
+   confiabilidad, el ☰, el avatar y la botonera de HSEQ. Lo llama `dashMostrarEsqueleto`, por donde pasan TODAS las cargas (las
+   cuatro entradas, el visor, la empresa del administrador, el reintento y el idioma de la demostración), y `dashCromoSoltar` (el
+   selector). Sólo la cabecera y lo de HSEQ: el visor, el flotante del administrador y las gestiones los sueltan `closePortal` y
+   `dashCromoSoltar`, que tienen sus casos (p423, p431). Lo vuelve a pintar el panel que llega (`onDashData` → `renderDash`); si la
+   carga falla y vuelve el panel de antes, sus `volverAlDeAntes` repintan la insignia y la hora (R25). */
+function dashCabSoltar(){
+  const vis = document.getElementById('dashVista'); if (vis) vis.textContent = '';
+  const upd = document.getElementById('dashUpdated'); if (upd) upd.textContent = '';   // vacía, guarda su lugar (`data-reserva`)
+  const ini = document.getElementById('dashIni'); if (ini){ ini.hidden = true; ini.textContent = ''; }
+  ['hseqMenuBtn', 'hseqGlosBtn', 'hseqBar', 'hseqEstadoFila'].forEach(id => { const e = document.getElementById(id); if (e) e.hidden = true; });
+  /* ⚠️ K03 · verificador, V1 · LA ← NO SE VA CON EL ☰. En el panel de HSEQ la ← vive adentro del ☰ (`#dfmVolverBtn`) y la de la
+     cabecera está escondida (`dashUpdateBackBtn`). Escondido el ☰, la carga que arrancaba ahí (el visor, la empresa del
+     administrador, «Volver a todas», y la que sigue al selector) se quedaba sin ninguna ←, y P187 pide la ✕, la ← y el ↻ durante la
+     carga (`cargaZona` deja la cabecera fuera del `inert`). Se pasa a la cabecera: la regla que la mostraba adentro ya decidió que
+     había adónde volver, y el destino es el mismo (`dfmVolver` = `dfmClose` + `portalBackToGate`, el `onclick` de la de afuera).
+     Dejar el ☰ no servía: mostraría las pestañas y los filtros del panel anterior (V08). La pone en su lugar el panel que llega
+     (`renderDash` → `dashUpdateBackBtn`), o el de antes si la carga falla (`volverAlDeAntes` → `renderDash`). */
+  const atras = document.getElementById('portalBackBtn'), dentro = document.getElementById('dfmVolverBtn');
+  if (atras && dentro && !dentro.hidden){ dentro.hidden = true; atras.style.display = ''; }
+  const pd = document.getElementById('portalDash');
+  if (pd) pd.classList.remove('dash-hseq', 'con-hseq-bar', 'con-hseq-chip');
+  try { glossClose(); dfmClose(); hseqGuiaCerrar(); } catch(e){}
+  try { dashTituloNombrar(); dashCabTituloAjustar(); } catch(e){}
 }
 function admPestanas(){
   try {
@@ -24466,7 +24619,7 @@ function visorCambiar(volviendo, opc){   // `opc.noRecordar` · P431: la vuelta 
      esqueleto (el mismo del ingreso) y el rótulo dice «Cargando…». Si el pedido falla, se vuelve a
      pintar el panel que había: `DASH` no se tocó. */
   const scopeAntes = (DASH && DASH.scope) || '';
-  const volverAlDeAntes = () => { if (volviendo === true && DASH) DASH._volverFallo = Date.now(); try { renderDash(); dashPintarNombre(); } catch(e){} visorPintar(); };   // P309 · `DASH` sigue siendo el de antes: su nombre, con su marca. P393 · H3: ver `dashAtras`
+  const volverAlDeAntes = () => { if (volviendo === true && DASH) DASH._volverFallo = Date.now(); try { renderDash(); dashPintarNombre(); dashPintarVista(DASH.vista); updateDashUpdated(); } catch(e){} visorPintar(); };   // K03 · la insignia y la hora, que soltó `dashCabSoltar`   // P309 · `DASH` sigue siendo el de antes: su nombre, con su marca. P393 · H3: ver `dashAtras`
   dashSetMq('dashScope', t('cargando'));
   dashMostrarEsqueleto();
   const resumen = document.getElementById('visorResumen');
@@ -24517,7 +24670,7 @@ function dashEmpresaAdminCambiar(){
      repintado, el `<select>` se queda mostrando la empresa que la persona eligió mientras
      `DASH.f.emp` —de donde sale la empresa de CADA escritura— sigue en la anterior. Una
      determinación firmada ahí se archiva en una empresa y la pantalla muestra otra. */
-  const volverAlDeAntes = () => { if (!emp && DASH) DASH._volverFallo = Date.now(); try { renderDash(); dashPintarNombre(); } catch(e){} visorPintar(); };   // P309 · `DASH` sigue siendo el de antes: su nombre, con su marca. P393 · H3: soltar la empresa es volver a «Todas» (ver `dashAtras`)
+  const volverAlDeAntes = () => { if (!emp && DASH) DASH._volverFallo = Date.now(); try { renderDash(); dashPintarNombre(); dashPintarVista(DASH.vista); updateDashUpdated(); } catch(e){} visorPintar(); };   // K03 · ídem   // P309 · `DASH` sigue siendo el de antes: su nombre, con su marca. P393 · H3: soltar la empresa es volver a «Todas» (ver `dashAtras`)
   dashSetMq('dashScope', t('cargando'));
   dashMostrarEsqueleto();
   /* ⚠️ DEVUELVE la promesa. Sin esto no hay forma de esperar a que termine —ni desde un caso ni
@@ -24634,6 +24787,7 @@ function demoDescBloque(){
 function dashPintarVista(vista){
   const el = document.getElementById('dashVista');
   if (el) el.textContent = vistaLabel(vista);
+  try { dashTituloNombrar(); dashCabTituloAjustar(); } catch(e){}   // K03 · la insignia es parte del bloque del título
 }
 /* P097 (auditoría del 2026-09-04): de las 8 pestañas de Dirección/HSEQ, 2 no servían para
    trabajar ningún día. Predictivo emite 6.213 caracteres de material de venta con TODOS los
@@ -25448,7 +25602,7 @@ function dashApplyMarca(marca){
   }
   const logoEl = document.getElementById('dashBrandLogo');
   if (logoEl){
-    if (marca && marca.logo && /^https?:\/\//.test(marca.logo)){ logoEl.src = marca.logo; logoEl.style.display = ''; logoEl.onerror = function(){ logoEl.style.display='none'; try { dashUpdateHseqUI(); } catch(e){} /* P309 · sin logo, las iniciales */ }; logoEl.onload = function(){ try { dashWireMarquees(); } catch(e){} }; /* F088 · H2: el logo que carga tarde achica la caja del nombre: se vuelve a medir */ }
+    if (marca && marca.logo && /^https?:\/\//.test(marca.logo)){ logoEl.src = marca.logo; logoEl.style.display = ''; logoEl.onerror = function(){ logoEl.style.display='none'; try { dashUpdateHseqUI(); } catch(e){} /* P309 · sin logo, las iniciales */ }; logoEl.onload = function(){ try { dashWireMarquees(); dashCabTituloAjustar(); } catch(e){} };   /* K03 · el logo ya tiene ancho: ¿el nombre sigue entrando? */ /* F088 · H2: el logo que carga tarde achica la caja del nombre: se vuelve a medir */ }
     else logoEl.style.display = 'none';
   }
 }
@@ -25731,15 +25885,15 @@ function dashOrderedTabs(){
 }
 // En celular, las pestañas + los filtros (período, departamento, empleado) quedan colapsados
 // detrás de un solo botón "Menú y filtros" (menos ruido visual que tenerlo todo siempre a la
-// vista); en escritorio se muestran siempre abiertos (hay espacio de sobra). El botón resume
-// qué pestaña y qué período están activos, así se sabe el estado sin tener que abrirlo.
+// vista). K03 · D1 · el botón es el ☰ de la cabecera, en todos los paneles; el resumen de qué pestaña y qué período están
+// activos (`dfmUpdateLabel`) es su descripción para el lector de pantalla.
 function dfmToggle(){
-  const panel = document.getElementById('dfmPanel'), btn = document.getElementById('dfmToggle');
+  /* K03 · D1 · el botón es el ☰ de la cabecera (`#hseqMenuBtn`), en todos los paneles: la barra naranja (`#dfmToggle`) se fue */
+  const panel = document.getElementById('dfmPanel'), btn = document.getElementById('hseqMenuBtn');
   if (!panel || !btn) return;
   const open = panel.classList.toggle('open');
   btn.classList.toggle('open', open);
   btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-  const hb = document.getElementById('hseqMenuBtn'); if (hb) hb.setAttribute('aria-expanded', open ? 'true' : 'false');   // P309 · el ☰ de HSEQ
   // El panel flota por encima del contenido: se cierra solo si se toca afuera (no al elegir
   // pestaña/período/filtro, eso queda abierto para seguir eligiendo). Sólo uno de los dos
   // desplegables (filtros / glosario) puede estar abierto a la vez.
@@ -25785,10 +25939,9 @@ function dfmOutsideClick(e){
   if (wrap && !wrap.contains(e.target)) dfmClose();
 }
 function dfmClose(){
-  const panel = document.getElementById('dfmPanel'), btn = document.getElementById('dfmToggle');
+  const panel = document.getElementById('dfmPanel'), btn = document.getElementById('hseqMenuBtn');   // K03 · el ☰
   if (panel) panel.classList.remove('open');
   if (btn){ btn.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
-  const hb = document.getElementById('hseqMenuBtn'); if (hb) hb.setAttribute('aria-expanded', 'false');
   document.removeEventListener('click', dfmOutsideClick, true);
 }
 function dfmUpdateLabel(){
@@ -26019,12 +26172,13 @@ function depsDelCombo(rows){
    y los lectores las cuentan sólo con «Personalizado» y donde el período se aplica (`dashFechasVivas`), así ninguna
    puerta futura vuelve a dejarlas vivas. Volver a «Personalizado» pide las fechas de nuevo: es preferible a que vivan
    escondidas, que era el defecto. */
-/* ⚠️ P393 · ESTA FUNCIÓN ES «LA PERSONA TOCÓ EL PERÍODO»: la llaman sólo el chip del ☰ y el botón «Ver «Mes»». Es el único
-   lugar que pone la marca `periodoElegido` que lee `dashFiltrosDelPanelNuevo`. Ningún panel que abre la pone, y la saca
-   sólo el «atrás» que suelta el período (`dashClearOne`). */
-function dashSetPeriod(p){
+/* ⚠️ P393 · ESTA FUNCIÓN ES «LA PERSONA TOCÓ EL PERÍODO»: la llaman el chip del ☰, el botón «Ver «Mes»» y, desde K03b, la ×
+   del chip del período en el cuerpo (`dashPeriodoQuitar`). Es el único lugar que pone la marca `periodoElegido` que lee
+   `dashFiltrosDelPanelNuevo`. Ningún panel que abre la pone, y la sacan el «atrás» que suelta el período (`dashClearOne`) y
+   esa ×, que pasa `soltar`: quitar el filtro no es elegir el de apertura, así que el panel siguiente abre en el suyo. */
+function dashSetPeriod(p, soltar){
   DASH.f.period = p;
-  DASH.f.periodoElegido = true;
+  DASH.f.periodoElegido = !soltar;
   if (p !== 'custom'){ DASH.f.desde = ''; DASH.f.hasta = ''; }
   buildDashFilters(); renderDash();
 }
@@ -26045,6 +26199,39 @@ function dashFechasVivas(){
    F096: si la semana no tiene ningún total, HSEQ abre en el primer período más largo que tenga (`hseqPeriodoDeApertura`).
    `T` son los totales del panel que abre. */
 function dashPeriodoPorDefecto(panel, T){ return panel === 'hseq' ? hseqPeriodoDeApertura(T) : 'all'; }
+/* ⚠️ K03b · EL PERÍODO, A LA VISTA EN EL CUERPO CUANDO NO ES EL DE APERTURA. Hasta la 7.87 la barra naranja decía «pestaña ·
+   período» («Resumen · Mes», `dfmUpdateLabel`); K03 la sacó (D1) y el período quedó sólo adentro del ☰ (`#dashRango`): quien
+   elegía «Mes» y cerraba el menú ya no veía de qué período eran los números. Ahora es un chip más del contexto (`dashContext`),
+   con su ×, como los otros filtros.
+   · El de apertura sale de `dashPeriodoPorDefecto` con la MISMA entrada que le da `onDashData` (`DASH.panel` y
+     `DASH.totalesHseq` son los del servidor, R21). Con ése no se muestra nada (R6).
+   · Sólo donde el período se aplica (`dashPeriodoAplica`): nunca en Supervisor, aunque haya llegado uno de otro panel (D10).
+   · «Personalizado» dice su rango (`dashRangoTexto`), como la línea del ☰ (`dashContextRango`), y como ella SÓLO donde las filas
+     traen fecha (`dashFilasSinFecha`, la misma pregunta para los dos, R21). En Dirección y en HSEQ las filas son una por persona,
+     sin fecha (P386 D6): el rango no filtra nada, el ☰ dice sólo «Personalizado», y el chip también (K03b-obs1).
+   · El período NO cuenta como filtro para `dashHayFiltro`, `dashFiltrosPuestos` ni `dashClearOne`: la ← y el «atrás» siguen
+     haciendo lo de siempre. Eso lo decide K10.
+   · En el panel de HSEQ el inicio ya lo nombra, con sus fechas, arriba de los números: ahí no se repite (`renderDash`). */
+function dashPeriodoDeApertura(){ return dashPeriodoPorDefecto(DASH.panel, DASH.totalesHseq); }
+function dashPeriodoChipTexto(){
+  if (!DASH || !DASH.f || !dashPeriodoAplica()) return '';
+  const p = DASH.f.period;
+  if (!p || p === dashPeriodoDeApertura()) return '';
+  return (p === 'custom' && !dashFilasSinFecha()) ? periodoLabel('custom') + ': ' + dashRangoTexto([]) : periodoLabel(p);
+}
+/* K03b-obs1 · ¿Las filas del panel traen fecha? Si no traen ninguna, el período no recorta nada y no se nombran fechas. La
+   preguntan `dashContextRango` (la línea del ☰) y `dashPeriodoChipTexto` (el chip del cuerpo): una sola respuesta. */
+function dashFilasSinFecha(){
+  const regs = (DASH && Array.isArray(DASH.registros)) ? DASH.registros : [];
+  return !!(regs.length && !regs.some(r => r && r.fecha));
+}
+/* La × del chip: vuelve al de apertura y SUELTA la elección (`dashSetPeriod(…, true)`), como el «atrás» de las fechas (P393).
+   Con la marca puesta, el «Todo» que vuelve en Servicio médico viajaría a HSEQ, que abriría en «Todo» y no en el suyo (P310,
+   F096); y el ↻ de un HSEQ sin totales ya no decidiría su período al llegar los totales (verificador de P393, H5). */
+function dashPeriodoQuitar(){
+  if (!DASH || !DASH.f) return;
+  dashSetPeriod(dashPeriodoDeApertura(), true);
+}
 /* ⚠️ P386 · B · D10 · QUÉ SOBREVIVE AL PANEL NUEVO, decidido en UN solo lugar (decisión de Franco: el período se conserva
    al cambiar de empresa, y también al cambiar sólo la vista; departamento, persona, nivel y operación se limpian).
    `onDashData` armaba `DASH.f` con un literal en cada panel nuevo, y las dos puertas de cambio de empresa
@@ -26492,9 +26679,12 @@ function glossToggle(){
   } else document.removeEventListener('click', glossOutsideClick, true);
 }
 function glossOutsideClick(e){
-  const wrap = document.querySelector('.dfm-wrap');
-  if (e.target && e.target.closest && e.target.closest('#hseqGlosBtn')) return;   // P309 · ídem `dfmOutsideClick`
-  if (wrap && !wrap.contains(e.target)) glossClose();
+  /* K03 · «afuera» es afuera del PANEL: en HSEQ cuelga de la franja del cuerpo (`dashUpdateHseqUI`), no de `.dfm-wrap`. Los dos
+     botones que lo abren se exceptúan (P309, ídem `dfmOutsideClick`): el oyente va en captura y, sin la excepción, lo cerraba y
+     el `onclick` lo volvía a abrir. */
+  const panel = document.getElementById('glossPanel');
+  if (e.target && e.target.closest && e.target.closest('#hseqGlosBtn, #glossToggle')) return;
+  if (panel && !panel.contains(e.target)) glossClose();
 }
 function glossClose(){
   const panel = document.getElementById('glossPanel'), btn = document.getElementById('glossToggle');
@@ -26675,7 +26865,11 @@ function renderDash(){
      `#actHueco`. Sin él habría que llamar a `renderDash()` de nuevo al llegar la respuesta, y eso
      rehace `dashBody` entero — se pierde el scroll y se cierran las secciones que la persona
      tenía desplegadas mientras leía. */
-  body.innerHTML = demoDescBloque() + dashContext() + inicio +
+  /* ⚠️ K03b · el período va en el contexto (`dashContext`) salvo que el cuerpo ya lo nombre: el inicio de HSEQ abre con su
+     período y sus fechas (`.hsi-cab`: «Del 1 Nov 2026 al 30 Nov 2026»), arriba de los números que cubre. Se mira lo que se
+     pintó y no el panel: con «Personalizado» o con los totales en error el inicio no nombra ningún período
+     (`renderHseqInicio`), y ahí el chip va. */
+  body.innerHTML = demoDescBloque() + dashContext(inicio.indexOf('class="hsi-cab"') >= 0) + inicio +
     '<div id="movHueco">' + movBloque() + '</div>' +
     anotBloque + aviso + seccionesOrdenadas + queViene;
   /* Después de pintar: si el alcance cambió (o nunca se cargó), se pide. `renderDash()` corre en
@@ -26699,6 +26893,7 @@ function renderDash(){
   // La flecha "atrás" ahora también depende de si hay un filtro puesto, así que hay que
   // recalcularla en cada repintado y no sólo al cargar el panel.
   dashUpdateBackBtn();
+  dashUpdateCerrarNombre();                   // K01 · el nombre de la ✕: en la demostración vuelve a los paneles
   dashUpdateHseqUI();                         // P309 · el ☰, las iniciales, el glosario del header y la botonera
   // Reloj del ciclo operativo: sólo corre si la sección está en pantalla. La aguja se ubica
   // después del layout (necesita medir los tramos ya dibujados).
@@ -26757,6 +26952,9 @@ function dashSetMq(id, texto){
      barrido, porque entre un `dashSetMq` y el próximo `dashWireMarquees` puede pasar toda la
      carga —que es justo cuando se ve el «Cargando…» mal puesto—. */
   dashMedirMq(el);
+  /* K03 · el nombre del panel lo escriben siete lugares (las cargas, el error, la empresa del administrador, `dashPintarNombre`): todos
+     pasan por acá, así que acá se decide si el bloque del título entra en el renglón de los botones, y se nombra */
+  if (id === 'dashScope'){ try { dashTituloNombrar(); dashCabTituloAjustar(); } catch(e){} }
 }
 // T3 · generaliza dashWireAnResMarquee a los cortes detectados en el resto del panel: el nombre de
 // la empresa/alcance y el título del informe ejecutivo colapsado. «Actualizado … · toca ↻ para
@@ -27148,6 +27346,53 @@ function dashCabPiezas(){
   const pd = document.getElementById('portalDash');
   return pd ? [...pd.querySelectorAll(':scope > .sim-bar, :scope > .dash-top, :scope > .visor, :scope > .dfm-wrap')] : [];
 }
+/* ══ K03 · D1 (F148a) · ¿EL NOMBRE ENTRA ENTERO EN EL RENGLÓN DE LOS BOTONES? ══════════════════════════════════════════════════
+   Mide el ancho que el bloque del título pide entero, en un renglón (`.cab-midiendo`: el nombre y, debajo, el panel, siempre en
+   columna, para que la respuesta no dependa de dónde está ahora), contra el
+   lugar que le dejan los botones que SE VEN: la barra, menos su relleno, menos cada botón y su separación. Si entra, va en el
+   renglón de la ✕; si no, baja al suyo (`.cab-titulo-abajo`). No depende de dónde está ahora (los botones miden lo mismo en los
+   dos casos), así que no oscila. Con 1 px de margen: un nombre apretado medio píxel ya partía una palabra.
+   Quién la llama: `dashSetMq` (todo lo que escribe el nombre), `dashPintarVista`, `dashCabAjustar` (al final de `renderDash`, al
+   girar y al cambiar el tamaño: `dashRemedirMarquees`), `aplicarTamanoTexto` (la letra; corre en el ARRANQUE: R16, por eso es una
+   función declarada y su observador una `var` sin asignar), el logo cuando termina de cargar y `dashCabSoltar`. Y un observador:
+   cualquier botón de la barra que aparece o se va (un `style` o un `hidden`: `opsActualizarBoton`, `dashUpdateNomFab`, el ←…)
+   vuelve a decidir sin que cada uno lo tenga que recordar. Con el panel oculto no mide nada: lo corrige el próximo pintado. */
+var _cabTitMO;   // R16: sin asignar
+function dashCabTituloAjustar(){
+  const top = document.querySelector('#portalDash > .dash-top'), tit = document.getElementById('dashTitulo');
+  if (!top || !tit) return;
+  if (!_cabTitMO && typeof MutationObserver === 'function'){
+    try {
+      _cabTitMO = new MutationObserver(() => { try { dashCabTituloAjustar(); } catch(e){} });
+      _cabTitMO.observe(top, { attributes: true, subtree: true, attributeFilter: ['style', 'hidden'] });
+      if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { try { dashCabTituloAjustar(); } catch(e){} });
+    } catch(e){}
+  }
+  if (!top.getClientRects().length) return;          // panel oculto
+  const cs = getComputedStyle(top);
+  const gap = parseFloat(cs.columnGap) || 0;
+  const libre0 = top.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+  let usado = 0, n = 0;
+  [...top.children].forEach(el => {
+    if (el === tit || el.id === 'dashUpdated') return;
+    const w = el.getBoundingClientRect().width;
+    if (w > 0){ usado += w; n++; }                   // lo que no se ve mide 0 (display:none, `hidden`)
+  });
+  tit.classList.add('cab-midiendo');
+  const pide = tit.getBoundingClientRect().width;
+  tit.classList.remove('cab-midiendo');
+  const abajo = !(pide <= libre0 - usado - gap * n - 1);
+  if (top.classList.contains('cab-titulo-abajo') === abajo) return;
+  top.classList.toggle('cab-titulo-abajo', abajo);
+  try { dashCabMedir(); dashDesplegablesAjustar(); } catch(e){}   // cambió el alto de la cabecera
+}
+/* K03 · el nombre accesible del bloque del título, de lo que se ve (R21): «{nombre}, panel {panel}». Mientras carga, el nombre solo. */
+function dashTituloNombrar(){
+  const tit = document.getElementById('dashTitulo'); if (!tit) return;
+  const n = ((document.getElementById('dashScope') || {}).textContent || '').trim();
+  const p = ((document.getElementById('dashVista') || {}).textContent || '').trim();
+  tit.setAttribute('aria-label', p ? t('cab_titulo', { n: n, p: p }) : n);
+}
 /* El alto de la cabecera, en `--cab-alto` sobre la HOJA (lo hereda `#portalDash`; puesto en el panel, cada escritura
    despertaba al observador de su `display`). Igual escondida o no: se mueven juntos. */
 function dashCabMedir(){
@@ -27191,10 +27436,18 @@ function dashCabReiniciar(){   // panel nuevo o cargando: la cabecera a la vista
   const pd = document.getElementById('portalDash'), sc = document.getElementById('dashScroll');
   if (pd) pd.classList.remove('cab-oculta');
   _cabAcum = 0; _cabCalmaHasta = 0; _cabUltY = sc ? sc.scrollTop : 0;
+  /* K03 · y el nombre en su renglón, en el acto y con el panel ya a la vista: `onDashData` pinta con `#portalDash` oculto cuando se
+     entra desde el selector (`dashCabTituloAjustar` no mide nada ahí) y lo muestra justo antes de llamar a esta función. Sin esto, la
+     decisión del panel anterior quedaba puesta hasta que corriera el observador de la cabecera (`_cabTitMO`, que hoy despierta porque
+     el ☰ se esconde al soltar el panel y vuelve al pintar el siguiente). Medido en `p440-la-cabecera.js`: en el acto, «Andrés Peña ·
+     ejemplo» (Personal, 375) quedaba en tres renglones, con el nombre abajo aunque entraba; después de una vuelta, bien. Con esto, lo
+     que mida la cabecera en la misma tarea (`dashCabMedir`) lee lo correcto, y no depende de que algún botón cambie. */
+  try { dashCabTituloAjustar(); } catch (e) {}
 }
 function dashCabAjustar(repintado){
   const pd = document.getElementById('portalDash'), sc = document.getElementById('dashScroll');
   if (!pd || !sc) return;
+  try { dashCabTituloAjustar(); } catch (e) {}   // K03 · primero dónde va el nombre: de eso depende el alto que se mide abajo
   dashCabVigilar();
   if (repintado) _cabCalmaHasta = 0;   // contenido nuevo: la calma de un cambio anterior ya no corresponde
   if (!dashCabMedir()) return;          // panel oculto: lo corrige el próximo repintado
@@ -27466,7 +27719,7 @@ function movCoberturaBloque(){
       esc(err ? t('mov_cob_error') : t('mov_cob_sin_nomina')) + '</p></div>';
   }
   const faltan = movSinMedirNunca();
-  /* ⚠️ EL NÚMERO SALE DE `nominaSinDatoN`, NO DE LA LISTA, y esto es la corrección de un defecto
+  /* ⚠️ LOS MEDIDOS SALEN DE `nominaSinDatoN`, NO DE LA LISTA, y esto es la corrección de un defecto
      CRÍTICO que introduje yo. El servidor vacía `nominaSinDato` para Dirección por privacidad; con
      `faltan.length` sobre esa lista recortada, el bloque le afirmaba «Todas las personas de la
      nómina tienen al menos una prueba» cuando tres no se habían medido nunca. Medido contra el CH
@@ -27477,9 +27730,23 @@ function movCoberturaBloque(){
      servidor ahora manda siempre. */
   const nFaltan = Math.max(0, Number(DASH && DASH.nominaSinDatoN) || 0);
   const medidos = Math.max(0, total - nFaltan);
-  /* Si el conteo dice que faltan y la lista está vacía, es que los nombres se recortaron: hay que
-     decir el número sin inventar la lista ni afirmar que están todos. */
-  const nombresRecortados = (nFaltan > 0 && faltan.length === 0);
+  /* ⚠️ K01 (P441 · V07, PV-H4, DEMO-09) · LAS TRES CIFRAS SUMAN, CON UNA SOLA REGLA. Hasta K01 la tercera cifra salía del
+     largo de la lista y la frase de privacidad, de que la lista llegara vacía, y las dos cosas mentían:
+     · Dirección y HSEQ reciben la lista vacía (`gs:2751`) y veían «0 sin medir» al lado de «3 personas… no se muestran»;
+     · el supervisor con un ausente que nunca se midió veía «21 · 19 · 1», que no suma: la lista descuenta a los ausentes
+       de hoy (`movSinMedirNunca`) y el conteo no;
+     · con todos los sin medir ausentes, el supervisor leía «Los nombres no se muestran en esta vista», falso para él.
+     La regla:
+     · en la vista `hseq` —la única a la que el servidor le saca los nombres— «sin medir» es el conteo, y no se descuenta a
+       nadie: esa vista no recibe las ausencias (`gs:2858`);
+     · en las vistas con nombres, «sin medir» es la lista sin los ausentes de hoy, y los ausentes van en un renglón propio.
+       Ahí el conteo es el largo de la lista (`gs:2750`; en la demostración, `demoNominaSinDatoN`), así que
+       medidos + sin medir + ausentes = nómina.
+     La frase de privacidad sale de la VISTA, nunca de que la lista llegó vacía. */
+  const sinNombres = !!(DASH && DASH.vista === 'hseq');
+  const nom = Array.isArray(DASH && DASH.nominaSinDato) ? DASH.nominaSinDato : [];
+  const sinMedir = sinNombres ? nFaltan : faltan.length;
+  const ausentes = sinNombres ? 0 : Math.max(0, nom.length - faltan.length);
   /* ⚠️ EL ESPACIO NO ES COSMÉTICO. Sin él el `textContent` del grupo es «5en la nómina», que es
      exactamente lo que un lector de pantalla pronuncia — y lo que hizo fallar mi propio caso, que
      buscaba el número con `\b5\b` y no lo encontraba porque «5e» no tiene límite de palabra.
@@ -27489,25 +27756,34 @@ function movCoberturaBloque(){
     ' role="group" aria-label="' + esc(String(n) + ' ' + et) + '">' +
     '<b aria-hidden="true">' + esc(String(n)) + '</b> ' +
     '<small aria-hidden="true">' + esc(et) + '</small></span>';
-  /* Hasta seis nombres y después se resume: la lista completa está en la nómina, y un bloque de
-     veinte nombres deja de leerse. Mismo criterio que la línea equivalente de Dirección. */
-  const lista = faltan.length
-    ? '<p class="mov-falta"><b>' + esc(t('mov_cob_lista')) + '</b> ' +
-      esc(faltan.slice(0, 6).join(' · ') + (faltan.length > 6 ? ' …' : '')) + '</p>'
-    /* ⚠️ TRES CASOS, NO DOS. «Faltan 3 y no te digo quiénes» es distinto de «no falta nadie», y
-       confundirlos es el defecto crítico que este bloque tuvo el 2026-10-04. */
-    : (nombresRecortados
-      ? '<p class="mov-falta">' + esc(t('mov_cob_n_sin_nombres', { n: nFaltan })) + '</p>'
-      /* EL CASO BUENO TAMBIÉN SE DICE. Si no, «3 sin medir» y «0 sin medir» se ven igual: una
-         línea que falta no se distingue de un dato que no llegó. */
-      : '<p class="mov-falta mov-falta-ok">' + esc(t('mov_cob_todos')) + '</p>');
+  /* EL CASO BUENO TAMBIÉN SE DICE. Si no, «3 sin medir» y «0 sin medir» se ven igual: una línea que falta no se distingue
+     de un dato que no llegó. Y sólo cuando no falta nadie: con ausentes sin pruebas, «todas tienen al menos una» es falso. */
+  const todos = '<p class="mov-falta mov-falta-ok">' + esc(t('mov_cob_todos')) + '</p>';
+  let lista;
+  if (sinNombres) {
+    /* ⚠️ TRES CASOS, NO DOS. «Faltan 3 y no te digo quiénes» es distinto de «no falta nadie», y confundirlos es el defecto
+       crítico que este bloque tuvo el 2026-10-04. */
+    lista = nFaltan > 0
+      ? '<p class="mov-falta">' + esc(t(nFaltan === 1 ? 'mov_cob_n_sin_nombres_1' : 'mov_cob_n_sin_nombres_n', { n: nFaltan })) + '</p>'
+      : todos;
+  } else {
+    /* Hasta seis nombres y después cuántos más: la lista completa está en la nómina, y un bloque de veinte nombres deja de
+       leerse. «y {n} más» y no «…» (K01): los puntos suspensivos no dicen cuántos quedan afuera. */
+    const nombres = faltan.length > 6
+      ? t('mov_cob_y_mas', { q: faltan.slice(0, 6).join(' · '), n: faltan.length - 6 })
+      : faltan.join(' · ');
+    lista = (faltan.length ? '<p class="mov-falta"><b>' + esc(t('mov_cob_lista')) + '</b> ' + esc(nombres) + '</p>' : '') +
+      (ausentes ? '<p class="mov-falta mov-falta-aus">' +
+        esc(t(ausentes === 1 ? 'mov_cob_ausentes_1' : 'mov_cob_ausentes', { k: ausentes })) + '</p>' : '') +
+      ((faltan.length || ausentes) ? '' : todos);
+  }
   const aviso = err ? '<p class="mov-nota mov-nota-err">' + esc(t('mov_cob_error')) + '</p>' : '';
   /* El título del bloque. La clave `mov_cob_t` estaba definida y sin usar — el verificador lo
      marcó: una clave que existe porque el título estaba previsto y nunca se puso. */
   return '<div class="mov-cob">' + aviso +
     '<div class="mov-cob-t">' + esc(t('mov_cob_t')) + '</div>' +
     '<div class="mov-cifras">' + cif(total, t('mov_cob_nomina')) +
-    cif(medidos, t('mov_cob_medidos')) + cif(faltan.length, t('mov_cob_faltan'), faltan.length > 0) +
+    cif(medidos, t('mov_cob_medidos')) + cif(sinMedir, t('mov_cob_faltan'), sinMedir > 0) +
     '</div>' + lista + '</div>';
 }
 /* ⚠️ F003 · LOS MOVIMIENTOS DE LA PERSONA FILTRADA, y antes mostraba los de todos. Lo reportó
@@ -27826,16 +28102,26 @@ function movRepintar(){
   el.innerHTML = movBloque();
   if (sc && y) sc.scrollTop = y;
 }
-function dashContext(){
+function dashContext(periodoEnElCuerpo){
   let chips = '';
-  if (DASH.rol !== 'empleado' && DASH.f.emp) chips += '<span class="ctx-chip">' + esc(DASH.f.emp) + ' <b onclick="dashClear(\'emp\')">×</b></span>';
-  if (DASH.f.dep) chips += '<span class="ctx-chip">' + esc(DASH.f.dep) + ' <b onclick="dashClear(\'dep\')">×</b></span>';
-  if (DASH.f.per) chips += '<span class="ctx-chip ctx-person">' + esc(DASH.f.per) + ' <b onclick="dashClear(\'per\')">×</b></span>';
+  /* K02 · C14 · la × es un botón con nombre (`.ctx-x`): antes, un `<b onclick>` que el teclado no alcanzaba. El nombre dice qué
+     filtro quita, con el texto que ya existe (`quitar_filtro`). K03b · la misma × para el período, con su propia acción. */
+  const xBoton = (accion, que) => '<button type="button" class="ctx-x" onclick="' + accion + '" aria-label="' +
+    esc(t('quitar_filtro') + ' · ' + que) + '">×</button>';
+  const x = (nivel, que) => xBoton('dashClear(\'' + nivel + '\')', que);
+  /* ⚠️ K03b · EL PERÍODO VA PRIMERO, cuando no es el de apertura (`dashPeriodoChipTexto`): enmarca todos los números de abajo,
+     como lo hacía la barra naranja hasta K03. Con el azul del período del ☰ (`.ctx-period`). No entra en `back`: no cuenta como
+     filtro para la ← ni para el «atrás» (K10). `periodoEnElCuerpo`: el cuerpo ya lo nombra (`renderDash`). */
+  const per = periodoEnElCuerpo ? '' : dashPeriodoChipTexto();
+  if (per) chips += '<span class="ctx-chip ctx-period">' + esc(per) + ' ' + xBoton('dashPeriodoQuitar()', per) + '</span>';
+  if (DASH.rol !== 'empleado' && DASH.f.emp) chips += '<span class="ctx-chip">' + esc(DASH.f.emp) + ' ' + x('emp', DASH.f.emp) + '</span>';
+  if (DASH.f.dep) chips += '<span class="ctx-chip">' + esc(DASH.f.dep) + ' ' + x('dep', DASH.f.dep) + '</span>';
+  if (DASH.f.per) chips += '<span class="ctx-chip ctx-person">' + esc(DASH.f.per) + ' ' + x('per', DASH.f.per) + '</span>';
   /* ⚠️ `nivel` Y `op` NO TENÍAN CHIP, así que no había forma de quitarlos salvo volver al selector.
      `nivel` lo arrastra desde su propio prompt; `op` lo heredó. El chip lleva su etiqueta delante
      porque un «5» o un «Cardón IV» solos no dicen por qué el panel muestra menos. */
-  if (DASH.f.nivel) chips += '<span class="ctx-chip">' + esc(t('flt_nivel_riesgo')) + ' ' + esc(String(DASH.f.nivel)) + ' <b onclick="dashClear(\'nivel\')">×</b></span>';
-  if (DASH.f.op) chips += '<span class="ctx-chip">' + esc(t('flt_operacion')) + ': ' + esc(DASH.f.op) + ' <b onclick="dashClear(\'op\')">×</b></span>';
+  if (DASH.f.nivel) chips += '<span class="ctx-chip">' + esc(t('flt_nivel_riesgo')) + ' ' + esc(String(DASH.f.nivel)) + ' ' + x('nivel', t('flt_nivel_riesgo') + ' ' + DASH.f.nivel) + '</span>';
+  if (DASH.f.op) chips += '<span class="ctx-chip">' + esc(t('flt_operacion')) + ': ' + esc(DASH.f.op) + ' ' + x('op', t('flt_operacion') + ': ' + DASH.f.op) + '</span>';
   if (!chips) return '';
   // Admin filtrando por empresa (sin depto/persona todavía) también necesita el botón: si no,
   // la única forma de volver a "todas las empresas" era el botón atrás del teléfono, que cierra
@@ -27860,8 +28146,7 @@ function dashContext(){
 function dashContextRango(){
   if (!dashPeriodoAplica()) return '';
   const perLabel = periodoLabel(DASH.f.period);
-  const regs = Array.isArray(DASH.registros) ? DASH.registros : [];
-  if (regs.length && !regs.some(r => r && r.fecha)) return '<span class="ctx-chip ctx-period">' + perLabel + '</span>';
+  if (dashFilasSinFecha()) return '<span class="ctx-chip ctx-period">' + perLabel + '</span>';
   const rows = dashFiltered();
   const n = rows.length;
   let texto;
@@ -29226,7 +29511,11 @@ function renderHseqInicio(){
   if (M.rango) return '<div class="hsi"><div class="hs-aviso-est">' + esc(t('hst_rango')) + '</div></div>';
   /* El período, con sus fechas: la «semana» de los totales es la del calendario, no los últimos siete días del resto
      del panel (P308). La explicación larga de los grupos va en la guía ⓘ. */
+  /* K01 · V1 · el renglón de qué cuenta el estado, primero: queda pegado al cartel de arriba y encima de las tarjetas. */
+  const personas = hseqPersonasTexto(M);
   return '<div class="hsi">' +
+    (personas ? '<div class="hsi-personas">' + esc(personas) + '</div>' : '') +
+    /* K03b · `renderDash` busca esta clase para no repetir el período en el contexto: si cambia acá, cambia allá. */
     '<div class="hsi-cab">' + esc(M.nombre) + '</div>' +
     (M.filtro ? '<div class="hs-aviso-est">' + esc(t('hst_filtro')) + '</div>' : '') + M.aviso +
     hseqCausaHtml(M.causa, M.piso, true) +
@@ -29263,7 +29552,13 @@ function dashUpdateHseqUI(){
   const on = hseqEsPanel();
   const pd = document.getElementById('portalDash');
   if (pd){ pd.classList.toggle('dash-hseq', on); pd.classList.toggle('con-hseq-bar', on); }
-  ['hseqMenuBtn', 'hseqGlosBtn', 'hseqBar', 'hseqEstadoFila'].forEach(id => { const e = document.getElementById(id); if (e) e.hidden = !on; });
+  ['hseqGlosBtn', 'hseqBar', 'hseqEstadoFila'].forEach(id => { const e = document.getElementById(id); if (e) e.hidden = !on; });
+  /* K03 · D1 · el ☰ en TODOS los paneles con algo pintado (la barra naranja «Menú y filtros» se fue). Sin panel, no hay menú. */
+  const menu = document.getElementById('hseqMenuBtn'); if (menu) menu.hidden = !DASH;
+  /* K03 · en HSEQ el glosario se abre desde la franja del cuerpo y cuelga de ella (como cuando la franja era de la cabecera); fuera
+     de HSEQ, de `.dfm-wrap`, debajo de la cabecera. Se muda sólo si cambió de panel: en un repintado no toca nada (P310). */
+  const gp = document.getElementById('glossPanel'), casa = on ? document.getElementById('hseqEstadoFila') : document.querySelector('#portalDash > .dfm-wrap');
+  if (gp && casa && gp.parentElement !== casa){ try { glossClose(); } catch(e){} casa.appendChild(gp); }
   dashGestFabLugar();   // P418 · el ojo de la demo y el ⌂ del administrador suben lo que la botonera mide
   /* Con la botonera, el flotante del administrador cambia de ícono (CSS) y también de NOMBRE: «Ir al inicio» al lado del
      ⌂ que vuelve al inicio del panel eran dos «inicio» para un lector de pantalla (verificador, 2.ª vuelta). La clave va
@@ -29271,8 +29566,9 @@ function dashUpdateHseqUI(){
      P346b · F117 · el nombre era «Entrar como otra persona», pero la hoja abre con la demostración por sector, y a un
      administrador sin atajos le muestra SÓLO eso: prometía algo que no estaba. «Ver la app de la persona» nombra las dos
      cosas que hay adentro (la demostración y, si hay atajos, entrar como alguien) y sigue sin decir «inicio». */
-  const af = document.getElementById('admFab');
-  if (af){ const k = on ? 'adm_fab_personas' : 'adm_ir_inicio'; af.setAttribute('data-i18n-attr', 'aria-label:' + k); af.setAttribute('aria-label', t(k)); }
+  /* K01 · H4 · y fuera de HSEQ decía «Ir al inicio», que es falso: abre «La app de la persona» en todos los paneles. El
+     nombre quedó fijo en el marcado (`adm_fab_personas`, con su `data-i18n-attr`); el ícono de casa afuera de HSEQ lo
+     cambia K10 (D4). */
   const ini = document.getElementById('dashIni');
   if (ini){
     /* Con logo de la empresa, el logo: es la imagen de la cuenta, y las dos juntas dirían lo mismo dos veces. */
@@ -29323,6 +29619,25 @@ function hseqCirculoSvg(clase, signo){
     : '<path d="M12 6.8v6.4" fill="none" style="stroke:var(--navy)" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="17" r="1.45" style="fill:var(--navy)"/>';
   return '<svg class="hse-circulo ' + clase + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="11" fill="currentColor"/>' + dentro + '</svg>';
 }
+/* K01 · ¿alguna tarjeta de los pilares del inicio está en rojo? Las mismas tarjetas (`hseqPilares`), el mismo total
+   (`M.met`, de `hseqTotalesMarco`) y la misma regla (`dashMediaTotal` + `dashKpiSobreRef`) que `dashKpiCardTotal`. */
+function hseqTarjetasSinRojo(M){
+  const ref = (DASH && DASH.ref) || {}, met = (M && M.met) || {};
+  return !hseqPilares().some(p => p.ms.some(m => { const x = met[m];
+    return !!(x && x.n > 0) && dashKpiSobreRef(dashMediaTotal(x), ref[m]); }));
+}
+/* K01 · PV-H6 · el renglón «El estado cuenta personas, no promedios»: con «POCO SEGURO» y ninguna tarjeta de los pilares en
+   rojo, que es cuando el cartel y las tarjetas se contradicen a la vista. UNA derivación para lo que se ve (el primer renglón
+   del inicio, `renderHseqInicio`) y para lo que dice el lector de pantalla (el `aria-label` del cartel, `hseqEstadoPintar`):
+   R21. Sin el panel de HSEQ no hay cartel, y entonces tampoco hay nada que explicar.
+   ⚠️ Verificador de K01 (V1): iba DENTRO del cartel, en la cabecera fija, y a 320×568 con «Muy grande» sumaba 111 px (cinco
+   renglones) a una cabecera que no se desplaza: quedaban 27 px para leer, y con el teléfono acostado, nada. La cabecera se
+   esconde recién al bajar más que su alto y vuelve entera al subir 24 px (P418), así que la franja volvía a 27 cada vez. */
+function hseqPersonasTexto(M){
+  if (!M || M.error || M.rango || !hseqEsPanel()) return '';
+  const etapa = ((M.P && M.P.estado) || {}).etapa;
+  return (etapa === 'poco' && hseqTarjetasSinRojo(M)) ? t('hse_sub_personas') : '';
+}
 function hseqEstadoPintar(){
   const box = document.getElementById('dashEstado'), chip = document.getElementById('hseqChip'), pd = document.getElementById('portalDash');
   if (!box || !chip) return;
@@ -29366,12 +29681,18 @@ function hseqEstadoPintar(){
     const palabra = t('hse_' + etapa);
     /* Sin cuántos en rojo (Franco, 2026-11-02): con un grupo todo en rojo, el número decía el color de cada uno. */
     const sub = etapa === 'atencion' ? t('hse_sub_atencion') : etapa === 'poco' ? t('hse_sub_poco') : '';
+    /* K01 · PV-H6 · «POCO SEGURO» al lado de siete tarjetas en verde parece un error: la etapa cuenta personas (con un
+       test en rojo de una sola ya es «poco», `estadoPeriodoHseq_`) y las tarjetas, promedios. Se dice sólo cuando se
+       contradicen a la vista (`hseqPersonasTexto`). A la vista va en el cuerpo, como primer renglón del inicio
+       (`renderHseqInicio`); acá, sólo en el `aria-label`: en la cabecera fija le quitaba a un teléfono chico con letra
+       grande casi todo lo que quedaba para leer (verificador de K01, V1). */
+    const personas = hseqPersonasTexto(M);
     const cobTxt = (!tenue || sinPersonas) ? '' : sinNomina ? t('hse_n_medidos', { n: pers }) : t('hse_n_de_m', { n: pers, m: nom });
     html = hseqEscudoSvg(clase, signo) + '<div class="hse-txt"><div class="hse-palabra ' + clase + '" data-etapa="' + esc(etapa) + '">' +
       '<span>' + esc(palabra) + '</span>' + hseqCirculoSvg(clase, signo) +
       (cobTxt ? '<span class="hse-cob">' + esc(cobTxt) + '</span>' : '') + '</div>' +
       (sub ? '<div class="hse-sub">' + esc(sub) + '</div>' : '') + '</div>';
-    aria = t('hse_aria', { e: [palabra, sub, cobTxt].filter(Boolean).join(' · ') });
+    aria = t('hse_aria', { e: [palabra, sub, personas, cobTxt].filter(Boolean).join(' · ') });
   }
   poner(box, html); ver(box, true);
   if (box.getAttribute('aria-label') !== aria) box.setAttribute('aria-label', aria);
@@ -33411,7 +33732,9 @@ function dashEsqueleto(){
     bloque(140) + bloque(170);
 }
 function dashMostrarEsqueleto(){
+  try { dashCabSoltar(); } catch (e) {}   // K03 · V08 · sin el cromo del panel anterior
   try { dashCabReiniciar(); } catch (e) {}   // P418 · 2c · el «Cargando…» con la cabecera a la vista (verificador)
+  try { dashUpdateCerrarNombre(); } catch (e) {}   // K01 · mientras carga, la ✕ se llama por lo que hace AHORA (`closePortal`)
   const body = document.getElementById('dashBody');
   if (body) body.innerHTML = dashEsqueleto();
 }
@@ -33500,9 +33823,13 @@ function dashKpiCard(rows, m, filasPrev){
    período no juntó todavía un grupo de `piso` personas), la tarjeta no pinta NADA que salga de los
    tests —ni número, ni color, ni tendencia, ni flecha, ni referencia, ni «poco confiables»—: dice
    «menos de N medidos» y por qué. */
+/* K01 · el promedio de un total del servidor y si pasa su referencia: una sola derivación para la tarjeta y para el cartel de
+   HSEQ, que necesita saber si alguna tarjeta está en rojo (R21). Funciones declaradas (R16). */
+function dashMediaTotal(x){ return (x && x.n > 0) ? x.suma / x.n : null; }
+function dashKpiSobreRef(a, ref){ return a != null && ref != null && a > ref; }
 function dashKpiCardTotal(m, tot, prev, piso, op){
   if (!tot || !(tot.n > 0)) return dashKpiCardBajoPiso(m, piso, op);
-  const media = x => (x && x.n > 0) ? x.suma / x.n : null;
+  const media = dashMediaTotal;
   const serie = (Array.isArray(tot.serie) ? tot.serie : []).filter(p => p && p.n > 0).map(media);
   return dashKpiCardHtml(m, media(tot), media(prev), serie, Number(tot.pocoConfiables) || 0, op);
 }
@@ -33547,7 +33874,7 @@ function dashVariacionHtml(a, prev){
 function dashKpiCardHtml(m, a, prev, serie, nMal, op){
   op = op || {};
   const ref = DASH.ref[m];
-  const over = a != null && ref != null && a > ref;
+  const over = dashKpiSobreRef(a, ref);   // K01 · la misma regla que lee el cartel de HSEQ (`hseqTarjetasSinRojo`)
   let html = '<div class="kpi ' + (over ? 'over' : '') + (op.arco ? ' kpi-con-arco' : '') + '" data-m="' + esc(m) + '">' +
     '<div class="km">' + esc(op.titulo ? t(op.titulo) : (METRIC_LABELS[m] || m)) + '</div>' +
     (op.arco ? dashArco(a, ref, over) : '<div class="kv">' + (a == null ? '—' : a.toFixed(1)) + '</div>');
@@ -33607,21 +33934,24 @@ function dashSemaforoPersonal(rows){
   const pvtRows = (DASH.pvt || []).filter(r => r.persona === nombre);
   const p = aptPersona(nombre, rows, pvtRows);
   const firmadoPorMedico = aptEstadoInfo(p.estado).medico;
-  let color, bg, titulo, texto;
+  /* K02 · los colores salen de `APT_ESTADOS` por su clave, con la TINTA (`ct`) para el título: antes se escribían acá y el
+     título usaba el relleno. Las cinco ramas dan el mismo relleno y el mismo fondo que tenían («para revisar» es ámbar, el
+     de `seguimiento`, no el rojo de `pendiente`). */
+  let pal, titulo, texto;
   if (p.estado === 'noapto' && firmadoPorMedico){
-    color = 'var(--sem-rojo-int)'; bg = 'var(--sem-rojo-int-bg)'; titulo = t('sf_t_noapto');
+    pal = 'noapto'; titulo = t('sf_t_noapto');
     texto = t('sf_x_noapto') + (p.anot && p.anot.nota ? ': ' + p.anot.nota : '.') + ' ' + t('sf_x_lo_vio_sup');
   } else if (p.estado === 'condiciones' && firmadoPorMedico){
-    color = 'var(--sem-ambar)'; bg = 'var(--sem-ambar-bg)'; titulo = t('sf_t_condiciones');
+    pal = 'condiciones'; titulo = t('sf_t_condiciones');
     texto = t('sf_x_condiciones') + (p.anot && p.anot.nota ? ': ' + p.anot.nota : '') + '.';
   } else if (p.estado === 'pendiente' || p.estado === 'seguimiento'){
-    color = 'var(--sem-ambar)'; bg = 'var(--sem-ambar-bg)'; titulo = t('sf_t_revisar');
+    pal = 'seguimiento'; titulo = t('sf_t_revisar');
     texto = t('sf_x_revisar');
   } else if (p.estado === 'sindato'){
-    color = 'var(--sem-gris)'; bg = 'var(--sem-gris-bg)'; titulo = t('sf_t_sindato');
+    pal = 'sindato'; titulo = t('sf_t_sindato');
     texto = t('sf_x_sindato');
   } else {
-    color = 'var(--sem-verde)'; bg = 'var(--sem-verde-bg)'; titulo = t('sf_t_ok');
+    pal = 'ok'; titulo = t('sf_t_ok');
     texto = t('sf_x_ok');
   }
   const restrHtml = p.restriccion
@@ -33629,7 +33959,8 @@ function dashSemaforoPersonal(rows){
       (p.restriccion.motivo ? ' · ' + esc(p.restriccion.motivo) : '') +
       '<div class="sf-restr-pie">' + esc(t('sf_lo_indico_sup', { f: gestFechaTs(p.restriccion.hasta) })) + '</div></div>'
     : '';
-  return '<div class="dash-block sf-block" style="--sfc:' + color + ';--sfbg:' + bg + '">' +
+  const est = aptEstadoInfo(pal);
+  return '<div class="dash-block sf-block" style="--sfc:' + est.c + ';--sfbg:' + est.bg + ';--sft:' + est.ct + '">' +
     '<div class="sf-t">' + esc(titulo) + '</div>' +
     '<div class="sf-x">' + esc(texto) + '</div>' + restrHtml +
   '</div>';
@@ -36688,9 +37019,63 @@ function ovFocoAbrir(ov){
   OV_FOCO.pila = OV_FOCO.pila.filter(x => x.el !== ov);   // por si alguien reabre sin haber cerrado
   OV_FOCO.pila.push({ el: ov, disparador: document.activeElement });
   try { sincronizarInert(); } catch(e){}
+  /* K02 · V09 · F013 · LA HOJA ABRE ARRIBA. Dos cosas la abrían corrida: `focus()` desplaza hasta lo enfocado, y lo primero
+     enfocable del test de reacción es la casilla «No volver a mostrar», al pie (189 px a 375; 837 con «Muy grande»); y el
+     navegador guarda el desplazamiento de una hoja oculta, así que al reabrirla volvía donde había quedado. Se vuelve a cero
+     todo lo que desplaza en vertical adentro de la capa (la hoja y sus listas: es una apertura, nada que conservar), y el
+     foco va al primer control sin mover la pantalla, SI SE VE.
+     ⚠️ K02 · corrección (verificador, V1): si no se ve, el foco va al título de la hoja (`ovFocoTitulo`). El primer
+     control del test de reacción es la casilla «No volver a mostrar», al pie: con letra Normal, a 375×812, 360×780 y
+     375×667, quedaba debajo del borde de la hoja con el foco puesto (y con «Muy grande», en cualquier pantalla). El
+     indicador de foco no se veía, y Espacio, la tecla con la que se baja la página, la marcaba sin verla. Desde el
+     título, Tab lleva a la casilla y la trae a la vista (`ovFocoTab`). Es lo que pide la pauta de diálogos de la WAI
+     cuando el primer control queda lejos.
+     Corre en el observador de `.show`, DESPUÉS del código que abrió: ninguna apertura deja un desplazamiento a propósito
+     (medido: las que lo tocan lo ponen en 0, y las que lo restauran lo hacen con la capa ya abierta, sin reabrirla). */
+  try { [ov].concat([...ov.querySelectorAll('*')]).forEach(el => { if (el.scrollTop > 0) el.scrollTop = 0; }); } catch(e){}
   const primero = ovFocoEnfocables(ov)[0];
-  if (primero) primero.focus();
-  else { ov.setAttribute('tabindex', '-1'); ov.focus(); }   // overlay sin nada enfocable adentro
+  if (primero){
+    let destino = primero;
+    try { if (!ovFocoSeVe(primero, ov)) destino = ovFocoTitulo(ov, primero); } catch(e){ destino = primero; }
+    destino.focus({ preventScroll: true });
+  }
+  else { ov.setAttribute('tabindex', '-1'); ov.focus({ preventScroll: true }); }   // overlay sin nada enfocable adentro
+}
+/* K02 · corrección (V1) · ¿SE VE SIN MOVER NADA? Su caja tiene que caer entera adentro de cada ancestro que recorta (la
+   hoja, una lista que desplaza) y de la capa, que es la ventana (`.overlay`: fija, `inset: 0`), y nada la tiene que
+   tapar: el punto del medio es suyo (`elementFromPoint`).
+   ⚠️ Se compara contra los ANCESTROS y no contra `innerHeight` a secas: la hoja entra con `translateY(20px)`
+   (`@starting-style`), y cuando esto corre todavía está corrida esos 20 px. La hoja y lo de adentro se corren juntos;
+   contra la capa, a lo sumo da «no se ve» de más, y eso sólo lleva el foco al título. */
+function ovFocoSeVe(el, ov){
+  const r = el.getBoundingClientRect();
+  if (!(r.width > 0 && r.height > 0)) return false;
+  for (let p = el.parentElement; p; p = p.parentElement){
+    const cs = getComputedStyle(p);
+    if (p === ov || cs.overflowY !== 'visible' || cs.overflowX !== 'visible'){
+      const q = p.getBoundingClientRect();
+      if (r.top < q.top - 1 || r.bottom > q.bottom + 1 || r.left < q.left - 1 || r.right > q.right + 1) return false;
+    }
+    if (p === ov) break;
+  }
+  const c = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  return !!c && (c === el || el.contains(c));
+}
+/* K02 · corrección (V1) · adónde va el foco cuando el primer control no se ve: el primer título de la capa que se ve. Si
+   no hay ninguno, la caja que desplaza (la hoja); y si tampoco, la capa. Con `tabindex="-1"`: se puede enfocar desde el
+   código, pero no es una parada de Tab (`ovFocoSelector` lo deja afuera). */
+function ovFocoTitulo(ov, primero){
+  const titulo = [...ov.querySelectorAll('h1, h2, h3, h4')].find(h => h.getClientRects().length &&
+    getComputedStyle(h).visibility !== 'hidden' && !h.closest('[aria-hidden="true"], [inert]') && ovFocoSeVe(h, ov));
+  let destino = titulo || null;
+  if (!destino){
+    for (let p = primero.parentElement; p && p !== ov; p = p.parentElement){
+      if (getComputedStyle(p).overflowY !== 'visible') destino = p;   // el de más afuera
+    }
+  }
+  destino = destino || ov;
+  if (!destino.hasAttribute('tabindex')) destino.setAttribute('tabindex', '-1');
+  return destino;
 }
 function ovFocoCerrar(ov){
   const i = OV_FOCO.pila.findIndex(x => x.el === ov);
@@ -36724,16 +37109,28 @@ document.querySelectorAll('.overlay').forEach(ov => {
   }).observe(ov, { attributes: true, attributeFilter: ['class'] });
 });
 // Tab/Shift+Tab no puede salir del overlay de MÁS ARRIBA mientras haya alguno abierto.
-document.addEventListener('keydown', function(e){
+/* K02 · corrección (V1) · el cuerpo del escucha pasó a una función con nombre (`ovFocoTab`): el escucha la busca por su
+   nombre en cada tecla, y así un caso puede cambiarla para su discriminador. */
+function ovFocoTab(e){
   if (e.key !== 'Tab' || !OV_FOCO.pila.length) return;
   const cima = OV_FOCO.pila[OV_FOCO.pila.length - 1].el;
   const enf = ovFocoEnfocables(cima);
   if (!enf.length) return;
-  const primero = enf[0], ultimo = enf[enf.length - 1];
-  if (e.shiftKey && document.activeElement === primero){ e.preventDefault(); ultimo.focus(); }
-  else if (!e.shiftKey && document.activeElement === ultimo){ e.preventDefault(); primero.focus(); }
-  else if (!cima.contains(document.activeElement)){ e.preventDefault(); primero.focus(); }
-});
+  const primero = enf[0], ultimo = enf[enf.length - 1], a = document.activeElement;
+  /* K02 · corrección (V1) · el foco en el título (`ovFocoTitulo`) está adentro de la capa, ANTES del primer control y
+     fuera de la lista. Tab va al primero (y `focus()` lo trae a la vista); Shift+Tab, al último, como desde el primero.
+     Sin esto, Shift+Tab salía de la capa: lo de atrás es `inert` y el navegador se iba de la página. Lo mismo si lo que
+     tiene el foco y no es parada queda DESPUÉS del último control (un título al pie): ahí era Tab el que salía. En el
+     medio no hace falta nada: el navegador va al de al lado, que está adentro. */
+  if (a && enf.indexOf(a) < 0 && cima.contains(a) && ((primero.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_PRECEDING) ||
+      (ultimo.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING))){
+    e.preventDefault(); (e.shiftKey ? ultimo : primero).focus(); return;
+  }
+  if (e.shiftKey && a === primero){ e.preventDefault(); ultimo.focus(); }
+  else if (!e.shiftKey && a === ultimo){ e.preventDefault(); primero.focus(); }
+  else if (!cima.contains(a)){ e.preventDefault(); primero.focus(); }
+}
+document.addEventListener('keydown', function(e){ ovFocoTab(e); });
 
 function haptic(ms){
   try { if (navigator.vibrate){ navigator.vibrate(ms || 14); return; } } catch(e){}
@@ -40265,7 +40662,7 @@ function demoIdiomaCambio(){
   try { dashMostrarEsqueleto(); } catch(e){}   // mientras viaja, el esqueleto del panel (m1: feedback visible)
   return conBloqueo('#portalDash', dashRequest(params).then(d => {
     if (n !== _demoPedidoN) return false;                       // llegó otra después: ésta ya no vale (verificador: es→en→es)
-    if (!d || !d.ok || !DASH || !DASH.demoMode){ try { renderDash(); } catch(e){} return false; }
+    if (!d || !d.ok || !DASH || !DASH.demoMode){ try { renderDash(); dashPintarVista(DASH.vista); updateDashUpdated(); } catch(e){} return false; }   // K03 · la insignia y la hora
     /* se guarda el idioma que VIAJÓ (params.lang), no el de la app al llegar: si en el medio cambió otra vez, la guarda
        de arriba lo ve distinto y vuelve a pedir */
     DEMO_PAYLOAD = { d: d, params: params, scope: 'Empresa Demo', lang: params.lang };
@@ -40283,7 +40680,7 @@ function demoIdiomaCambio(){
     } catch(e){}
     if (idiomaActual() !== params.lang) demoIdiomaCambio();   // cambió de nuevo mientras viajaba: se pide la última
     return true;
-  }).catch(() => { try { renderDash(); } catch(e){} return false; }));
+  }).catch(() => { try { renderDash(); dashPintarVista(DASH.vista); updateDashUpdated(); } catch(e){} return false; }));   // K03 · ídem
 }
 /* ⚠️ NO usa openPortalGate(): esa función oculta las pestañas de Supervisor/Servicio médico
    salvo que el PERFIL DE EMPLEADO ya tenga esPiloto/esSupervisor marcado — correcto para quien
@@ -42338,7 +42735,9 @@ function tareasCargar(){
               /* Si estaba mirando justo el panel que le sacaron, se descarta: lo que tiene en
                  pantalla ya no le corresponde. */
               if (DASH && DASH.vista && DASH.vista !== 'empleado' && perdidos.indexOf(DASH.vista) >= 0) DASH = null;
-              try { showToast(t('rol_quitado')); } catch(e){}
+              /* K01 · N3 · «ves la aplicación como el resto del personal» sólo si no le queda ningún panel; si le quedan, se
+                 nombra el que perdió (`rolQuitadoTexto`, que lee `rolesConPanel` con el perfil ya escrito). */
+              try { showToast(rolQuitadoTexto(perdidos)); } catch(e){}
             }
             try { miRolPintar(); } catch(e){}
           }

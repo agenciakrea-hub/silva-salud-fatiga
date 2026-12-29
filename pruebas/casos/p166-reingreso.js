@@ -367,7 +367,8 @@ PRUEBAS.caso('⚠️ los textos del flotante están en los dos idiomas (R14) y s
   const antes = localStorage.getItem(K_LANG);
   try {
     ['es','en'].forEach(l => { localStorage.setItem(K_LANG, l);
-      ['adm_ir_inicio','adm_atajos_lead','adm_entrar_como','adm_atajo_otra'].forEach(k =>
+      /* K01 · `adm_ir_inicio` se fue: el flotante se llama `adm_fab_personas` en todos los paneles */
+      ['adm_fab_personas','adm_atajos_lead','adm_entrar_como','adm_atajo_otra'].forEach(k =>
         PRUEBAS.cierto(t(k, { nombre:'x' }) !== k, k + ' en ' + l)); });
   } finally { if (antes == null) localStorage.removeItem(K_LANG); else localStorage.setItem(K_LANG, antes); }
   const css = [...document.querySelectorAll('style')].map(s => s.textContent).join('\n');

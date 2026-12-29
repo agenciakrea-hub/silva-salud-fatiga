@@ -923,3 +923,107 @@ PRUEBAS.caso('los textos de las láminas nuevas están en los dos idiomas (R14, 
   PRUEBAS.falso(/\b(tenés|podés|cuidarte vos|sos)\b/i.test(t('spl_justa_d') + ' ' + t('spl_safte_d')),
     'español neutro (R1)');
 });
+
+/* ══════════════════════════════════════════════════════════════════════════════════════════════
+   K01 (P441 · C15, C21, H4 mínimo, H11) · TODO BOTÓN CUYO TEXTO ES UN SOLO SÍMBOLO TIENE NOMBRE ACCESIBLE (2026-12-28)
+   Un «✕», una «←» o un ícono solo se anuncian como «botón» o «equis»: quien usa un lector de pantalla no sabe qué cierra ni
+   adónde vuelve. Antes de K01 el inventario (`docs/specs/P441/paquetes/K01-instrumento/botones-simbolo.js`, R24: cada panel y
+   cada hoja abierta, a 375 y a 1366) vio 56 así: la ✕ del panel y la del selector, la ←, la ✕ del documento y las de las dos
+   guías de instalación.
+   La regla es la del inventario: sin lo que va `aria-hidden`, sin SVG ni imágenes, el texto del botón no tiene ninguna letra
+   ni número y tiene a lo sumo tres caracteres. Su nombre sale de `aria-labelledby`, si no de `aria-label`, si no de `title`,
+   y tiene que tener al menos dos letras.
+   ══════════════════════════════════════════════════════════════════════════════════════════════ */
+PRUEBAS.grupo('M5 · todo botón de un símbolo tiene nombre');
+
+/* Los botones de un símbolo sin nombre debajo de `raiz` (`doc` resuelve `aria-labelledby`). Devuelve cómo encontrarlos.
+   `estatico`: `raiz` es el marcado tal como se sirve, y hay dos cosas que el arranque le pone antes de mostrar nada:
+   · lo que traduce `aplicarIdioma()` (que corre al arrancar y barre todo el documento): `data-i18n` es el texto y
+     `data-i18n-attr` el `aria-label` o el `title`;
+   · lo que arma una función: un botón que en el marcado no tiene NADA adentro (ni texto ni ícono) es un hueco que llena su
+     función antes de mostrarlo (los cuatro del visor, `visorPintar`). Ésos no se juzgan acá sino pintados: los mide el caso
+     de abajo, con el panel del administrador abierto. */
+function m5SimboloSinNombre(raiz, doc, estatico) {
+  doc = doc || document;
+  const fuera = [];
+  const tr = (b, attr) => {   // lo que `i18nBarrer` le pone a `attr` («aria-label:clave;title:otra»)
+    const par = String(b.getAttribute('data-i18n-attr') || '').split(';').map(s => s.split(':')).find(z => z.length === 2 && z[0].trim() === attr);
+    const k = par ? par[1].trim() : '', s = k ? t(k) : '';
+    return s === k ? '' : s;   // una clave sin traducción devuelve la clave: no es un nombre
+  };
+  raiz.querySelectorAll('button').forEach(b => {
+    if (estatico && !(b.textContent || '').trim() && !b.querySelector('svg, img')) return;   // un hueco: lo llena su función
+    const c = b.cloneNode(true);
+    c.querySelectorAll('[aria-hidden="true"], svg, img').forEach(x => x.remove());
+    const txt = (estatico && b.hasAttribute('data-i18n')) ? t(b.getAttribute('data-i18n')) : (c.textContent || '').replace(/\s+/g, '');
+    if (/[\p{L}\p{N}]/u.test(txt) || txt.length > 3) return;   // con texto, el botón se nombra solo
+    let nombre = '';
+    const lb = b.getAttribute('aria-labelledby');
+    if (lb) nombre = lb.split(/\s+/).map(id => { const e = doc.getElementById(id); return e ? e.textContent : ''; }).join(' ');
+    if (!nombre.trim()) nombre = b.getAttribute('aria-label') || (estatico ? tr(b, 'aria-label') : '');
+    if (!nombre.trim()) nombre = b.getAttribute('title') || (estatico ? tr(b, 'title') : '');
+    if ((nombre.match(/\p{L}/gu) || []).length < 2) {
+      fuera.push((b.id ? '#' + b.id : 'button' + (b.className ? '.' + String(b.className).trim().split(/\s+/).join('.') : '')) +
+        ' «' + txt + '» ' + String(b.getAttribute('onclick') || '').slice(0, 40));
+    }
+  });
+  return fuera;
+}
+
+PRUEBAS.caso('⚠️ DISCRIMINADOR · la regla ve el símbolo sin nombre, y no confunde lo que sí lo tiene', () => {
+  /* Sin esto, un barrido que no mire nada da «0 sin nombre» (instrumentos que mienten). Un elemento suelto, fuera del documento. */
+  const d = document.createElement('div');
+  d.innerHTML = '<button id="m5a">✕</button><button aria-label="Cerrar">✕</button><button id="m5b"><svg aria-hidden="true"></svg></button>' +
+    '<button id="m5c" aria-labelledby="m5nadie">←</button><button title="Volver">←</button><button>Guardar</button>' +
+    '<span id="m5r">Ver más</span><button aria-labelledby="m5r">⋯</button><button id="m5d" aria-label="x">✕</button>' +
+    '<button><span aria-hidden="true">✕</span>Cerrar</button><button id="m5e" data-i18n-attr="aria-label:cerrar">✕</button>' +
+    '<button id="m5f"></button><button id="m5g" data-i18n-attr="aria-label:no_existe_m5">+</button>';
+  const doc = { getElementById: id => d.querySelector('#' + id) };
+  const ids = l => l.map(s => s.split(' ')[0]);
+  PRUEBAS.igual(ids(m5SimboloSinNombre(d, doc)), ['#m5a', '#m5b', '#m5c', '#m5d', '#m5e', '#m5f', '#m5g'],
+    'pintado: sin atributo, sólo un ícono, un `aria-labelledby` roto, un nombre de una letra, una clave que nadie tradujo y un botón vacío');
+  PRUEBAS.igual(ids(m5SimboloSinNombre(d, doc, true)), ['#m5a', '#m5b', '#m5c', '#m5d', '#m5g'],
+    'en el marcado: la clave de `data-i18n-attr` nombra (si existe: «no_existe_m5» no) y el botón vacío es un hueco de su función');
+});
+
+PRUEBAS.caso('ningún botón de un símbolo del marcado de la app queda sin nombre', async () => {
+  /* El HTML de la app tal como se sirve, leído de la red y no del documento vivo: un caso anterior puede haber dejado botones
+     suyos en el DOM, y lo que se mide es la app. `location.pathname`, para medir la copia que esté corriendo. */
+  const html = await (await fetch(location.pathname + '?m5k01=' + Date.now())).text();
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  PRUEBAS.alMenos(doc.querySelectorAll('button').length, 50, 'guarda: el marcado se leyó entero');
+  PRUEBAS.igual(m5SimboloSinNombre(doc, doc, true), [], '🔴 K01 · todo «✕», «←» o ícono solo tiene nombre accesible');
+});
+
+PRUEBAS.caso('y tampoco en lo que pinta un panel: el del administrador y el de la demostración', () => {
+  /* Lo que el marcado no tiene: la cabecera, el flotante y los botones que arma `renderDash`. Por la entrada real (R17), con
+     la forma que manda el servidor; la red queda sin contestar y todo se restaura al salir. */
+  const prev = { dash: DASH, mov: MOV, payload: DEMO_PAYLOAD, fetch: window.fetch, reloj: window.fetchConReloj, req: window.dashRequest, toast: window.showToast };
+  /* R18 · `onDashData` esconde la entrada (`#portalGate`) y muestra el panel, y `closePortal` no lo deshace: lo hace
+     `openPortalGate` al volver a abrir. Sin devolverlo, el caso siguiente que abre el portal encuentra el panel y no la entrada
+     (A1 medía 0 px de alto en el acceso de administrador, en la suite entera de la 7.88). */
+  const vis = ['portalOverlay', 'portalGate', 'portalDash'].map(id => { const e = document.getElementById(id); return [e, e.className, e.getAttribute('style')]; });
+  window.fetch = () => new Promise(() => {}); window.fetchConReloj = () => new Promise(() => {});
+  window.dashRequest = () => new Promise(() => {}); window.showToast = () => {};
+  const reg = n => ({ persona: n, empresa: 'Alfa', departamento: 'Operaciones', cargo: 'Piloto', fecha: todayStr(), kss: 3 });
+  const base = { ok: true, referencia: { kss: 5 }, metricas: ['kss'], registros: [reg('ANA ALFA'), reg('LUIS ALFA')], comentarios: [], pvt: [],
+    aptitud: [], turnos: [], ausencias: {}, duty: null, operacional: [], config: {}, marca: null, combinada: false,
+    nominaTotal: 3, nominaSinDato: ['ZOE ALFA'], nominaError: null };
+  try {
+    CTX.resetear();
+    onDashData(Object.assign({}, base, { rol: 'admin', vista: 'medico' }), 'Alfa', { usuario: '*', pass: 'x' }, 'medico');
+    PRUEBAS.cierto(getComputedStyle(document.getElementById('admFab')).display !== 'none', 'guarda: el panel del administrador, con su flotante');
+    PRUEBAS.igual(m5SimboloSinNombre(document.getElementById('portalOverlay')), [], '🔴 el panel del administrador');
+    DEMO_PAYLOAD = { d: Object.assign({}, base, { demo: true, rol: 'supervisor', vista: 'supervisor' }), params: { action: 'demo' }, scope: 'Empresa Demo' };
+    onDashData(DEMO_PAYLOAD.d, 'Empresa Demo', DEMO_PAYLOAD.params, 'supervisor');
+    PRUEBAS.cierto(!!(DASH && DASH.demoMode), 'guarda: la demostración');
+    PRUEBAS.igual(m5SimboloSinNombre(document.getElementById('portalOverlay')), [], '🔴 el panel de la demostración');
+  } finally {
+    window.fetch = prev.fetch; window.fetchConReloj = prev.reloj; window.dashRequest = prev.req; window.showToast = prev.toast;
+    try { closePortal(true); } catch (e) {}
+    DEMO_PAYLOAD = prev.payload; DASH = prev.dash; MOV = prev.mov;
+    try { dashUpdateAdmFab(); dashUpdateCerrarNombre(); localStorage.clear(); } catch (e) {}
+    vis.forEach(([e, c, s]) => { try { e.className = c; if (s === null) e.removeAttribute('style'); else e.setAttribute('style', s); } catch (x) {} });
+    try { syncScrollLock(); } catch (e) {}
+  }
+});

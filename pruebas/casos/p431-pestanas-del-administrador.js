@@ -476,12 +476,17 @@ PRUEBAS.caso('🔒 P431 · volver con la ← y tocar otra pestaña: mientras car
       ok.todos.join(' ') + ' contra ' + base.todos.join(' '));
   }
   PRUEBAS.igual(res[0].conPanel, CUATRO, 'CONTROL · con Servicio médico abierto, los cuatro se pueden tocar');
-  PRUEBAS.cierto(res[0].todosConPanel.indexOf('#glossToggle') >= 0, 'CONTROL · y el glosario de los tests clínicos');
+  /* K03 · D1 · el glosario de los tests clínicos ya no está a la vista: es una fila del menú del ☰ (`#glossToggle`, adentro de
+     `#dfmPanel`). Lo que queda a la vista es el ☰, en todos los paneles. */
+  PRUEBAS.cierto(res[0].todosConPanel.indexOf('#hseqMenuBtn') >= 0, 'CONTROL · y el ☰, que lleva el menú y el glosario de los tests clínicos (K03)');
   PRUEBAS.cierto(res[3].todosConPanel.indexOf('#hseqMenuBtn') >= 0, 'CONTROL · con el panel de HSEQ abierto, su ☰ se puede tocar');
-  const sinSoltar = [['openPortalGate', [['dashCromoSoltar();', ';']]]];
+  /* K03 · el ☰, la franja y la botonera de HSEQ los suelta también el esqueleto (`dashMostrarEsqueleto` → `dashCabSoltar`, V08): para
+     que el discriminador los vea quedarse, se sacan las dos. El visor, el flotante y las gestiones (los CUATRO) sólo los suelta el
+     selector. */
+  const sinSoltar = [['openPortalGate', [['dashCromoSoltar();', ';']]], ['dashMostrarEsqueleto', [['dashCabSoltar();', ';']]]];
   const mal = await medir(sinSoltar, 'ptabMed', 'ptabSup');
   PRUEBAS.igual(mal.cuatro, CUATRO, 'DISCRIMINADOR · sin soltar lo pintado al volver al selector, los cuatro se podían tocar mientras cargaba');
-  PRUEBAS.cierto(mal.todos.indexOf('#glossToggle') >= 0, 'DISCRIMINADOR · y el glosario de los tests clínicos');
+  PRUEBAS.cierto(mal.todos.indexOf('#hseqMenuBtn') >= 0, 'DISCRIMINADOR · y el ☰ del médico (K03)');
   const malH = await medir(sinSoltar, 'adm', 'ptabSup');
   PRUEBAS.cierto(malH.todos.indexOf('#hseqMenuBtn') >= 0, 'DISCRIMINADOR · desde el panel de HSEQ, su ☰');
 });

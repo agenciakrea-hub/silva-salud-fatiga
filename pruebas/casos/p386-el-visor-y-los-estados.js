@@ -309,7 +309,8 @@ PRUEBAS.caso('🔴 P386-3 · D6 · en Dirección la línea es sólo el chip del 
 PRUEBAS.caso('⚠️ P386-3 · DISCRIMINADOR · sin las dos ramas nuevas de `dashContextRango` (la 7.63), Dirección dice «sin registros · N registros»', () => p386Correr(async () => {
   p386Sabotear('dashContextRango', [
     ["if (!dashPeriodoAplica()) return '';", ''],
-    ["if (regs.length && !regs.some(r => r && r.fecha)) return '<span class=\"ctx-chip ctx-period\">' + perLabel + '</span>';", '']]);
+    /* K03b-obs1 (7.88) · la pregunta «¿las filas traen fecha?» pasó a `dashFilasSinFecha`, que lee también el chip del período. */
+    ["if (dashFilasSinFecha()) return '<span class=\"ctx-chip ctx-period\">' + perLabel + '</span>';", '']]);
   PRUEBAS.cierto(await p385EntrarAdmin(), 'guarda: entró como administrador');
   PRUEBAS.cierto(await p385Visor('Consorcio HELITEC', 'direccion'), 'guarda: visor «Consorcio HELITEC · Dirección»');
   PRUEBAS.cierto(p386RangoContradice(p386Rango()), 'DISCRIMINADOR · Dirección vuelve a contradecirse · «' + p386Rango() + '»');
