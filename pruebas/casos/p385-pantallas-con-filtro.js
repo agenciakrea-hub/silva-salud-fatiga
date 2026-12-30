@@ -321,8 +321,23 @@ function p385GenteDe(pred) {
 /* Lo que D2 decidió para Dirección con un filtro: lo de las filas filtradas sí, atenuado; la nómina entera, no.
    `esperado` · la gente del filtro con datos (`p385GenteDe`). */
 function p385IdcConFiltro(donde, esperado) {
+  const s0 = p385Idc();
+  PRUEBAS.cierto(!!s0, 'guarda: ' + donde + ' tiene la sección de disponibilidad (#dsec-idc)');
+  if (!s0) return;
+  /* K17 · el piso de anonimato (`anonN`, `hseqIdcCuenta`, corrección del verificador de K17 en P441): con menos personas con datos en
+     el grupo que se muestra, el porcentaje no sale y la pestaña dice por qué. Se afirma, y lo de D2 y H6 —qué se muestra con un filtro, y
+     que «N de M» sea la gente del filtro— se mide igual, con el piso de la empresa en 1 (`DASH._cfg`, lo que el servidor manda en
+     `config`) y repintando por `renderDash`. Al terminar, el piso vuelve y se repinta: lo que sigue del caso ve el panel de siempre. */
+  const piso = Number(cfg('anonN')), bajo = esperado < piso, cfg0 = DASH._cfg;
+  if (bajo) PRUEBAS.igual([s0.datos, p385Txt(document.querySelector('#dsec-idc .hs-duo-c .hs-pct-big'))], [t('ini_dir_piso', { n: piso }), '—'],
+    '🔒 ' + donde + ' · ' + esperado + ' con datos, menos que el piso de anonimato (' + piso + '): el porcentaje no sale, y se dice por qué');
+  if (bajo) { DASH._cfg = Object.assign({}, cfg0 || {}, { anonN: 1 }); renderDash(); }
+  try { p385IdcConFiltroMedir(donde, esperado); }
+  finally { if (bajo) { DASH._cfg = cfg0; renderDash(); } }
+}
+function p385IdcConFiltroMedir(donde, esperado) {
   const s = p385Idc();
-  PRUEBAS.cierto(!!s, 'guarda: ' + donde + ' tiene la sección de disponibilidad (#dsec-idc)');
+  PRUEBAS.cierto(!!s, 'guarda: ' + donde + ' · la sección de disponibilidad sigue después de repintar');
   if (!s) return;
   PRUEBAS.cierto(s.txt.indexOf(t('hs_en_condiciones')) >= 0,
     donde + ' · sigue el % en condiciones de las filas filtradas: D2 lo conserva');
@@ -507,7 +522,11 @@ PRUEBAS.caso('🔒 D2 · CONTROL sin filtro: la cobertura contra la nómina, con
   const s = p385Idc();
   PRUEBAS.cierto(!!s, 'guarda: está la sección de disponibilidad');
   if (!s) return;
-  const m = /(\d+)\D+(\d+)/.exec(s.datos), conDato = m ? Number(m[2]) : -1;
+  /* K17 · los medidos, contados en lo que mandó el servidor (H6): con menos que el piso de anonimato, la pestaña ya no dice «N de M con
+     datos» (el porcentaje no sale), pero la cobertura sí se ve. */
+  const conDato = p385GenteDe(() => true);
+  if (conDato < Number(cfg('anonN'))) PRUEBAS.igual(s.datos, t('ini_dir_piso', { n: cfg('anonN') }),
+    '🔒 K17 · ' + conDato + ' con datos, menos que el piso de anonimato (' + cfg('anonN') + '): el porcentaje no sale, y se dice por qué');
   PRUEBAS.igual(s.celdas, 2, 'sin filtro van los DOS números juntos, como siempre');
   PRUEBAS.cierto(s.txt.indexOf(t('hs_nomina_medida')) >= 0, 'con el «% de la nómina medida»');
   PRUEBAS.cierto(s.txt.indexOf(t('hs_n_de_m_pers', { n: conDato, m: DASH.nominaTotal })) >= 0,

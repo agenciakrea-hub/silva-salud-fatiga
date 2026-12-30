@@ -166,9 +166,11 @@ PRUEBAS.caso('🔴 K05 · el supervisor abre con su inicio arriba y la actividad
     PRUEBAS.igual([r.p.franja, r.p.bar], [false, false], q + ': sin inicio no van la franja ni la botonera');
     PRUEBAS.cierto(r.p.movArribaDeTodo, q + ': y la actividad vuelve arriba de todo, como sin inicio');
   });
-  /* Control · Dirección (P313) no tiene inicio: este paquete no la toca. */
+  /* Control · Dirección no es el supervisor. ⚠️ K17 (P442) le dio a Dirección SU inicio, con su botón (`inicioPanelRol` → 'direccion'):
+     antes de K17 este control afirmaba que Dirección no tenía inicio ni botonera. Lo que sigue valiendo es que no le llega nada de este. */
   const dir = p442Pintar({ q: 'demo · Dirección', demo: 'hseq' }, {}, p442supLeer);
-  PRUEBAS.igual([dir.secs.indexOf('inicio') >= 0, dir.bar], [false, false], 'control · Dirección sigue sin inicio y sin botonera (es de P313)');
+  PRUEBAS.igual([dir.secs.indexOf('inicio') >= 0, dir.bar, dir.barKey, dir.quien.length, dir.hayQuien], [true, true, 'ini_dir_ver', 0, false],
+    'control · Dirección abre con SU inicio (K17), con «' + t('ini_dir_ver') + '» y sin «Quién necesita tu atención» del supervisor');
   /* DISCRIMINADORES · sin `inicio` en la lista de `dashTabsFor`, el supervisor abre como antes: sin inicio y sin botonera. Y con el
      inicio PRIMERO en esa lista, `DASH.tab` deja de ser `aptitud`. */
   const SUP = "if (vista === 'supervisor') return ['aptitud','inicio','reportes','ciclo','opiniones'];";

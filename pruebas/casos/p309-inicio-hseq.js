@@ -141,11 +141,14 @@ PRUEBAS.caso('🔴 P309 · en el panel de HSEQ el inicio es la primera sección 
   PRUEBAS.falso(h.secs.indexOf('idc') >= 0, '🔴 y `idc` no está: pintaría los mismos totales dos veces');
   PRUEBAS.cierto(h.movDebajoDelInicio, '🔴 «Actividad reciente» va DEBAJO de los pilares (decisión de Franco)');
   PRUEBAS.cierto(h.queVieneUltimo && h.queVieneCerrado, '«Lo que viene» sigue al final y plegado (decisión de Franco)');
-  /* ⚠️ discriminador · el mismo CH con la contraseña de Dirección: nada cambia ahí hasta P313 (ADR 017). */
+  /* ⚠️ discriminador · el mismo CH con la contraseña de Dirección. ⚠️ K17 (P442) le dio a Dirección SU inicio (`inicioPanelRol` →
+     'direccion', no el de HSEQ) y, como en los demás paneles con inicio, la actividad va debajo de él y arriba de las demás secciones.
+     Antes de K17 esto afirmaba que Dirección no tenía inicio, abría en `idc` y tenía la actividad arriba de todo (P223). Lo que sigue
+     siendo de HSEQ: `idc` no está en su lista, y Dirección conserva la suya. */
   const d = p309Pintar(D.dir);
-  PRUEBAS.falso(d.secs.indexOf('inicio') >= 0, '⚠️ discriminador · Dirección no tiene inicio · ' + d.secs.join(' · '));
-  PRUEBAS.igual(d.secs[0], 'idc', 'Dirección sigue abriendo con su pestaña de siempre');
-  PRUEBAS.cierto(d.movArribaDeTodo, '⚠️ y en Dirección la actividad sigue ARRIBA de todo, como la pidió en P223');
+  PRUEBAS.igual(d.secs[0], 'inicio', 'K17 · Dirección abre con SU inicio · ' + d.secs.join(' · '));
+  PRUEBAS.cierto(d.secs.indexOf('idc') >= 0, '⚠️ discriminador · y Dirección conserva `idc`, que HSEQ no tiene');
+  PRUEBAS.cierto(d.movDebajoDelInicio, 'K17 · y su actividad va debajo de su inicio, arriba de las demás secciones (P223)');
   /* El mapa de riesgo le dice a HSEQ dónde están sus totales: con el nombre de la sección que existe (verificador). */
   PRUEBAS.cierto(h.mapaTxt.indexOf(t('hst_sin_mapa', { s: tabLabel('inicio') })) >= 0 && h.mapaTxt.indexOf(t('tab_idc')) < 0,
     '🔴 el mapa manda a «' + tabLabel('inicio') + '», no a una sección que el panel de HSEQ ya no tiene');
@@ -303,7 +306,9 @@ PRUEBAS.caso('🔴 P309 · el ☰ abre y CIERRA el menú, y el ← va adentro co
   /* K03 · D1 (F148a) · desde K03 el ☰ va en TODOS los paneles: la barra naranja «Menú y filtros» se fue y su menú pasó al ☰, como en
      HSEQ. Lo muestra `dashUpdateHseqUI` (`menu.hidden = !DASH`). El glosario de la franja y la botonera siguen siendo sólo de HSEQ. */
   PRUEBAS.cierto(d.menu, '🔴 K03 · en Dirección también está el ☰ (D1: la barra naranja se fue)');
-  PRUEBAS.falso(d.glos || d.bar || d.conBar, 'en Dirección no hay glosario de la franja ni botonera');
+  /* K17 (P442) · la botonera de Dirección es la de SU inicio; el glosario de la franja sigue siendo sólo de HSEQ. */
+  PRUEBAS.falso(d.glos, 'en Dirección no hay glosario de la franja');
+  PRUEBAS.cierto(d.bar && d.conBar, 'K17 · y la botonera es la de su inicio (con un departamento, el inicio sigue: cuenta ese departamento)');
 });
 
 PRUEBAS.caso('🔴 P309 · las iniciales de la cuenta en un círculo, y con logo, el logo', () => {
@@ -512,7 +517,8 @@ PRUEBAS.caso('🔴 P309 · si un ↻ trae otra marca de panel u otra marca de em
     const portal = document.querySelector('#portalOverlay .sheet.portal'), lg = document.getElementById('dashBrandLogo');
     return { tabs: (DASH.tabs || []).slice(), panel: DASH.panel, vista: (document.getElementById('dashVista') || {}).textContent || '',
              nombre: document.getElementById('dashScope').textContent, logo: lg.style.display !== 'none',
-             color: portal ? portal.style.getPropertyValue('--orange').trim() : null, bar: !document.getElementById('hseqBar').hidden };
+             color: portal ? portal.style.getPropertyValue('--orange').trim() : null, bar: !document.getElementById('hseqBar').hidden,
+             barKey: (document.querySelector('#hseqBar .hseq-bar-sem') || { getAttribute: () => '' }).getAttribute('data-i18n') };
   };
   /* A · los MISMOS datos con otra marca de panel y de empresa: el ↻ corta por «sin cambios de datos» y sólo repinta, que
      es la rama donde estaba el defecto (verificador, 2.ª vuelta). B · datos de Dirección: la rama que repinta todo. */
@@ -536,12 +542,14 @@ PRUEBAS.caso('🔴 P309 · si un ↻ trae otra marca de panel u otra marca de em
     ['A', 'B'].forEach(k => {
       const x = res[k];
       PRUEBAS.cierto(x.mismo && x.panel === 'direccion', k + ' · guarda: el ↻ trajo la marca de Dirección');
-      PRUEBAS.falso(x.tabs.indexOf('inicio') >= 0, '🔴 ' + k + ' · las pestañas se recalcularon: sin inicio · ' + x.tabs.join(','));
-      PRUEBAS.cierto(x.tabs.indexOf('idc') >= 0, k + ' · y con la de Dirección');
+      /* K17 (P442) · Dirección también tiene inicio, y primero: que se recalcularon lo dice `idc`, que la lista de HSEQ no tiene
+         (`dashTabsFor`), no la falta de `inicio`, que es lo que afirmaba esto antes de K17. */
+      PRUEBAS.cierto(x.tabs.indexOf('idc') >= 0, '🔴 ' + k + ' · las pestañas se recalcularon: las de Dirección, con `idc` · ' + x.tabs.join(','));
+      PRUEBAS.igual(x.tabs[0], 'inicio', k + ' · y con su inicio primero (K17)');
       PRUEBAS.igual(x.vista, t('vista_direccion'), '🔴 ' + k + ' · la insignia dice el panel nuevo');
       PRUEBAS.igual(x.nombre, 'Consorcio Helitec', '🔴 ' + k + ' · el nombre de arriba sigue a la marca nueva');
       PRUEBAS.cierto(!x.logo && !x.color, '🔴 ' + k + ' · sin el logo ni el color de la marca vieja · ' + JSON.stringify({ logo: x.logo, color: x.color }));
-      PRUEBAS.falso(x.bar, k + ' · y sin la botonera de HSEQ');
+      PRUEBAS.igual([x.bar, x.barKey], [true, 'ini_dir_ver'], k + ' · K17 · y la botonera es la de SU inicio, no la de HSEQ');
     });
   }).finally(() => {
     window.dashRequest = dr; window.dashRepintar = rep0;
@@ -560,14 +568,19 @@ PRUEBAS.caso('P309 · con la botonera, el ⌂ del administrador cambia de ícono
              casa: getComputedStyle(fab.querySelector('.adm-fab-casa')).display, gente: getComputedStyle(fab.querySelector('.adm-fab-gente')).display,
              aria: fab.getAttribute('aria-label') };
   };
-  const h = p309Pintar(D.hseq, null, leer).extra, d = p309Pintar(D.dir, null, leer).extra;
+  /* K17 (P442) · Dirección tiene botonera desde su inicio: el panel sin botonera es Dirección con una persona elegida (sin inicio,
+     `dashOrderedTabs`), con el primer seudónimo de su respuesta. */
+  const alias = ((D.dir.registros || []).find(r => r && r.persona) || {}).persona;
+  const h = p309Pintar(D.hseq, null, leer).extra, d = p309Pintar(D.dir, { per: alias }, leer).extra, dI = p309Pintar(D.dir, null, leer).extra;
+  PRUEBAS.cierto(!!alias, 'guarda · Dirección trae un seudónimo para elegir');
+  PRUEBAS.cierto(dI.casa === 'none' && dI.gente !== 'none', 'K17 · con el inicio de Dirección y su botonera, el del administrador tampoco es otra casa');
   PRUEBAS.cierto(h.zFab < h.zBar && (h.zDemo == null || h.zDemo < h.zBar), '🔴 la guía ⓘ queda encima de los flotantes · ' + JSON.stringify(h));
   PRUEBAS.cierto(h.casa === 'none' && h.gente !== 'none', '🔴 el del administrador ya no es otra casa');
-  PRUEBAS.cierto(d.casa !== 'none' && d.gente === 'none', '⚠️ discriminador · sin la botonera (Dirección), la casa de siempre');
+  PRUEBAS.cierto(d.casa !== 'none' && d.gente === 'none', '⚠️ discriminador · sin la botonera (Dirección con una persona elegida), la casa de siempre');
   PRUEBAS.igual(h.aria, t('adm_fab_personas'), '🔴 y su nombre accesible tampoco es otro «inicio» (verificador, 2.ª vuelta)');
   /* K01 (P441 · H4) · hasta K01 afuera de HSEQ se llamaba «Ir al inicio», y este aserto lo exigía como discriminador del
      cambio de nombre con la botonera. Era falso: en todos los paneles abre «La app de la persona» (`admAtajosAbrir`). Desde
      K01 el nombre es uno solo, fijo en el marcado; el ícono de casa de afuera de HSEQ sigue (lo cambia K10) y su
      discriminador es el de arriba. */
-  PRUEBAS.igual(d.aria, t('adm_fab_personas'), '🔴 K01 · y sin la botonera (Dirección) el mismo nombre: abre la app de la persona, no «el inicio»');
+  PRUEBAS.igual(d.aria, t('adm_fab_personas'), '🔴 K01 · y sin la botonera (Dirección con una persona elegida) el mismo nombre: abre la app de la persona, no «el inicio»');
 });

@@ -1397,9 +1397,12 @@ function p308Pintar(payload, vista, f) {
        `renderHseqIdc` directo, y desde P309 su rama de HSEQ no la ejecuta nadie: estos casos cuidaban código al que no
        se llega (verificador de P309, hallazgo 1). */
     const sec = id => { const x = document.createElement('div'), s = document.getElementById(id); x.innerHTML = s ? s.innerHTML : ''; return x; };
-    const cont = sec(document.getElementById('dsec-inicio') ? 'dsec-inicio' : 'dsec-idc');
+    /* K17 (P442) · Dirección tiene inicio desde K17 (el suyo, sin los totales de HSEQ). Lo que estos casos miran de Dirección es su
+       pestaña de siempre, `dsec-idc`, como antes de K17 (sólo Dirección tiene `idc`); su inicio va aparte, en `ini`. */
+    const cont = sec(document.getElementById('dsec-idc') ? 'dsec-idc' : (document.getElementById('dsec-inicio') ? 'dsec-inicio' : 'dsec-idc'));
     const mapa = sec('dsec-mrfo');
     return { cont: cont, mapa: mapa, panel: DASH.panel, aptitud: DASH.aptitud, tot: DASH.totalesHseq,
+             ini: sec('dsec-inicio'), hayIni: !!document.getElementById('dsec-inicio'),
              secs: [...document.querySelectorAll('#dashBody .dash-sec')].map(s => s.dataset.tab),
              duos: document.querySelectorAll('#dashBody .hs-duo').length };
   } finally { try { DASH = prev; localStorage.clear(); dashUpdateHseqUI(); } catch (e) {} }
@@ -1461,6 +1464,9 @@ PRUEBAS.caso('⚠️ P308 · Dirección sigue con su pestaña de siempre; un pan
   PRUEBAS.igual(v.panel, 'direccion', 'guarda: es Dirección');
   PRUEBAS.igual(v.cont.querySelectorAll('.kpi').length, 0, 'Dirección no ve las tarjetas de los totales');
   PRUEBAS.cierto((v.cont.textContent || '').indexOf(t('db_disp_cognitiva')) >= 0, 'y sigue con «Disponibilidad cognitiva» hasta P313');
+  /* K17 (P442) · y su inicio, el de Dirección, no trae las tarjetas de los totales: ninguna con el nombre de un test (`data-m`). */
+  PRUEBAS.cierto(v.hayIni, 'K17 · Dirección abre con su inicio');
+  PRUEBAS.igual(v.ini.querySelectorAll('.kpi[data-m]').length, 0, 'K17 · y en su inicio no hay ninguna tarjeta de un test (las de los totales)');
   const sin = p308Limpio(h); sin.totalesHseq = null;
   const v2 = p308Pintar(sin, 'hseq');
   PRUEBAS.cierto((v2.cont.textContent || '').indexOf(t('hst_error').slice(0, 25)) >= 0,

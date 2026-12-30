@@ -718,19 +718,20 @@ PRUEBAS.caso('🔴 P386-11 · H2 · la ⓘ de la disponibilidad dice lo que la p
      (`P051_PROMESA_CLAVES`). */
   PRUEBAS.cierto(await p385EntrarAdmin(), 'guarda: entró como administrador');
   PRUEBAS.cierto(await p385Visor('Consorcio HELITEC', 'direccion'), 'guarda: visor «Consorcio HELITEC · Dirección»');
-  PRUEBAS.igual(p386AyudaIdc(), p386Texto('hlp_idc'), 'CONTROL · sin filtro, la ⓘ de siempre («las que no hicieron tests se informan aparte»)');
+  /* K17 · segunda vuelta del verificador · las dos ⓘ nombran el piso de anonimato (`{ n }`, `cfg('anonN')`, el de `hseqIdcCuenta`) */
+  PRUEBAS.igual(p386AyudaIdc(), p386Texto('hlp_idc', { n: cfg('anonN') }), 'CONTROL · sin filtro, la ⓘ de siempre («las que no hicieron tests se informan aparte»)');
   PRUEBAS.cierto(p385Filtrar('dashDep', 'Mantenimiento'), 'guarda: Departamento = Mantenimiento');
-  PRUEBAS.igual(p386AyudaIdc(), p386Texto('hlp_idc_filtro'), '🔴 con el departamento, la ⓘ dice que con un filtro no se sabe cuánta gente falta medir');
+  PRUEBAS.igual(p386AyudaIdc(), p386Texto('hlp_idc_filtro', { n: cfg('anonN') }), '🔴 con el departamento, la ⓘ dice que con un filtro no se sabe cuánta gente falta medir');
   PRUEBAS.cierto(p385Filtrar('dashDep', ''), 'guarda: se quitó el filtro');
-  PRUEBAS.igual(p386AyudaIdc(), p386Texto('hlp_idc'), 'al quitarlo, vuelve la de siempre');
+  PRUEBAS.igual(p386AyudaIdc(), p386Texto('hlp_idc', { n: cfg('anonN') }), 'al quitarlo, vuelve la de siempre');
 }));
 
 PRUEBAS.caso('⚠️ P386-11 · DISCRIMINADOR · con la ⓘ de la 7.63, con un filtro sigue diciendo «se informan aparte»', () => p386Correr(async () => {
-  p386Sabotear('renderHseqIdc', [["dashHelp(t(conFiltro ? 'hlp_idc_filtro' : 'hlp_idc'))", "dashHelp(t('hlp_idc'))"]]);
+  p386Sabotear('renderHseqIdc', [["dashHelp(t(conFiltro ? 'hlp_idc_filtro' : 'hlp_idc', { n: piso }))", "dashHelp(t('hlp_idc', { n: piso }))"]]);
   PRUEBAS.cierto(await p385EntrarAdmin(), 'guarda: entró como administrador');
   PRUEBAS.cierto(await p385Visor('Consorcio HELITEC', 'direccion'), 'guarda: visor «Consorcio HELITEC · Dirección»');
   PRUEBAS.cierto(p385Filtrar('dashDep', 'Mantenimiento'), 'guarda: Departamento = Mantenimiento');
-  PRUEBAS.igual(p386AyudaIdc(), p386Texto('hlp_idc'), 'DISCRIMINADOR · la ⓘ de siempre con el filtro puesto: el caso de arriba lo ve');
+  PRUEBAS.igual(p386AyudaIdc(), p386Texto('hlp_idc', { n: cfg('anonN') }), 'DISCRIMINADOR · la ⓘ de siempre con el filtro puesto: el caso de arriba lo ve');
 }));
 
 /* ═════ P386-12 · «Ver como…» · el aviso de un error queda a la vista ════════════════════════════════════════════════ */

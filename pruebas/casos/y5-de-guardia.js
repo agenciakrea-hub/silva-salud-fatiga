@@ -9,7 +9,10 @@ function y5Idc(conAusencia){
   onDashData({ ok: true, rol: 'supervisor', vista: 'hseq', referencia: {}, metricas: [],
     registros: ['Ana Uno', 'Beto Dos', 'Caro Tres', 'Dani Cuatro'].map(reg), comentarios: [], pvt: [],
     aptitud: [{ nombre: 'Ana Uno', auto: 'ok', n: 1 }, { nombre: 'Beto Dos', auto: 'ok', n: 1 }, { nombre: 'Caro Tres', auto: 'sin', n: 0 }, { nombre: 'Dani Cuatro', auto: 'sin', n: 0 }],   // la forma que manda el servidor (`aptAutoServer`): `auto`, no `estado`
-    config: {}, marca: null, duty: null, turnos: [], nominaTotal: 0, nominaSinDato: [],
+    /* K17 · el IDC tiene piso de anonimato (`anonN`, `hseqIdcCuenta`): con dos personas con datos y el de siempre (5), el reparto por
+       estado no se muestra. Lo que cuidan estos casos es la cuenta del reparto y de la cobertura, no el piso (que mide
+       `p442-inicio-direccion.js`, caso 13): la empresa lo baja a 2, como lo manda el servidor en su configuración (`d.config`). */
+    config: { anonN: 2 }, marca: null, duty: null, turnos: [], nominaTotal: 0, nominaSinDato: [],
     ausencias: conAusencia ? { ['n:' + ausNombreClave('Caro Tres') + '|' + hoy]: 'franco' } : {}
   }, 'Consorcio HELITEC', { action: 'supervisor', usuario: 'helitec', empresa: 'helitec', pass: 'x', dispositivoId: 'y5' }, 'hseq');
   const cont = document.createElement('div'); cont.innerHTML = renderHseqIdc(DASH.registros);

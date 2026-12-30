@@ -148,7 +148,14 @@ PRUEBAS.caso('🔴 P310 · el cartel es sólo del panel de HSEQ: Dirección no l
   if (p310Saltea()) { PRUEBAS.cierto(true, 'se saltea (sin app o sin .gs)'); return; }
   const d = p309Datos();
   const c = p310Pinta(d.dir);
-  PRUEBAS.igual([c.fila, c.visible, c.chip], [false, false, false], '🔴 en Dirección no hay estado ni chip (no recibe los totales)');
+  /* ⚠️ K17 (P442) · desde K17 Dirección tiene SU franja, la de su inicio (`inicioDireccionEstado`: la disponibilidad de su pestaña
+     IDC). Antes de K17 esto afirmaba que la fila del estado no se veía. Lo que sigue valiendo es lo que pide el nombre del caso: el
+     CARTEL de HSEQ no está —ni su etapa ni su chip de confiabilidad—, porque Dirección no recibe los totales. */
+  const ETAPAS_HSEQ = ['seguro', 'atencion', 'levemente', 'poco'];
+  PRUEBAS.igual(c.chip, false, '🔴 en Dirección no hay chip de confiabilidad (no recibe los totales)');
+  PRUEBAS.falso(ETAPAS_HSEQ.indexOf(c.etapa) >= 0, '🔴 ni una etapa del cartel de HSEQ · ' + c.etapa);
+  PRUEBAS.cierto(c.fila && c.visible && c.texto.indexOf(t('est_encond').toUpperCase()) >= 0,
+    'K17 · su franja es la de su inicio: la disponibilidad («' + c.texto + '»)');
   const h = p310Pinta(d.hseq);
   PRUEBAS.igual(h.fila, true, 'y en HSEQ, sí (control)');
 });
