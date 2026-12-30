@@ -30,7 +30,9 @@ function p095Con(fn) {
 
 PRUEBAS.caso('los dos accesos van DIRECTOS, sin rótulo ni explicación', () => {
   p095Con(() => {
-    const links = [...document.querySelectorAll('.splash-link')];
+    /* K07 · son los dos del PIE: «Ingresar con otra persona» (`#splashOtraPersona`) también es un `.splash-link`, pero va junto al
+       botón y sólo después de «Salir a la entrada» */
+    const links = [...document.querySelectorAll('.splash-pie .splash-link')];
     PRUEBAS.igual(links.length, 2, 'están los dos botones y nada más');
     PRUEBAS.igual(document.querySelectorAll('.splash-op').length, 0,
       '⚠️ la lista rotulada no volvió · Franco la rechazó mirándola');
@@ -75,7 +77,7 @@ PRUEBAS.caso('⚠️ SE CONSERVA · en escritorio el separador no se apila solo 
      instrumento que miente. Lo que de verdad importa es que el separador quede ENTRE los dos y
      que mida lo que mide un punto. */
   const m = p095Con(() => PRUEBAS.enVentana(1366, 768, () => {
-    const links = [...document.querySelectorAll('.splash-link')];
+    const links = [...document.querySelectorAll('.splash-pie .splash-link')];   // K07 · los del pie (ver arriba)
     const sep = document.querySelector('.splash-pie-sep');
     if (links.length < 2 || !sep) return null;
     const r = links.map(x => x.getBoundingClientRect());
@@ -139,7 +141,7 @@ PRUEBAS.caso('⚠️ SE CONSERVA · el anillo de foco llega al 3:1 en los DOS te
 PRUEBAS.caso('el área táctil de los accesos no se sacrificó al volver atrás', () => {
   /* I2: son los caminos secundarios de la PRIMERA pantalla y se tocan parados, con una mano. */
   const m = p095Con(() => PRUEBAS.enVentana(375, 812, () => {
-    const links = [...document.querySelectorAll('.splash-link')];
+    const links = [...document.querySelectorAll('.splash-pie .splash-link')];   // K07 · los del pie (ver arriba)
     if (!links.length) return null;
     const r = links.map(x => x.getBoundingClientRect());
     return { alto: Math.min(...r.map(x => Math.round(x.height))),
@@ -186,7 +188,7 @@ PRUEBAS.caso('⚠️ los puntitos van pegados a la tira, no flotando abajo', () 
 
 PRUEBAS.caso('⚠️ los dos accesos se ven IGUAL', () => {
   const m = p095Con(() => {
-    const L = [...document.querySelectorAll('.splash-link')];
+    const L = [...document.querySelectorAll('.splash-pie .splash-link')];   // K07 · los del pie (ver arriba)
     if (L.length < 2) return null;
     const a = getComputedStyle(L[0]), b = getComputedStyle(L[1]);
     return { fs: [a.fontSize, b.fontSize], col: [a.color, b.color], fw: [a.fontWeight, b.fontWeight] };

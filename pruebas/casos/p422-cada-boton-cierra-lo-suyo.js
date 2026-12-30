@@ -71,10 +71,13 @@ PRUEBAS.caso('🔒 P422 · «Cerrar sesión de administrador» cierra sólo la d
   PRUEBAS.igual(r.antes, P422_TODAS, '⚠️ discriminador · con la función de antes se cerraban las cinco');
 });
 
-PRUEBAS.caso('🔒 P422 · olvidar el panel en la portada cierra las cuatro que borra, no la sesión propia', async () => {
+PRUEBAS.caso('🔒 P422 · K08 · olvidar el panel en la portada cierra los tres paneles que borra: ni la sesión propia ni la de administrador', async () => {
+  /* K08 · D9 (decisión de Franco, F147a): «Cerrar sesión en este dispositivo» cierra sólo los paneles guardados (`portalOlvidarDispositivo`
+     le pasa a `sesionAvisarCierre` sus tres claves); la sesión de administrador se cierra con su propio botón (`admCerrarSesion`, arriba).
+     Hasta K08 también se llevaba la de administrador. */
   const r = await p422Correr(null, () => portalOlvidarDispositivo(null));
-  PRUEBAS.igual(r.hoy, ['sup', 'med', 'hseq', 'adm'], '🔒 los tres paneles y el administrador, que es lo que borra del teléfono; la propia sigue');
-  PRUEBAS.igual(r.antes, P422_TODAS, '⚠️ discriminador · con la función de antes también caía la sesión propia');
+  PRUEBAS.igual(r.hoy, ['sup', 'med', 'hseq'], '🔒 los tres paneles, que es lo que borra del teléfono; la propia y la de administrador siguen');
+  PRUEBAS.igual(r.antes, P422_TODAS, '⚠️ discriminador · con la función de antes también caían la propia y la de administrador');
 });
 
 PRUEBAS.caso('🔒 P422 · guardar el perfil sin roles de panel no le cierra la sesión propia ni la de administrador', async () => {
@@ -162,19 +165,30 @@ PRUEBAS.caso('🔒 P422 · verificador, H1 · si otra persona completa el alta e
     '⚠️ discriminador · sin el bloque, la sesión de la persona anterior quedaba viva y guardada');
 });
 
-PRUEBAS.caso('P422 · verificador, H2 · olvidar el panel avisa que también se va el administrador, cuando lo hay', async () => {
-  /* Es la salida de la portada, donde también entra el administrador: borra su sesión (y P422 la cierra en el servidor). El aviso de siempre
-     decía sólo «el acceso al panel de esta empresa». Se cancela el aviso: no se borra nada. */
-  const avisos = async (conAdm) => {
+PRUEBAS.caso('P422 · K08 · D9 · olvidar el panel nombra las empresas que cierra, y dice que la sesión de administrador sigue, cuando la hay', async () => {
+  /* P422 H2 · cada botón dice lo que cierra. K08 · D9: la portada ya no cierra la de administrador (`portalOlvidarDispositivo`), así que el
+     aviso nombra las cuentas de los paneles guardados (`portalOlvidarEmpresas`) y, si hay sesión de administrador (`admSesionGuardada`),
+     dice que sigue y con qué botón se cierra. Cancelado, no se borra nada; aceptado, la de administrador queda guardada. */
+  const avisos = async (conAdm, aceptar, otraEmpresa) => {
     p422Sembrar();
     if (!conAdm) localStorage.removeItem(K_DASH_CREDS_ADM);
+    if (otraEmpresa) localStorage.setItem(K_DASH_CREDS_MED, JSON.stringify({ usuario: otraEmpresa, token: P422_TOK.med }));
     const e = p422Espiar(), msgs = [];
-    window.confirm = m => { msgs.push(String(m)); return false; };
-    try { portalOlvidarDispositivo(null); await new Promise(r => setTimeout(r, 20)); return [msgs.slice(-1)[0], e.cerrados.length]; }
+    window.confirm = m => { msgs.push(String(m)); return !!aceptar; };
+    try {
+      portalOlvidarDispositivo(null); await new Promise(r => setTimeout(r, 20));
+      return [msgs.slice(-1)[0], p422Cuales(e.cerrados), !!localStorage.getItem(K_DASH_CREDS_ADM), !!localStorage.getItem(K_DASH_CREDS)];
+    }
     finally { e.restaurar(); p422Limpiar(); }
   };
-  PRUEBAS.igual(await avisos(true), [t('pg_olvidar_confirmar_adm'), 0], 'con administrador guardado, el aviso lo nombra; cancelado, no cierra nada');
-  PRUEBAS.igual(await avisos(false), [t('pg_olvidar_confirmar'), 0], 'sin administrador, el aviso de siempre');
-  PRUEBAS.cierto(t('pg_olvidar_confirmar_adm').indexOf('administrador') >= 0 && t('pg_olvidar_confirmar_adm') !== t('pg_olvidar_confirmar'),
-    'el texto nuevo nombra al administrador (R1: neutro)');
+  const una = t('pg_olvidar_confirmar_emp', { empresas: 'helitec' });
+  PRUEBAS.igual(await avisos(true), [una + '\n\n' + t('pg_olvidar_sigue_adm'), [], true, true],
+    'con administrador guardado, el aviso nombra la empresa y dice que la de administrador sigue; cancelado, no cierra ni borra nada');
+  PRUEBAS.igual(await avisos(false), [una, [], false, true], 'sin administrador, sólo la empresa');
+  PRUEBAS.igual(await avisos(true, true), [una + '\n\n' + t('pg_olvidar_sigue_adm'), ['sup', 'med', 'hseq'], true, false],
+    '🔒 aceptado: se van los paneles, y la sesión de administrador queda guardada y viva');
+  PRUEBAS.igual((await avisos(false, false, 'Aerotaxi Sur'))[0], t('pg_olvidar_confirmar_emp', { empresas: 'helitec' + t('rlj_y') + 'Aerotaxi Sur' }),
+    'con paneles de dos empresas, nombra las dos, cada una una vez');
+  PRUEBAS.cierto(t('pg_olvidar_sigue_adm').indexOf(t('adm_salir')) >= 0, 'dice con qué botón se cierra la de administrador: «' + t('adm_salir') + '»');
+  PRUEBAS.falso(/\b(tenés|podés|querés|vos)\b/i.test(t('pg_olvidar_confirmar_emp') + ' ' + t('pg_olvidar_sigue_adm')), 'R1 · neutro');
 });

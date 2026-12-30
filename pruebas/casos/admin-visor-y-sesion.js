@@ -153,11 +153,18 @@ PRUEBAS.caso('🔴 la contraseña del administrador se escribe UNA vez: el token
     PRUEBAS.igual(document.getElementById('adminErr').textContent, t('pg_sesion_terminada'), 'sesión vencida: el aviso está en la pantalla de administración');
     PRUEBAS.igual(document.getElementById('adminBox').style.display, '', 'con el bloque abierto para escribir la contraseña');
     PRUEBAS.igual(admSesionGuardada(), null, 'y el token ya no está');
-    /* cerrar sesión y olvidar el dispositivo también la retiran */
+    /* «Cerrar sesión» también la retira. «Cerrar sesión en este dispositivo» (la portada), desde K08 (D9), no: cierra sólo los paneles
+       guardados (`portalOlvidarDispositivo`), y la de administrador se cierra con su propio botón. */
     localStorage.setItem(K_DASH_CREDS_ADM, JSON.stringify({ usuario:'*', token:'ses_p2.tok' }));
     PRUEBAS.cierto(sesionClavesBorrar().indexOf(K_DASH_CREDS_ADM) >= 0, '«Cerrar sesión» la borra');
+    /* K07 · del TELÉFONO (`sesionClavesTelefono`): con «Entrar como…» el administrador sigue siéndolo */
+    PRUEBAS.cierto(sesionClavesTelefono().indexOf(K_DASH_CREDS_ADM) >= 0 && sesionClavesPersona().indexOf(K_DASH_CREDS_ADM) < 0, 'K07 · y es del teléfono, no de la persona');
     portalPintarOlvidar();
-    PRUEBAS.igual(document.getElementById('portalOlvidar').style.display, '', 'y el gate ofrece «Olvidar este dispositivo»');
+    PRUEBAS.igual(document.getElementById('portalOlvidar').style.display, 'none',
+      'K08 · D9 · con la sesión de administrador sola, el gate no ofrece «Cerrar sesión en este dispositivo»: no es la que la cierra');
+    localStorage.setItem(K_DASH_CREDS, JSON.stringify({ usuario:'Helitec', token:'ses_p3.tok' }));
+    portalPintarOlvidar();
+    PRUEBAS.igual(document.getElementById('portalOlvidar').style.display, '', 'con un panel de empresa guardado, sí lo ofrece');
   } finally {
     window.dashRequest = oReq; window.fetch = oFetch; window.fetchConReloj = oReloj; window.showToast = oToast;
     try { closePortalUI(); } catch(e){}

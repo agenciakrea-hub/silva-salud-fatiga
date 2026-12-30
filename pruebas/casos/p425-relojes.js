@@ -460,7 +460,8 @@ PRUEBAS.caso('🔒 P425 · a quien la empresa dio de baja no se le conecta un re
   /* Hallazgo 1 del verificador: con otro nombre en el pedido («R. Mena»), la baja se miraba por el par nombre + cédula y no aparecía. */
   const otroNombre = ['wearable_vincular', 'wearable_estado'].map(a => m.reloj(a, ['R. Mena', P425.rosa[1]], 'tel-rosa', s.token, { marca: 'garmin', consiento: true }).motivo);
   PRUEBAS.igual([otroNombre, m.junction.pedidos.length], [['baja', 'baja'], 0], '🔴 con otro nombre en el pedido, tampoco');
-  /* Desconectar y ver lo suyo, sí: sólo achican lo que se trae (`relojesPersona_(p, true)`). */
+  /* Desconectar y ver lo suyo, sí: sólo achican lo que se trae (`relojesPersona_(p, true)` al desconectar, `relojesPersona_(p, "persona")`
+     al ver). K06 · verificador, V2: ver estando de baja es sólo de la persona, no de la sesión del atajo (lo mide p438-k06-servidor). */
   const mb = p425Mundo();
   const vb = p425RosaVincula(mb);
   mb.junction.conectar('a0000000-0000-4000-8000-000000000001', 'garmin');
@@ -571,8 +572,9 @@ PRUEBAS.caso('🔒 P425 · el nombre de la hoja y de la bitácora lo da el servi
   nom.deleteRow(filaDeRosa());
   m.reloj('wearable_vincular', P425.rosa, 'tel-rosa', s.token, { marca: 'garmin', consiento: true });
   PRUEBAS.igual(m.hoja('Relojes').map(x => x[2]), ['Rosa Mena'], '🔴 sin fila en la nómina: el nombre con el que creó su contraseña');
-  const d = p425Parche([['  return { empresa: empCanon, cedula: ced, persona: relojesNombreDe_(alias, empCanon, ced, credR), deBaja: deBaja };',
-                         '  return { empresa: empCanon, cedula: ced, persona: String(p.persona || "").trim(), deBaja: deBaja };']]);
+  /* K06 · la línea que devuelve `relojesPersona_` lleva también el `origen` de la sesión («atajo» o vacío), que usa `relojesQuien_`. */
+  const d = p425Parche([['  return { empresa: empCanon, cedula: ced, persona: relojesNombreDe_(alias, empCanon, ced, credR), deBaja: deBaja, origen: delAtajo ? "atajo" : "" };',
+                         '  return { empresa: empCanon, cedula: ced, persona: String(p.persona || "").trim(), deBaja: deBaja, origen: delAtajo ? "atajo" : "" };']]);
   if (d) {
     const ds = d.entrar(P425.rosa, 'tel-rosa');
     d.reloj('wearable_vincular', ['Luis Conclave', P425.rosa[1]], 'tel-rosa', ds.token, { marca: 'garmin', consiento: true });

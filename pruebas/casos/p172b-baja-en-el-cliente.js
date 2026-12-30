@@ -44,6 +44,7 @@ PRUEBAS.caso('⚠️ EL DISCRIMINADOR · cuando el servidor vuelve a responder b
 
 PRUEBAS.caso('⚠️ cerrar sesión borra la marca, y los textos están en los dos idiomas (R14) sin color a mano (R13)', () => {
   PRUEBAS.cierto(sesionClavesBorrar().indexOf(K_BAJA) >= 0, 'K_BAJA está entre las claves de sesión');
+  PRUEBAS.cierto(sesionClavesPersona().indexOf(K_BAJA) >= 0, 'K07 · y es de la persona: otra que entra no hereda la baja');
   const antes = localStorage.getItem(K_LANG);
   try {
     ['es','en'].forEach(l => { localStorage.setItem(K_LANG, l); ['baja_titulo','baja_texto'].forEach(k => PRUEBAS.cierto(t(k) !== k, k + ' en ' + l)); });

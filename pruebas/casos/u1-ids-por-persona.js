@@ -193,6 +193,15 @@ PRUEBAS.caso('⚠️ cuando el servidor pide la contraseña, se abre el login (n
 PRUEBAS.caso('⚠️ se guarda la SESIÓN, nunca la contraseña', () => {
   const prevSes = localStorage.getItem(K_SES_PERSONA);
   const prevPerfil = getProfile(), prevFetch = window.fetchConReloj;
+  /* ⚠️ K07 · R18 · SE REPONE DESPUÉS DE LA RESPUESTA, no en un `finally` sincrónico. Con el `finally` de antes, el perfil anterior
+     volvía ANTES de que corriera `lgnAplicarEntrada`, y la entrada de Ana caía sobre el teléfono de OTRA persona: desde K07 eso es un
+     cambio de persona, que recarga el marco de la suite (lo encontró la sonda de K07). */
+  const reponer = () => {
+    window.fetchConReloj = prevFetch;
+    if (prevPerfil) setProfile(prevPerfil); else { try { localStorage.removeItem(K_PROFILE); } catch(e){} }
+    try { prevSes == null ? localStorage.removeItem(K_SES_PERSONA) : localStorage.setItem(K_SES_PERSONA, prevSes); } catch(e){}
+    try { document.getElementById('loginOv').classList.remove('show'); } catch(e){}
+  };
   try {
     setProfile({ nombre:'Ana Suárez', empresa:'Helitec', cedula:'V-111' });
     try { localStorage.removeItem(K_SES_PERSONA); } catch(e){}
@@ -201,19 +210,15 @@ PRUEBAS.caso('⚠️ se guarda la SESIÓN, nunca la contraseña', () => {
     window.fetchConReloj = () => Promise.resolve({ json: () => Promise.resolve({
       ok:true, sesion:'sst_xyz.elsecreto', persona:{ empresa:'Helitec', cedula:'V-111', rol:'empleado' } }) });
     lgnEntrar(null);
-    return new Promise(res => setTimeout(() => {
+  } catch (e) { reponer(); throw e; }
+  return new Promise(res => setTimeout(() => {
+    try {
       const todo = JSON.stringify(localStorage);
       PRUEBAS.cierto(todo.indexOf('sst_xyz.elsecreto') >= 0, 'el token sí se guarda');
       PRUEBAS.falso(todo.indexOf('LaClaveDeAna2026') >= 0,
         '⚠️ la contraseña NO puede quedar en el dispositivo, en ninguna clave');
-      res();
-    }, 80));
-  } finally {
-    window.fetchConReloj = prevFetch;
-    if (prevPerfil) setProfile(prevPerfil); else { try { localStorage.removeItem(K_PROFILE); } catch(e){} }
-    try { prevSes == null ? localStorage.removeItem(K_SES_PERSONA) : localStorage.setItem(K_SES_PERSONA, prevSes); } catch(e){}
-    try { document.getElementById('loginOv').classList.remove('show'); } catch(e){}
-  }
+    } finally { reponer(); res(); }
+  }, 80));
 });
 
 PRUEBAS.caso('⚠️ el token de otra persona no sirve en este perfil', () => {

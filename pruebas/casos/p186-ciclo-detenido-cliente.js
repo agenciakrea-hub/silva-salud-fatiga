@@ -346,6 +346,7 @@ PRUEBAS.caso('🔴 P186c · el aviso también queda en «Tus tareas»: entrada d
         setProfile({ nombre: 'Otra Persona', cedula: '87654321', empresa: 'Consorcio HELITEC', departamento: 'Operaciones', cargo: 'Piloto', sexo: 'M', edad: '40' });
         PRUEBAS.igual(notifLocalItems().length, 0, 'con otro perfil en el mismo teléfono, los avisos del anterior no se ven');
         PRUEBAS.cierto(sesionClavesBorrar().indexOf(K_NOTIF_LOCAL) >= 0, 'y cerrar sesión borra la clave');
+        PRUEBAS.cierto(sesionClavesPersona().indexOf(K_NOTIF_LOCAL) >= 0, 'K07 · y es de la persona: se va cuando entra otra');
         /* discriminador: sin ciclo detenido, nada */
         setProfile({ nombre: 'Yo', cedula: '12345678', empresa: 'Consorcio HELITEC', departamento: 'Operaciones', cargo: 'Piloto', sexo: 'F', edad: '34' });
         localStorage.removeItem(K_NOTIF_LOCAL); localStorage.removeItem(K_CICLO_DETENIDO_VISTO);

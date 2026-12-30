@@ -164,6 +164,9 @@ async function p044ConAlta(fn){
   const teniaOv = ov.classList.contains('show');
   const p1Antes = p1.style.display, p3Antes = p3.style.display;
   const lsAntes = Object.assign({}, localStorage);
+  /* K07 · un teléfono sin nadie, como el alta que esto mide: con el perfil de OTRA persona (el que dejó un caso anterior), confirmar
+     es un cambio de persona (`cambiarDePersona`) y la app recarga. Se reponen en el `finally`, con todo `lsAntes`. */
+  localStorage.removeItem(K_PROFILE);
   const nomAntes = { empresa: NOM.empresa, persona: NOM.persona, codigo: NOM.codigo };
   ov.classList.add('show'); p1.style.display = 'none'; p3.style.display = '';
   nominaEl('nomCedula').value = '12345678';

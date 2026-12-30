@@ -356,6 +356,10 @@ PRUEBAS.caso('⚠️ el callback del login se captura ANTES de que `lgnCerrar` l
      medía índices de texto y se equivocaba de signo. */
   const previo = getProfile();
   try {
+    /* K07 · `lgnAbrir` sin empresa no abre: la saca del perfil guardado, como en los tres llamadores. Este caso la tomaba del perfil que
+       dejaba `u1` («se guarda la SESIÓN…»), que lo reponía en un `finally` sincrónico y quedaba con el de Ana; arreglado eso (R18), el
+       caso arma el suyo. */
+    setProfile(Object.assign({}, previo || {}, { empresa: (previo && previo.empresa) || 'Helitec' }));
     let corrio = false;
     lgnAbrir(() => { corrio = true; });
     PRUEBAS.igual(typeof _lgnPendiente, 'function', 'guarda: `lgnAbrir` guardó el callback');
@@ -374,7 +378,7 @@ PRUEBAS.caso('⚠️ el callback del login se captura ANTES de que `lgnCerrar` l
       '⚠️ y el caso discrimina: leído DESPUÉS de cerrar, es null — que es lo que pasaba');
   } finally {
     try { lgnCerrar(); } catch(e){}
-    if (previo) setProfile(previo);
+    if (previo) setProfile(previo); else { try { localStorage.removeItem(K_PROFILE); } catch(e){} }
   }
 });
 

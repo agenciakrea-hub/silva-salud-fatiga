@@ -261,6 +261,8 @@ PRUEBAS.caso('🔒 P423 · sólo se recuerda lo del administrador maestro, y se 
     admVisorRecordar(p423Responde({ verEmpresa:'Consorcio HELITEC', verVista:'supervisor' }), { usuario:'*' });
     PRUEBAS.cierto(!!localStorage.getItem(K_ADM_VISOR), 'con la cuenta `*`, sí (control)');
     PRUEBAS.cierto(sesionClavesBorrar().indexOf(K_ADM_VISOR) >= 0, '«Cerrar sesión» se lo lleva (es del administrador que usó el teléfono)');
+    /* K07 · es de la capa del TELÉFONO (`sesionClavesTelefono`): «Borrar este teléfono» se la lleva; un cambio de persona, no */
+    PRUEBAS.cierto(sesionClavesTelefono().indexOf(K_ADM_VISOR) >= 0 && sesionClavesPersona().indexOf(K_ADM_VISOR) < 0, 'K07 · y es del teléfono: otra persona que entra no se la lleva');
     localStorage.setItem(K_DASH_CREDS_ADM, JSON.stringify({ usuario:'*', token:P423_TOK }));
     window.confirm = () => true;
     admCerrarSesion(null);
@@ -702,31 +704,40 @@ PRUEBAS.caso('P423 · verificador H3 · sin señal, el teléfono del administrad
   PRUEBAS.igual([mal.abrio, mal.pidio], [true, 1], 'DISCRIMINADOR · sin mirar la señal, abre y pide igual');
 });
 
-PRUEBAS.caso('🔒 P423 · verificador H4 · «Cerrar sesión en este dispositivo» retira del administrador lo mismo que sus dos botones', async () => {
-  /* R19 · `admOlvidarAca`, que comparten `admRetirar` (los dos «Cerrar sesión de administrador») y `portalOlvidarDispositivo`. El
-     aviso de ésta dice «también el de administrador» (`pg_olvidar_confirmar_adm`), y borraba sólo el token: la vista recordada
-     quedaba, y la entrada siguiente abría en ella. */
+PRUEBAS.caso('🔒 P423 · K08 · D9 · «Cerrar sesión en este dispositivo» cierra el panel guardado y deja entero al administrador', async () => {
+  /* K08 · D9 (decisión de Franco, F147a: «en administrador me pide contraseña nuevamente, cuando ya lo puse»), que enmienda la regla 3 de
+     la ADR 025. R19 · `portalOlvidarDispositivo` borra y le pide cerrar al servidor sólo los paneles (supervisor, servicio médico,
+     Dirección); lo del administrador (el token, la vista recordada, la marca de la pestaña y la contraseña en memoria) lo retira
+     `admOlvidarAca`, que desde K08 sólo llama `admRetirar` (los dos «Cerrar sesión de administrador», en el caso de arriba). Hasta K08,
+     verificador H4, la portada retiraba lo mismo que esos dos botones. */
+  const TOK_SUP = 'ses_p423.sup';
   const medir = async (sab) => {
     const prev = p423Guardar(), e = p423Espiar(), hist = p423SinHistorial();
     const volver = sab ? p423Sabotear('portalOlvidarDispositivo', sab) : null;
     const r = {};
     try {
       p423TelefonoDelAdmin({ empresa: '', vista: 'medico' });
+      localStorage.setItem(K_DASH_CREDS, JSON.stringify({ usuario: 'helitec', token: TOK_SUP }));   // un panel de empresa guardado
       try { sessionStorage.setItem(K_ADM_OK, '1'); } catch(x){}
       ADM_PASS = 'clave-en-memoria';
       window.confirm = () => true;
       portalOlvidarDispositivo(null);
-      r.quedo = { token: localStorage.getItem(K_DASH_CREDS_ADM), visor: localStorage.getItem(K_ADM_VISOR),
+      r.quedo = { token: localStorage.getItem(K_DASH_CREDS_ADM) !== null, visor: localStorage.getItem(K_ADM_VISOR) !== null,
                   marca: (function(){ try { return sessionStorage.getItem(K_ADM_OK); } catch(x){ return 'x'; } })(), pass: ADM_PASS };
+      r.panel = localStorage.getItem(K_DASH_CREDS);
       r.cerrados = e.cerrados.slice();
     } finally { if (volver) volver(); e.restaurar(); p423Restaurar(prev); hist(); }
     return r;
   };
   const ok = await medir(null);
-  PRUEBAS.cierto(ok.cerrados.indexOf(P423_TOK) >= 0, 'guarda · le avisó al servidor que cierre la sesión de administrador');
-  PRUEBAS.igual(ok.quedo, { token: null, visor: null, marca: null, pass: '' }, '🔒 no queda nada del administrador: ni el token, ni la vista, ni la marca, ni la contraseña');
-  const mal = await medir([['  if (_habiaAdm){ try { admOlvidarAca(); } catch(e){} }', '']]);
-  PRUEBAS.cierto(mal.quedo.visor !== null && mal.quedo.pass === 'clave-en-memoria', 'DISCRIMINADOR · sin `admOlvidarAca`, la vista y la contraseña quedaban');
+  PRUEBAS.igual([ok.panel, ok.cerrados.indexOf(TOK_SUP) >= 0], [null, true], 'guarda · el panel guardado se fue, y se le pidió cerrarlo al servidor');
+  PRUEBAS.igual(ok.cerrados.indexOf(P423_TOK), -1, '🔒 no se le pide al servidor que cierre la sesión de administrador');
+  PRUEBAS.igual(ok.quedo, { token: true, visor: true, marca: '1', pass: 'clave-en-memoria' },
+    '🔒 del administrador queda todo: el token, la vista, la marca de la pestaña y la contraseña en memoria');
+  /* DISCRIMINADOR · la portada de antes de K08: borraba también la del administrador y llamaba a `admOlvidarAca`. */
+  const mal = await medir([['  try { localStorage.removeItem(K_DASH_CREDS_HSEQ); } catch(e){}   // P177 · también la de Dirección\n',
+    '  try { localStorage.removeItem(K_DASH_CREDS_HSEQ); } catch(e){}\n  try { localStorage.removeItem(K_DASH_CREDS_ADM); } catch(e){}\n  try { admOlvidarAca(); } catch(e){}\n']]);
+  PRUEBAS.igual(mal.quedo, { token: false, visor: false, marca: null, pass: '' }, 'DISCRIMINADOR · con la portada de antes, no quedaba nada del administrador');
 });
 
 PRUEBAS.caso('P423 · verificador H5 · si guardar la sesión falla, se usa la que llegó y no se pierde la contraseña en memoria', async () => {

@@ -344,6 +344,9 @@ PRUEBAS.caso('🔒 «cerrar sesión» se lleva las TRES credenciales de empresa'
     'las dos de siempre siguen');
   PRUEBAS.cierto(l.indexOf(K_DASH_CREDS_HSEQ) >= 0,
     '🔒 y la de Dirección, que P177 creó y esta lista no conocía · en un teléfono compartido le quedaba viva a la persona siguiente');
+  /* K07 · N1 · las tres son de la PERSONA (`sesionClavesPersona`): cuando entra otra cédula, se van con la anterior */
+  const per = sesionClavesPersona();
+  PRUEBAS.cierto([K_DASH_CREDS, K_DASH_CREDS_MED, K_DASH_CREDS_HSEQ].every(k => per.indexOf(k) >= 0), '🔒 K07 · N1 · y las tres se van también cuando entra otra persona');
 });
 
 PRUEBAS.caso('🔒 y al servidor se le avisa de las tres, para que ningún token quede vivo', () => {

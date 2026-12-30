@@ -172,6 +172,7 @@ PRUEBAS.caso('🔒 P427 · app · lo del reloj es de la persona: otra persona en
     PRUEBAS.cierto(!!relojCacheLeer({ cedula: P427A_ROSA[1], empresa: 'Helitec' }), 'CONTROL · lo guardado de Rosa sigue ahí, y sólo se lo da a Rosa');
     const l = sesionClavesBorrar();
     PRUEBAS.cierto(l.indexOf(relojKCache()) >= 0 && l.indexOf(relojKPend()) >= 0, '🔒 «Cerrar sesión» borra lo guardado del reloj y el enlace a medio conectar');
+    PRUEBAS.cierto(sesionClavesPersona().indexOf(relojKCache()) >= 0 && sesionClavesPersona().indexOf(relojKPend()) >= 0, '🔒 K07 · y es de la persona: se va cuando entra otra');
   } finally { red.restaurar(); reponer(); }
 });
 
@@ -220,53 +221,106 @@ PRUEBAS.caso('🔴 P427 · app · conectar: la marca, el consentimiento y recié
   } finally { window.relojIrA = prevIr; window.showToast = prevToast; red.restaurar(); reponer(); }
 });
 
-PRUEBAS.caso('🔒 P427 · app · con «Entrar como…» lo del reloj de la persona no se ve, no se maneja y no queda en el teléfono', async () => {
+/* K08 · la sesión guardada por su escritor real, `lgnAplicarEntrada`: con `desdeAdmin` («Entrar como…», `admAtajoIr`) la anota
+   `origen:'atajo'` (`sesPersonaEsAtajo`); sin él (el login), no. Lo que esa función abre o pide después (el alta, el formulario, la
+   sincronización, el aviso) no es de estos casos: se apaga mientras corre y se repone en su `finally`, porque todo eso se llama adentro,
+   sin esperar a nada. `d` es la respuesta real del mundo (`admin_entrar_como` o `login`). */
+function p427aAplicar(d, desdeAdmin){
+  const prev = { avanzarAlta: window.avanzarAlta, openSetup: window.openSetup, misSincronizar: window.misSincronizar, showToast: window.showToast };
+  Object.keys(prev).forEach(k => { window[k] = () => {}; });
+  try { lgnAplicarEntrada(d, P427A_ROSA[1], 'Helitec', !!desdeAdmin); }
+  finally { Object.assign(window, prev); }
+}
+/* Lo del reloj guardado en el teléfono, crudo: sin el filtro de dueño de `relojCacheLeer`. */
+function p427aGuardado(){ try { return JSON.parse(localStorage.getItem(relojKCache())); } catch(e){ return 'ilegible'; } }
+/* Rosa sale de los atajos del administrador: el valor de la fila general de `Config Empresa`, como en el V1 de K06 (p438-k06-servidor). */
+function p427aSinAtajo(m){
+  const cfg = m.env.__libro.getSheetByName('Config Empresa'), v = cfg.getDataRange().getValues();
+  for (let i = 0; i < v.length; i++) if (String(v[i][1]) === 'atajos_admin') cfg.getRange(i + 1, 3).setValue('[]');
+}
+
+PRUEBAS.caso('🔒 K08 · app · con «Entrar como…» se ve lo del reloj de la persona, y cuando el atajo deja de valer no queda en el teléfono', async () => {
   if (!CTX.hayGs) { PRUEBAS.cierto(true, 'se saltea'); return; }
-  /* Niega: `relojesPersona_` (p427-relojes-servidor), que contesta `reloj_atajo` a las cuatro acciones. En el cliente:
-     `relojOlvidarPorAtajo` (desde `relojRecibir` y `relojFallo`), `relojIniPintar` (esconde el bloque) y `relojPintar` (la hoja dice por
-     qué, sin marcas ni noches). */
-  const m = p427aMundoConDatos(null, true);
+  /* Concede (K06): `relojesPersona_`, que a la sesión del atajo le contesta lo mismo que a la propia mientras la persona siga en
+     `atajos_admin` (`atajoAdminDe_`, en cada pedido), y `necesita_clave` cuando sale de la lista. En el cliente (K08): `relojRecibir` marca
+     lo traído con el atajo (`sesPersonaEsAtajo`) y `relojCacheGuardar` lo guarda con `atajo`; `relojAtajoCortado` lo olvida con
+     `necesita_clave` (o `baja`), en memoria y en el teléfono. Hasta K06 el servidor contestaba `reloj_atajo` y la app escondía el bloque.
+     Lo que se mide sale del `.gs` real del mundo de P426, por el router (`p427aEnrutar`). */
+  const correr = async (sabotaje) => {
+    const m = p427aMundoConDatos(null, true);
+    if (m.faltan) return { faltan: m.faltan };
+    const red = p427aEnrutar(m), reponer = p427aComo(P427A_ROSA, 'tel-rosa', m.c.token);
+    const r = {};
+    const prevCortado = window.relojAtajoCortado;
+    try {
+      /* Rosa vio lo suyo con su propia sesión: queda guardado, sin la marca del atajo. */
+      relojCargar(); await p427aEsp(() => !relojSt().enVuelo);
+      const g0 = p427aGuardado();
+      r.propia = [!!(g0 && g0.datos), !!(g0 && g0.atajo)];
+      /* El administrador entra como ella en ESE teléfono, por el escritor real de la sesión. */
+      const como = p427EntraComo(m, 'tel-rosa');
+      r.como = !!(como.ok && como.sesion);
+      p427aAplicar(como, true);
+      r.esAtajo = sesPersonaEsAtajo(relojPerfil());
+      red.pedidos.length = 0;
+      relojRecargar(); await p427aEsp(() => !relojSt().enVuelo);
+      r.pedidoAtajo = red.pedidos.map(x => [x.action, x.r.ok ? 'ok' : x.r.motivo]);
+      const g1 = p427aGuardado();
+      r.marcado = [!!(g1 && g1.datos), (g1 || {}).atajo, relojSt().delAtajo];
+      relojIniPintar();
+      r.ini = p427aTexto(p427aIni().querySelector('.rlj-ini-tt'));
+      /* La tarea saca a Rosa de los atajos: el próximo pedido con esa sesión es `necesita_clave`. */
+      p427aSinAtajo(m);
+      if (sabotaje) window.relojAtajoCortado = () => false;   // discriminador: el cliente de antes de K08 no olvidaba nada
+      red.pedidos.length = 0;
+      relojRecargar(); await p427aEsp(() => !relojSt().enVuelo);
+      r.pedidoCorte = red.pedidos.map(x => [x.action, x.r.ok ? 'ok' : x.r.motivo]);
+      window.relojAtajoCortado = prevCortado;
+      r.despues = [p427aGuardado(), relojSt().datos === null];
+      relojIniPintar();
+      r.iniDespues = p427aTexto(p427aIni());
+      relojAbrir(); await p427aEsp(() => !relojSt().enVuelo);
+      r.hoja = p427aTexto(document.getElementById('relojCuerpo'));
+      relojCerrar();
+    } finally { window.relojAtajoCortado = prevCortado; red.restaurar(); reponer(); }
+    return r;
+  };
+  const r = await correr(false), d = await correr(true);
+  if (r.faltan || d.faltan) { PRUEBAS.cierto(false, 'el mundo no se armó: ' + (r.faltan || d.faltan).join(' · ')); return; }
+  PRUEBAS.igual(r.propia, [true, false], 'guarda · con su sesión, lo de Rosa quedó guardado, sin la marca del atajo');
+  PRUEBAS.cierto(r.como && r.esAtajo, 'guarda · el atajo da una sesión, y la guardada es la del atajo (`sesPersonaEsAtajo`)');
+  PRUEBAS.igual(r.pedidoAtajo, [['wearable_mis_datos', 'ok']], '🔴 K06 · con el atajo, el servidor real contesta lo de Rosa');
+  PRUEBAS.igual(r.marcado, [true, 1, true], '🔴 y queda guardado con la marca del atajo');
+  PRUEBAS.igual(r.ini, 'Anoche · 7 h', '🔴 el inicio muestra su reloj (antes de K06, el bloque se escondía)');
+  PRUEBAS.igual(r.pedidoCorte, [['wearable_mis_datos', 'necesita_clave']], 'guarda · fuera de la lista, el servidor real contesta `necesita_clave`');
+  PRUEBAS.igual(r.despues, [null, true], '🔴 lo de Rosa se borró del teléfono y de la memoria');
+  PRUEBAS.falso(/7 h|61 ms|9\.?100|Tus relojes/.test(r.iniDespues + ' ' + r.hoja), '🔴 y ni el inicio ni la hoja muestran nada de ella · ' + r.hoja.slice(0, 160));
+  PRUEBAS.cierto(r.hoja.indexOf(t('rlj_clave_entrar')) >= 0, 'la hoja ofrece entrar con la contraseña (la sesión guardada sigue ahí, muerta)');
+  PRUEBAS.cierto(!!(d.despues[0] && d.despues[0].datos) && /7 h/.test(d.iniDespues),
+    'discriminador: sin `relojAtajoCortado`, lo de Rosa seguía guardado y en el inicio del teléfono del administrador');
+});
+
+PRUEBAS.caso('K08 · app · a la sesión PROPIA un `necesita_clave` no le borra lo del reloj (control del atajo)', async () => {
+  if (!CTX.hayGs) { PRUEBAS.cierto(true, 'se saltea'); return; }
+  /* Concede: `relojAtajoCortado`, que sólo olvida si lo guardado o la sesión son del atajo. Una sesión propia que vence no es una
+     revocación: lo suyo sigue siendo suyo, y al volver a entrar se ve sin esperar el pedido. */
+  const m = p427aMundoConDatos();
   if (m.faltan) { PRUEBAS.cierto(false, 'el mundo no se armó: ' + m.faltan.join(' · ')); return; }
   const red = p427aEnrutar(m), reponer = p427aComo(P427A_ROSA, 'tel-rosa', m.c.token);
-  const prevIr = window.relojIrA, idas = [];
-  window.relojIrA = u => idas.push(u);
   try {
-    /* Rosa vio lo suyo en su teléfono: queda guardado. */
     relojCargar(); await p427aEsp(() => !relojSt().enVuelo);
-    PRUEBAS.cierto(!!relojCacheLeer(relojPerfil()), 'guarda · lo de Rosa quedó guardado en su teléfono');
-    const mas = () => p427aTexto(document.getElementById('relojMasDs')).trim();
-    relojMasPintar();
-    PRUEBAS.cierto(/^Conectado: /.test(mas()), 'guarda · con su sesión, «Más» dice qué tiene conectado · ' + mas());
-    /* El administrador entra como ella en ESE teléfono: «Entrar como…» deja guardada la sesión del atajo. */
-    const como = p427EntraComo(m, 'tel-rosa');
-    PRUEBAS.cierto(como.ok && !!como.sesion, 'guarda · el atajo da una sesión · ' + (como.motivo || ''));
-    localStorage.setItem(K_SES_PERSONA, JSON.stringify({ token: como.sesion, cedula: P427A_ROSA[1] }));
+    PRUEBAS.cierto(!!(p427aGuardado() || {}).datos, 'guarda · lo de Rosa quedó guardado');
+    /* Su sesión deja de valer en el servidor: el token de otro teléfono (`relojesPersona_` lo ata al dispositivo), escrito por el mismo
+       escritor que el login (sin la marca del atajo). */
+    const otro = JSON.parse(m.a.accionLogin({ empresa: 'Helitec', cedula: P427A_ROSA[1], pass: P427A_CLAVE, _post: true, dispositivoId: 'tel-otro',
+      recordar: '1' }).getContent());
+    PRUEBAS.cierto(otro.ok && !!otro.sesion, 'guarda · Rosa tiene otra sesión, en otro teléfono · ' + (otro.motivo || ''));
+    p427aAplicar(otro, false);
     red.pedidos.length = 0;
     relojRecargar(); await p427aEsp(() => !relojSt().enVuelo);
-    PRUEBAS.igual(red.pedidos.map(x => [x.action, x.r.motivo]), [['wearable_mis_datos', 'reloj_atajo']], 'guarda · el servidor real contesta `reloj_atajo`');
-    PRUEBAS.igual(relojCacheLeer(relojPerfil()), null, '🔴 lo guardado de Rosa se borró del teléfono');
-    PRUEBAS.cierto(p427aIni().hidden && !p427aIni().innerHTML, '🔴 el inicio no muestra el bloque');
-    relojMasPintar();
-    /* El texto de siempre ya nombra las marcas que se pueden conectar: lo que no puede decir es «Conectado». */
-    PRUEBAS.igual(mas(), t('rlj_mas_ds'), '🔴 «Más» no dice qué relojes tiene: el texto de siempre');
-    relojAbrir(); await p427aEsp(() => !relojSt().enVuelo);
-    const c = document.getElementById('relojCuerpo');
-    PRUEBAS.cierto(p427aTexto(c).indexOf(t('err_m_reloj_atajo')) >= 0, '🔴 la hoja dice por qué · «' + t('err_m_reloj_atajo') + '»');
-    PRUEBAS.igual(c.querySelectorAll('[onclick*="relojElegir"], [onclick*="relojDesconectar"], .rlj-fila').length, 0,
-      '🔴 sin marcas para conectar, ni relojes para desconectar, ni noches');
-    PRUEBAS.falso(/61 ms|9\.?100|Anoche/.test(p427aTexto(c)), 'y nada de lo de Rosa');
-    PRUEBAS.igual([idas.length, red.pedidos.filter(x => x.action !== 'wearable_mis_datos').length], [0, 0], 'no sale a ninguna página ni pide otra cosa');
-    relojCerrar();
-    /* Rosa entra con su contraseña en ese teléfono: el inicio vuelve con lo suyo SIN esperar el minuto del freno (verificador de P427, H5:
-       `relojAtajoAlDia` olvida `reloj_atajo` cuando la sesión ya no es la que lo recibió). Escondido no es quieto. */
-    const lg = JSON.parse(m.a.accionLogin({ empresa: 'Helitec', cedula: P427A_ROSA[1], pass: P427A_CLAVE, _post: true, dispositivoId: 'tel-rosa',
-      recordar: '1' }).getContent());
-    PRUEBAS.cierto(lg.ok && !!lg.sesion, 'guarda · Rosa entra con su contraseña · ' + (lg.motivo || ''));
-    localStorage.setItem(K_SES_PERSONA, JSON.stringify({ token: lg.sesion, cedula: P427A_ROSA[1] }));
-    PRUEBAS.cierto(Date.now() - (relojSt().intentoEn || 0) < 60000, 'guarda · el freno de un pedido por minuto está puesto (el del atajo fue recién)');
-    relojIniPintar(); await p427aEsp(() => !relojSt().enVuelo && !p427aIni().hidden);
-    PRUEBAS.igual(p427aTexto(p427aIni().querySelector('.rlj-ini-tt')), 'Anoche · 7 h', '🔴 con su sesión, el bloque vuelve con lo suyo');
-  } finally { window.relojIrA = prevIr; red.restaurar(); reponer(); }
+    PRUEBAS.igual(red.pedidos.map(x => [x.action, x.r.ok ? 'ok' : x.r.motivo]), [['wearable_mis_datos', 'necesita_clave']], 'guarda · el servidor real contesta `necesita_clave`');
+    PRUEBAS.cierto(!!(p427aGuardado() || {}).datos && !!relojSt().datos, '🔴 lo suyo sigue guardado: no es un atajo cortado');
+  } finally { red.restaurar(); reponer(); }
 });
 
 PRUEBAS.caso('🔴 P427 · app · un `estado` que salió antes de desconectar no vuelve a pintar la marca desconectada', async () => {
@@ -358,7 +412,8 @@ PRUEBAS.caso('P427 · app · todo texto de los relojes existe en los dos idiomas
   PRUEBAS.igual(falta, [], '🔴 ninguna clave sin texto en español o en inglés');
   const vos = claves.filter(k => /\b(tenés|podés|querés|sabés|vos|elegí|tocá|entrá|conectá|volvé|hacé|mirá)\b/i.test(String(_i18nBuscar('es', sectorActual(), k) || '')));
   PRUEBAS.igual(vos, [], '🔴 R1 · nada de voseo');
-  PRUEBAS.cierto(_i18nBuscar('es', sectorActual(), ERR_MOTIVO.reloj_atajo) != null, 'el motivo nuevo del servidor tiene su texto');
+  /* K08 · `reloj_atajo` se fue con K06 (el servidor ya no lo contesta): no queda ni el motivo ni su texto. */
+  PRUEBAS.cierto(ERR_MOTIVO.reloj_atajo === undefined && _i18nBuscar('es', sectorActual(), 'err_m_reloj_atajo') == null, 'K08 · sin el motivo `reloj_atajo` ni su texto');
 });
 
 PRUEBAS.caso('🔴 P427 · app · un reloj que perdió la conexión se ve así: se vuelve a conectar o se desconecta, y no es «otro reloj»', async () => {
@@ -472,7 +527,7 @@ PRUEBAS.caso('🔒 P427 · contrato: el consentimiento nombra todo lo que el ser
 PRUEBAS.caso('P427 · app · escondido no es quieto: con los relojes apagados el bloque no está, y cuando se encienden vuelve solo', async () => {
   if (!CTX.hayGs) { PRUEBAS.cierto(true, 'se saltea'); return; }
   /* Concede: `relojIniPintar`, que con el bloque escondido igual llama a `relojCargarSiHaceFalta` (el sabotaje `escondido` saca esa línea).
-     Antes lo vigilaba el caso del atajo; desde H5 el atajo se destapa por `relojAtajoAlDia`, y este camino quedó para los relojes apagados:
+     Antes lo vigilaba el caso del atajo; desde K08 el atajo ya no esconde el bloque, y este camino quedó para los relojes apagados:
      sin la clave de Junction, `wearable_mis_datos` contesta `disponible:false`. Se encienden por el camino real (`relojes_configurar` con el
      token, como lo corre Franco), y la hora de la relectura (`relojRelectura`) pasa moviendo `Date.now` de la pestaña: el reloj del servidor
      es otro (el del mundo). R18: se repone en el `finally`. La clave es inventada. */
@@ -500,22 +555,27 @@ PRUEBAS.caso('P427 · app · escondido no es quieto: con los relojes apagados el
   } finally { Date.now = ahora; red.restaurar(); reponer(); }
 });
 
-PRUEBAS.caso('🔴 P427 · app · con «Entrar como…» la hoja del reloj ofrece entrar con la contraseña propia, y al entrar se ve lo suyo', async () => {
+PRUEBAS.caso('🔴 K08 · app · con el atajo cortado, la hoja del reloj ofrece entrar con la contraseña propia (no crearla en el teléfono del administrador), y al entrar se ve lo suyo', async () => {
   if (!CTX.hayGs) { PRUEBAS.cierto(true, 'se saltea'); return; }
-  /* Concede: `relojEntrar`, la misma salida de `necesita_clave` (verificador de P427, 2ª pasada, hallazgo 2): abre el login con la cédula de la
-     persona; `lgnEntrar` → `lgnAplicarEntrada` guarda la sesión propia y corre el pendiente, que vuelve a abrir la hoja. Se entra por el botón,
-     el campo y «Entrar» reales (R17); el pedido `login` va al router del mundo, con la contraseña de prueba de Rosa. */
+  /* Concede: `relojEntrar`, la salida de `necesita_clave` (verificador de P427, 2ª pasada, hallazgo 2): con la sesión guardada abre el
+     login con la cédula de la persona; `lgnEntrar` → `lgnAplicarEntrada` guarda la sesión propia, sin la marca del atajo, y corre el
+     pendiente, que vuelve a abrir la hoja. Con la sesión de administrador en el teléfono el login no ofrece «Todavía no tengo
+     contraseña» (`lgnSinClaveModo`, K08 · §8.5): sería el administrador creándole la contraseña (P427 H2). Desde K06 el atajo ve el reloj
+     (`relojesPersona_`), así que lo que lleva a esta hoja es el atajo cortado: Rosa sale de `atajos_admin`. Se entra por el botón, el campo
+     y «Entrar» reales (R17); el pedido `login` va al router del mundo, con la contraseña de prueba de Rosa. */
   const m = p427aMundoConDatos(null, true);
   if (m.faltan) { PRUEBAS.cierto(false, 'el mundo no se armó: ' + m.faltan.join(' · ')); return; }
   const red = p427aEnrutar(m), reponer = p427aComo(P427A_ROSA, 'tel-rosa', m.c.token);
   const lgOv = () => document.getElementById('loginOv'), rlOv = () => document.getElementById('relojOv');
   try {
+    localStorage.setItem(K_DASH_CREDS_ADM, JSON.stringify({ usuario: '*', token: 'tok-k08-adm' }));   // el teléfono del administrador
     const como = p427EntraComo(m, 'tel-rosa');
     PRUEBAS.cierto(como.ok && !!como.sesion, 'guarda · el atajo da una sesión · ' + (como.motivo || ''));
-    localStorage.setItem(K_SES_PERSONA, JSON.stringify({ token: como.sesion, cedula: P427A_ROSA[1] }));
-    relojAbrir(); await p427aEsp(() => !relojSt().enVuelo && relojSt().motivo === 'reloj_atajo');
+    p427aAplicar(como, true);
+    p427aSinAtajo(m);
+    relojAbrir(); await p427aEsp(() => !relojSt().enVuelo && relojSt().motivo === 'necesita_clave');
     const c = document.getElementById('relojCuerpo');
-    PRUEBAS.igual(relojSt().motivo, 'reloj_atajo', 'guarda · la hoja está en `reloj_atajo`');
+    PRUEBAS.igual(relojSt().motivo, 'necesita_clave', 'guarda · con el atajo cortado, la hoja está en `necesita_clave`');
     const bot = c.querySelector('button[onclick="relojEntrar()"]');
     PRUEBAS.igual(bot ? bot.textContent.trim() : null, t('rlj_clave_entrar'), '🔴 la hoja ofrece una salida: «' + t('rlj_clave_entrar') + '»');
     PRUEBAS.igual(c.querySelectorAll('[onclick*="clvAbrir"], [onclick*="clvPedirAbrir"], [onclick*="miClaveTocar"]').length, 0,
@@ -525,6 +585,12 @@ PRUEBAS.caso('🔴 P427 · app · con «Entrar como…» la hoja del reloj ofrec
     await p427aEsp(() => lgOv().classList.contains('show'));
     PRUEBAS.cierto(lgOv().classList.contains('show') && !rlOv().classList.contains('show'), '🔴 abre el login, y la hoja del reloj se cierra');
     PRUEBAS.igual(document.getElementById('lgnCed').value, P427A_ROSA[1], 'con su cédula puesta');
+    /* K08 · `lgnSinClaveModo`: con la sesión de administrador en el teléfono no hay «crear». El perfil de este mundo no está completo (la
+       nómina de P394a no trae sexo, edad ni teléfono: `perfilCompleto`), así que el enlace que queda es el del código (P166), como antes
+       de K08. El de «crear», con su discriminador, está en `p438-k08-sin-callejones.js`. */
+    const sc = document.getElementById('lgnSinClave'), modo = lgnSinClaveModo();
+    PRUEBAS.cierto(modo !== 'crear' && (sc.style.display === 'none' || sc.textContent.trim() !== t('lgn_sin_clave_crear')),
+      '🔒 K08 · con la sesión de administrador en el teléfono, el login no ofrece «' + t('lgn_sin_clave_crear') + '» · modo «' + modo + '»');
     const pass = document.getElementById('lgnPass');
     pass.value = P427A_CLAVE; pass.dispatchEvent(new Event('input', { bubbles: true }));   // como si la escribiera: el botón se habilita con `input`
     red.pedidos.length = 0;
@@ -537,11 +603,15 @@ PRUEBAS.caso('🔴 P427 · app · con «Entrar como…» la hoja del reloj ofrec
     PRUEBAS.cierto(!!(md && md.r.ok), '🔴 y con la sesión propia el servidor contesta lo suyo · ' + ((md && md.r.motivo) || ''));
     const ses = sesPersonaGuardada() || {};
     PRUEBAS.cierto(!!ses.token && ses.token === (lg && lg.r.sesion) && ses.token !== como.sesion, 'la sesión guardada es la propia, no la del atajo');
+    PRUEBAS.falso(sesPersonaEsAtajo(relojPerfil()), '🔒 K08 · y no lleva la marca del atajo: «Mi contraseña» vuelve a ser suya');
     PRUEBAS.cierto(!lgOv().classList.contains('show') && rlOv().classList.contains('show'), 'el login se cerró y la hoja volvió');
     PRUEBAS.igual(relojSt().motivo, '', '🔴 la hoja ya no dice por qué no se ve');
     PRUEBAS.cierto(document.getElementById('relojCuerpo').querySelectorAll('.rlj-fila').length > 0, '🔴 y muestra lo de Rosa');
+    PRUEBAS.falso(!!(p427aGuardado() || {}).atajo, 'lo que trajo la sesión propia se guarda sin la marca del atajo');
   } finally {
     try { if (lgOv().classList.contains('show')) lgnCerrarUI(); } catch(e){}
+    /* Lo que el login abre detrás con el perfil incompleto (`openSetup`) no es de este caso. */
+    ['setup', 'consent', 'claveOv'].forEach(id => { const e = document.getElementById(id); if (e) e.classList.remove('show'); });
     red.restaurar(); reponer();
   }
 });

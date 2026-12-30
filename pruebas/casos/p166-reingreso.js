@@ -335,21 +335,29 @@ PRUEBAS.caso('🔴 sin perfil, el atajo entra DIRECTO con la credencial de admin
   }).finally(restaurar);
 });
 
-PRUEBAS.caso('🔒 adentro como OTRA persona, el atajo no mezcla perfiles: pide cerrar sesión', () => {
+/* K07 · P438 · con otra persona adentro, el atajo ya no manda a «Cerrar sesión» (que borraba el teléfono entero, administrador
+   incluido): confirma el CAMBIO DE PERSONA antes del pedido, y con «Cancelar» no pasa nada. Lo que pasa con «Aceptar» lo mide
+   `p438-k07-cambio-de-persona.js` contra el `.gs` real. */
+PRUEBAS.caso('🔒 adentro como OTRA persona, el atajo no mezcla perfiles: confirma el cambio de persona antes del pedido', () => {
   const oPerfil = localStorage.getItem(K_PROFILE);
-  const oConfirm = window.confirm;
+  const oConfirm = window.confirm, oFetch = window.fetch, oFcr = window.fetchConReloj;
+  const msgs = [], pedidos = [];
   try {
     setProfile({ nombre:'Otra Persona', cedula:'11112222', empresa:'Consorcio HELITEC', departamento:'Op', cargo:'Piloto',
                  sexo:'Masculino', edad:'30', telefono:'0412', email:'o@o.com', esPiloto:true, id_piloto:'X' });
     PRUEBAS.cierto(perfilCompleto(getProfile()), 'guarda: el perfil de prueba es completo');
-    window.confirm = () => false;   // «cancelar» en el diálogo de cerrar sesión (R8)
+    window.confirm = m => { msgs.push(String(m)); return false; };   // «cancelar» en la confirmación del cambio (R8)
+    window.fetch = window.fetchConReloj = (u, o) => { pedidos.push(String((o && o.body) || u)); return new Promise(() => {}); };
     p166ConDash('admin', () => {
+      const a = (DASH.atajosAdmin || [])[0];
       admAtajosAbrir(); admAtajoIr(0);
+      PRUEBAS.igual(msgs, [cambioPersonaTexto(a.nombre)], '🔒 la confirmación del cambio de persona, con el nombre de quien entra');
+      PRUEBAS.igual(pedidos.filter(b => /admin_entrar_como/.test(b)).length, 0, '🔒 con «Cancelar», el pedido no sale');
       PRUEBAS.falso(document.getElementById('loginOv').classList.contains('show'), '🔒 NO abre el login sobre otro perfil');
       PRUEBAS.igual((getProfile() || {}).nombre, 'Otra Persona', '🔒 y el perfil de la otra persona sigue intacto');
     });
   } finally {
-    window.confirm = oConfirm;
+    window.confirm = oConfirm; window.fetch = oFetch; window.fetchConReloj = oFcr;
     if (oPerfil == null) localStorage.removeItem(K_PROFILE); else localStorage.setItem(K_PROFILE, oPerfil);
   }
 });
@@ -368,7 +376,8 @@ PRUEBAS.caso('⚠️ los textos del flotante están en los dos idiomas (R14) y s
   try {
     ['es','en'].forEach(l => { localStorage.setItem(K_LANG, l);
       /* K01 · `adm_ir_inicio` se fue: el flotante se llama `adm_fab_personas` en todos los paneles */
-      ['adm_fab_personas','adm_atajos_lead','adm_entrar_como','adm_atajo_otra'].forEach(k =>
+      /* K07 · `adm_atajo_otra` se fue: con otra persona adentro, el atajo confirma el cambio (`cambio_persona_conf`) */
+      ['adm_fab_personas','adm_atajos_lead','adm_entrar_como','cambio_persona_conf','cambio_persona_adm'].forEach(k =>
         PRUEBAS.cierto(t(k, { nombre:'x' }) !== k, k + ' en ' + l)); });
   } finally { if (antes == null) localStorage.removeItem(K_LANG); else localStorage.setItem(K_LANG, antes); }
   const css = [...document.querySelectorAll('style')].map(s => s.textContent).join('\n');

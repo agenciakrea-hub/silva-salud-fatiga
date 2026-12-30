@@ -661,16 +661,21 @@ PRUEBAS.caso('🔴 EL USO · «Olvidar este dispositivo» avisa y NO aborta al c
       /* ⚠️ CON UNA CREDENCIAL DE OTRA EMPRESA, no con cero. Sin ninguna, `portalPintarOlvidar`
          esconde el botón y nadie puede llegar acá: el caso entraba por un estado que la app no
          produce (R17). Con la de otra empresa el botón SÍ se ve y `gestCredDeSalida` igual da null,
-         que es la rama que se quiere medir. */
-      try { localStorage.removeItem(K_DASH_CREDS); localStorage.removeItem(K_DASH_CREDS_MED); } catch (e) {}
-      try { localStorage.setItem(K_DASH_CREDS_ADM, JSON.stringify({ usuario: 'Otra Empresa', token: 'tok' })); } catch (e) {}
+         que es la rama que se quiere medir.
+         K08 · D9 · la de otra empresa va en la ranura de un PANEL (la de supervisor): desde K08 una sesión de administrador sola no
+         muestra el botón (`portalPintarOlvidar` mira sólo los paneles) ni la retira. */
+      try { localStorage.removeItem(K_DASH_CREDS_MED); localStorage.removeItem(K_DASH_CREDS_ADM); } catch (e) {}
+      try { localStorage.setItem(K_DASH_CREDS, JSON.stringify({ usuario: 'Otra Empresa', token: 'tok' })); } catch (e) {}
+      PRUEBAS.igual(gestCredDeSalida('gestiones'), null, 'guarda · con la credencial de otra empresa, ninguna sirve para las gestiones de este panel');
+      portalPintarOlvidar();
+      PRUEBAS.igual(document.getElementById('portalOlvidar').style.display, '', 'guarda · y el botón de la portada se ve (R17)');
       portalOlvidarDispositivo(null);
       PRUEBAS.igual(vistos.length, 2, '🔴 cancelar el aviso de pendientes NO aborta: se llega igual al confirm de olvidar');
       PRUEBAS.igual(vistos[0], t('pg_olvidar_pendientes_nada', { n: 1 }),
         'y el primero es el que dice que la app no los puede enviar desde aquí');
-      /* P422 · verificador, H2 · este caso guarda una sesión de ADMINISTRADOR como la credencial a retirar, y desde P422 el aviso de olvidar la
-         nombra cuando la hay: lo que se mide sigue siendo que el segundo aviso es el de olvidar. */
-      PRUEBAS.igual(vistos[1], t('pg_olvidar_confirmar_adm'), 'y el segundo es el de olvidar (con administrador guardado, el que lo nombra)');
+      /* P422 · verificador, H2 · cada botón dice lo que cierra; desde K08 (D9), nombrando la empresa de los paneles que cierra: lo que se
+         mide sigue siendo que el segundo aviso es el de olvidar. */
+      PRUEBAS.igual(vistos[1], t('pg_olvidar_confirmar_emp', { empresas: 'Otra Empresa' }), 'y el segundo es el de olvidar (el que nombra la empresa del panel)');
       /* ⚠️ ESTO NO ALCANZA COMO DISCRIMINADOR si el segundo confirm cortó antes: el cuerpo que
          podría borrar no corrió. Se mide de nuevo DEJÁNDOLO pasar, que es el camino donde de verdad
          importa que las colas sobrevivan. */
@@ -680,7 +685,7 @@ PRUEBAS.caso('🔴 EL USO · «Olvidar este dispositivo» avisa y NO aborta al c
       portalOlvidarDispositivo(null);
       PRUEBAS.igual(localStorage.getItem(K_GESTIONES), gestAntes,
         '🔴 aun ACEPTANDO todo, «olvidar el dispositivo» no borra la cola de gestiones: sólo retira credenciales');
-      PRUEBAS.falso(!!localStorage.getItem(K_DASH_CREDS_ADM), '⚠️ y sí retira las credenciales, que es lo que promete');
+      PRUEBAS.falso(!!localStorage.getItem(K_DASH_CREDS), '⚠️ y sí retira las credenciales, que es lo que promete');
     } finally { window.confirm = oConfirm; window.sesionAvisarCierre = oAvisar; }
   });
 });

@@ -2596,6 +2596,9 @@
   .hh-acciones { display: flex; align-items: center; gap: .5rem; flex-shrink: 0; }
   /* J1: cerrar sesión es destructivo — se ve distinto del resto de Ajustes, sin gritar. */
   .mas-item--salir .tt { color: var(--sem-rojo-txt); }
+  /* K07 · P438 · «Borrar este teléfono», en la hoja de «Cerrar sesión» (`#salidaOv`): el título con el rojo de la fila de salida.
+     Lo que dice qué queda va como en el resto de las opciones de esa pieza (`.adm-atajo small`). */
+  .salida-op--borrar > span { color: var(--sem-rojo-txt); }
   .hh-hola { font-size: 1.62rem; font-weight: 800; letter-spacing: -0.02em; color: var(--text); line-height: 1.15; }
   /* I2: medía 42x42, a 2 px del mínimo de 44. */
   .hh-edit { width: 44px; height: 44px; border-radius: 13px; background: var(--chip-bg); border: 1px solid var(--sup-borde);
@@ -7041,13 +7044,21 @@
       <div class="adm-sub" data-i18n="adm_doc">Cómo funciona la app por dentro</div>
       <p class="adm-p" data-i18n="adm_doc_d">La lógica de cada decisión, explicada. Las tablas se generan con los valores que la app usa de verdad, así que no pueden quedar desactualizadas.</p>
       <button type="button" class="save-btn adm-doc-btn" onclick="admAbrirDoc()" data-i18n="adm_abrir_doc">Abrir documentación</button>
-      <button type="button" class="cancel-btn" onclick="admSalir()" data-i18n="adm_salir">Cerrar sesión de administrador</button>
+      <!-- K07 · V13 · F036 · la salida del administrador ya no va acá: es una fila de «Sesión», con la misma forma que «Cerrar sesión». -->
     </div>
 
     <div class="mas-sep" data-i18n="mas_sep_sesion">Sesión</div>
-    <button type="button" class="rbtn mas-item mas-item--salir" onclick="cerrarSesionPedir()">
+    <!-- 🔒 K07 · P438 · «Cerrar sesión» ya no borra: abre la hoja con las dos salidas (`#salidaOv`). -->
+    <button type="button" class="rbtn mas-item mas-item--salir" onclick="salidaAbrir()" aria-haspopup="dialog">
       <div class="ic" style="background:var(--sem-rojo-bg);color:var(--sem-rojo-txt)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></div>
-      <div class="tx"><span class="tt" data-i18n="salir_t">Cerrar sesión</span><span class="ds" data-i18n="salir_d">Borra tus datos de este dispositivo</span></div>
+      <div class="tx"><span class="tt" data-i18n="salir_t">Cerrar sesión</span><span class="ds" data-i18n="salir_d">Ir a la entrada o borrar este teléfono</span></div>
+      <div class="st"><svg class="chev" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></div>
+    </button>
+    <!-- K07 · V13 · F036 · la salida del administrador, con la misma forma que la de arriba y el mismo texto que la del visor
+         (`#visorSalir`). Sólo con el administrador en este teléfono (`masSalidasPintar`). -->
+    <button type="button" class="rbtn mas-item mas-item--salir" id="masAdmSalir" onclick="admSalir()" style="display:none">
+      <div class="ic" style="background:var(--sem-rojo-bg);color:var(--sem-rojo-txt)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></div>
+      <div class="tx"><span class="tt" data-i18n="adm_salir">Cerrar sesión de administrador</span><span class="ds" data-i18n="adm_salir_d">Retira el acceso de administrador de este teléfono</span></div>
       <div class="st"><svg class="chev" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></div>
     </button>
 
@@ -7128,7 +7139,11 @@
            no de una columna, así que no hay forma de que la fila 3 no exista para la derecha. -->
       <div class="splash-der">
       <div class="splash-acciones">
-        <button type="button" class="ent-btn ent-btn--solid splash-cta ent-texto-entra ent-texto-entra--4" onclick="splashIngresar()" data-i18n="splash_ingresar">Ingresar</button>
+        <button type="button" class="ent-btn ent-btn--solid splash-cta ent-texto-entra ent-texto-entra--4" id="splashIngresarBtn" onclick="splashIngresar()" data-i18n="splash_ingresar">Ingresar</button>
+        <!-- 🔒 K07 · P438 · después de «Salir a la entrada» la persona sigue guardada: volver a ser ella es un toque, y otra persona
+             entra por abajo (`splashEntradaPintar`). Van DESPUÉS de «Ingresar» en el árbol: el primer `.splash-cta` sigue siendo él. -->
+        <button type="button" class="ent-btn ent-btn--solid splash-cta ent-texto-entra ent-texto-entra--4" id="splashEntrarComo" onclick="splashEntrarComo()" style="display:none"></button>
+        <button type="button" class="splash-link" id="splashOtraPersona" onclick="splashIngresar()" data-i18n="entrar_otra_persona" style="display:none">Ingresar con otra persona</button>
         <div class="splash-empresa" id="splashEmpresaMarca" style="display:none"></div>
       </div>
       <!-- ⚠️ LOS TRES ACCESOS VAN ADENTRO DEL CUERPO, y el lugar en el árbol es el arreglo.
@@ -7517,7 +7532,9 @@
     <button type="button" class="cancel-btn" onclick="lgnOlvide()" data-i18n="lgn_olvide">Olvidé mi contraseña</button>
     <!-- P166 · la salida de quien nunca creó contraseña: vuelve por el código de su empresa, que es
          el mismo para todos sus compañeros y con su cédula en la nómina le devuelve todo. Aparece
-         sólo cuando el login se abrió desde el alta o el reingreso (sin perfil completo). -->
+         sólo cuando el login se abrió desde el alta o el reingreso (sin perfil completo).
+         🔒 K08 · §8.5 · con el perfil completo también aparece, como «Todavía no tengo contraseña», y abre crearla sin código con el
+         nombre y la cédula que se escriban (`lgnSinClaveModo`, `clvAbrirParaCrear`); con la sesión de administrador en el teléfono, no. -->
     <button type="button" class="nom-link" id="lgnSinClave" style="display:none" onclick="lgnSinClave()" data-i18n="lgn_sin_clave">No tengo contraseña: entrar con el código de mi empresa</button>
     <button type="button" class="cancel-btn" onclick="lgnCerrarUI()" data-i18n="lgn_luego">Ahora no</button>
   </div>
@@ -7536,6 +7553,17 @@
          hay que nombrarlo en `silvaAtras()`, apilarle su entrada de historial y traducirlo entero,
          que es exactamente lo que se olvida (P059/A7 y P153 se cobraron eso tres veces). Acá sólo
          cambian el título, la bajada, los botones y este campo. Lo pinta `clvPintarModo()`. -->
+    <!-- 🔒 K08 · H10 · `F147b` · CREAR Y CAMBIAR VAN EN UN <form> CON SU USUARIO, como el login (`lgnForm`) y las dos puertas del
+         administrador (ADR 025, regla 5): el gestor de contraseñas ofrece guardarla cuando ve enviarse un formulario con usuario y
+         contraseña nueva. El usuario es la cédula, igual que en el login (`lgnCed`): oculta, con la del perfil; o a la vista, con el
+         nombre, cuando la hoja se abrió desde «Todavía no tengo contraseña» (`clvAbrirParaCrear`, §8.5), donde quien la crea se
+         escribe acá. Enviar el formulario (el botón, la tecla Intro) llama a `clvGuardar`. Que el teléfono ofrezca guardarla: sin
+         probar en un teléfono real. -->
+    <form id="clvForm" onsubmit="clvGuardar(this.querySelector('.save-btn')); return false;">
+    <div class="field" id="clvNombreCampo" hidden><label for="clvNombre" data-i18n="f_nombre">Nombre y apellido</label>
+      <input id="clvNombre" type="text" autocomplete="name" autocapitalize="words" data-i18n-attr="placeholder:f_nombre_ph" placeholder="Ej: Juan Pérez"></div>
+    <div class="field" id="clvCedCampo" hidden><label for="clvCed" data-i18n="lgn_ced">Cédula</label>
+      <input id="clvCed" type="text" inputmode="numeric" autocomplete="username" data-i18n-attr="placeholder:lgn_ced_ph" placeholder="Tu número de cédula"></div>
     <div class="field" id="clvActualCampo" hidden>
       <label for="clvActual" data-i18n="clv_actual">Tu contraseña actual</label>
       <div class="pw-wrap"><input id="clvActual" type="password" autocomplete="current-password" oninput="clvValidar()">
@@ -7549,8 +7577,7 @@
       </div>
     </div>
     <div class="field"><label for="clvPass2" data-i18n="clv_pass2">Repítela</label>
-      <input id="clvPass2" type="password" autocomplete="new-password" oninput="clvValidar()"
-             onkeydown="if(event.key==='Enter')clvGuardar(document.getElementById('clvBtn'))">
+      <input id="clvPass2" type="password" autocomplete="new-password" oninput="clvValidar()">
     </div>
     <div class="clv-reglas" id="clvReglas"></div>
     <!-- ⚠️ L9 · EL CAMPO QUE FALTABA, Y SIN EL CUAL NO SE PODÍA EXIGIR EL CÓDIGO DE EMPRESA.
@@ -7566,11 +7593,12 @@
       <label for="clvCodigo" data-i18n="nom_codigo_lbl">Código de tu empresa</label>
       <input type="text" id="clvCodigo" class="restr-input" placeholder="Ej.: ABC-1234"
              autocomplete="off" autocapitalize="characters" spellcheck="false"
-             onkeydown="if(event.key==='Enter')clvGuardar(document.getElementById('clvBtn'))" data-i18n-attr="placeholder:codigo_ph">
+             data-i18n-attr="placeholder:codigo_ph">
       <p class="nom-ayuda" data-i18n="nom_codigo_ayuda">Te lo da tu supervisor o el área de seguridad de tu empresa.</p>
     </div>
     <div class="portal-err" id="clvErr"></div>
-    <button class="save-btn" id="clvBtn" onclick="clvGuardar(this)">Crear mi contraseña</button>
+    <button class="save-btn" type="submit" id="clvBtn">Crear mi contraseña</button>
+    </form><!-- /clvForm -->
     <button type="button" class="cancel-btn" id="clvLuego" onclick="clvPosponer()">Más tarde</button>
   </div>
 </div>
@@ -7595,6 +7623,8 @@
          fatiga, la persona lo deduce sola y lo deduce mal. -->
     <div class="sup-notice" id="rolJusta" data-i18n="rol_of_justa"></div>
     <form id="rolForm" onsubmit="rolConfirmar(this.querySelector('.save-btn')); return false;">
+      <!-- K08 · H10 · el usuario de la cuenta de la empresa, oculto, para el gestor de contraseñas (lo pone `rolOfrecerPintar`) -->
+      <input type="text" id="rolUsuario" autocomplete="username" style="display:none" tabindex="-1" aria-hidden="true">
       <div class="field"><label for="rolPass" id="rolPassLbl" data-i18n="rol_of_pass">Contraseña de la empresa</label>
         <div class="pw-wrap"><input id="rolPass" type="password" autocomplete="current-password" data-i18n-attr="placeholder:rol_of_pass_ph" placeholder="La que te entregó tu empresa">
           <button type="button" class="pw-eye" onclick="togglePw('rolPass',this)" aria-label="Ver contraseña" data-i18n-attr="aria-label:ver_contrasena"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
@@ -8632,6 +8662,27 @@
   </div>
 </div>
 
+<!-- 🔒 K07 · P438 · «CERRAR SESIÓN» ABRE ESTA HOJA, con las dos salidas a la vista (D8). La primera no borra nada (Franco:
+     «predeterminalo no borra nada»); la segunda es la salida de siempre (`cerrarSesionPedir`), con su aviso de pendientes y sus
+     confirmaciones. Cada opción dice qué queda. La hoja es la de «Mis datos» y las opciones, la pieza de la hoja de atajos
+     (`.adm-atajo`): no se agrega una variante. -->
+<div class="overlay" id="salidaOv">
+  <div class="sheet">
+    <button type="button" class="portal-x" onclick="salidaCerrarUI()" aria-label="Cerrar" data-i18n-attr="aria-label:cerrar">✕</button>
+    <h2 data-i18n="salir_t">Cerrar sesión</h2>
+    <button type="button" class="adm-atajo" id="salidaEntrada" onclick="salirALaEntrada(this)">
+      <span data-i18n="salir_entrada">Salir a la entrada</span>
+      <small data-i18n="salir_entrada_d">Vuelves a la pantalla de entrada. Tus datos y tus accesos siguen guardados en este teléfono.</small>
+    </button>
+    <button type="button" class="adm-atajo salida-op--borrar" id="salidaBorrar" onclick="cerrarSesionPedir()">
+      <span data-i18n="borrar_telefono">Borrar este teléfono</span>
+      <small data-i18n="borrar_telefono_d">Borra de este teléfono tus datos, tu consentimiento y los accesos guardados. Úsalo si el teléfono no es tuyo o lo vas a prestar.</small>
+      <small id="salidaBorrarAdm" data-i18n="borrar_telefono_adm" style="display:none">También se cierra la sesión de administrador en este teléfono.</small>
+    </button>
+    <button type="button" class="cancel-btn" onclick="salidaCerrarUI()" data-i18n="cancelar">Cancelar</button>
+  </div>
+</div>
+
 <!-- P171 · la hoja del ojo de la demostración: lo que era la barra, sobre la interfaz y sólo
      cuando se pide. -->
 <div class="overlay" id="demoVistasOv">
@@ -8765,7 +8816,7 @@
 
 <script>
 /* ════════════════ CONFIG ════════════════ */
-const APP_VERSION = '7.90';                 // ← Subí este número en cada actualización
+const APP_VERSION = '7.91';                 // ← Subí este número en cada actualización
 const EVA_PHONE   = '584129089379';        // WhatsApp de EVA
 const SHEETS_DASHBOARD_URL = 'https://script.google.com/macros/s/AKfycbwAM6BtyPn6pAC1D8OzlbkX1PGGWStngBQNGW9TLGOU0LtlUyHudhxcYeR5Wa2s5Uuy/exec';
 const WEB_SILVA = 'https://www.aeroambulanciasilva.com/';   // web de Aeroambulancias Silva
@@ -8921,6 +8972,7 @@ const I18N = {
       acc_op_asignada:'Asignada a una operación', acc_op_desasignada:'Retirada de una operación',
       err_m_muchos_intentos:'Demasiados intentos. Espera unos minutos y vuelve a probar.',
       err_m_frenado:'Demasiados intentos seguidos. Espera unos minutos.',
+      err_m_frenado_entrar:'Demasiados intentos seguidos. Por seguridad, espera unos minutos y vuelve a probar. Si tienes la sesión abierta en otro teléfono, ahí puedes seguir.',
       err_m_muchos_envios:'Se enviaron demasiados registros seguidos desde este dispositivo. Espera unos minutos.',
       err_m_codigo_invalido:'El código de la empresa no es correcto.',
       err_m_codigo_frenado:'Demasiados intentos con el código. Espera unos minutos.',
@@ -8932,6 +8984,7 @@ const I18N = {
       err_m_ya_tiene:'Esta persona ya tiene contraseña. Inicia sesión con ella.',
       err_m_necesita_clave:'Esta persona ya tiene contraseña propia. Inicia sesión con ella.',
       err_m_clave_reiniciada:'Tu contraseña se reinició. Elige una nueva para continuar.',
+      err_m_sesiones_no_cerradas:'La contraseña ya cambió, pero no se pudieron cerrar todas las sesiones abiertas. Vuelve a ejecutar la tarea con la misma contraseña nueva.',
       err_m_clave_debil:'Esa contraseña es demasiado sencilla. Elige otra.',
       err_m_sin_credencial:'Esa persona todavía no creó su contraseña: no hay nada que reiniciar.',
       err_m_falta_cedula:'Falta tu cédula. Complétala en tu perfil para continuar.',
@@ -8991,6 +9044,7 @@ const I18N = {
       op_remarcar:'Ya marcaste este paso hoy. ¿Quieres registrarlo otra vez? Se agrega un evento nuevo a tu jornada.',
       undo_no_enviado:'Marcar como no enviado',
       clv_reiniciada:'Tu contraseña se reinició. Elige una nueva para continuar.',
+      clv_reiniciada_atajo:'Se reinició la contraseña de esta persona y su sesión en este teléfono se cerró. La nueva la elige cada persona desde su teléfono.',   // K08 · verificación · `clvReiniciadaAtender`
       baja_titulo:'Tu empresa te dio de baja en la nómina',
       baja_texto:'Lo que registres desde ahora no se toma en cuenta. Si crees que es un error, consulta con tu supervisor o con quien administra la nómina.',
       demo_ojo:'Demostración: cambiar de panel', demo_ojo_lead:'Elige qué panel ver:', demo_salir:'Salir de la demostración',
@@ -9042,6 +9096,8 @@ const I18N = {
       spl_p5_t:'Funciona sin señal',     spl_p5_d:'Se guarda en el teléfono y se envía solo cuando vuelve la señal.',
       splash_sub:'Prevención, detección y acción ante la fatiga operacional.',
       splash_ingresar:'Ingresar',
+      entrar_como_n:'Entrar como {nombre}',          // K07 · la portada con la persona guardada («Salir a la entrada»)
+      entrar_otra_persona:'Ingresar con otra persona',
       splash_demo:'Ver una demostración',
       splash_portal:'Soy supervisor, servicio médico o dirección',
       splash_admin:'Administrador',
@@ -9166,6 +9222,7 @@ const I18N = {
       lgn_otra_empresa:'No es mi empresa',
       /* P166 · el reingreso */
       lgn_sin_clave:'No tengo contraseña: entrar con el código de mi empresa',
+      lgn_sin_clave_crear:'Todavía no tengo contraseña',
       lgn_sin_empresa:'Escribe primero el código de tu empresa: con él sabemos dónde buscarte.',
       nom_conf_rol:'Tu empresa te registró como {r}.',
       nom_codigo_ambiguo:'Ese código no identifica a una sola empresa. Pídeselo de nuevo a tu supervisor.',
@@ -9403,7 +9460,18 @@ const I18N = {
       // ── J1 · Cerrar sesión ──
       mas_sep_sesion:'Sesión',
       salir_t:'Cerrar sesión',
-      salir_d:'Borra tus datos de este dispositivo',
+      salir_d:'Ir a la entrada o borrar este teléfono',
+      /* 🔒 K07 · P438 · la hoja de «Cerrar sesión»: dos salidas, y cada una dice qué queda (diseño de P441, §8.3) */
+      salir_entrada:'Salir a la entrada',
+      salir_entrada_d:'Vuelves a la pantalla de entrada. Tus datos y tus accesos siguen guardados en este teléfono.',
+      borrar_telefono:'Borrar este teléfono',
+      borrar_telefono_d:'Borra de este teléfono tus datos, tu consentimiento y los accesos guardados. Úsalo si el teléfono no es tuyo o lo vas a prestar.',
+      borrar_telefono_adm:'También se cierra la sesión de administrador en este teléfono.',
+      /* 🔒 K07 · otra cédula entra en este teléfono: la confirmación, ANTES del pedido (R8) */
+      cambio_persona_conf:'Vas a entrar como {nuevo}. Lo de {anterior} guardado en este teléfono se borra de aquí; lo que ya se envió queda guardado.',
+      cambio_persona_conf_ced:'Vas a entrar con otra cédula. Lo de {anterior} guardado en este teléfono se borra de aquí; lo que ya se envió queda guardado.',
+      cambio_persona_anterior:'la persona anterior',
+      cambio_persona_adm:'La sesión de administrador de este teléfono sigue abierta.',
       salir_confirmar:'Vas a cerrar sesión en este dispositivo.\n\nSe borran tus datos, tus reportes guardados aquí y tu consentimiento. La app vuelve a la pantalla de inicio y te va a pedir darte de alta otra vez.\n\nLo que ya se envió queda guardado en el sistema: esto no borra tu historial.',
       /* ⚠️ Decía "También se borra la contraseña de acceso al panel que está guardada en este
          dispositivo", y contradecía al cartel de recordar, que promete "no se guarda tu
@@ -9429,6 +9497,7 @@ const I18N = {
       rlj_cargando:'Buscando los datos de tu reloj…', rlj_sin_perfil:'Primero completa tu registro para poder conectar un reloj.',
       rlj_clave_t:'Para conectar tu reloj, entra con tu contraseña.', rlj_clave_crear_t:'Para conectar tu reloj necesitas una contraseña propia. Créala en un minuto.',
       rlj_clave_entrar:'Entrar con mi contraseña', rlj_clave_crear:'Crear mi contraseña',
+      rlj_clave_atajo_t:'Entraste desde el administrador y esa sesión ya no es válida. Para ver el reloj de esta persona, vuelve a entrar desde «Ver la app de la persona» en tu panel.',   // K08 · verificación · `relojPintar`
       rlj_sueno_t:'Tu sueño', rlj_anoche:'Anoche', rlj_ultima_noche:'Última noche registrada · {fecha}', rlj_de_a:'de {ini} a {fin}', rlj_segun:'según tu {marca}',
       rlj_eficiencia:'Eficiencia', rlj_pulso_reposo:'Pulso en reposo', rlj_hrv:'Variabilidad del pulso', rlj_pasos_hoy:'Pasos de hoy', rlj_pasos_dia:'Pasos · {fecha}',
       rlj_lpm:'{n} lpm', rlj_ms:'{n} ms', rlj_pct:'{n} %', rlj_sin_dato:'sin dato',
@@ -9470,7 +9539,6 @@ const I18N = {
       rlj_ini_espera_tt:'Tu {marca} está conectado', rlj_ini_espera_ds:'Tu sueño aparece aquí cuando el reloj se sincronice',
       rlj_ini_abrir:'Ver todo y administrar mis relojes', rlj_ini_conectar:'Conectar un reloj', rlj_ini_revisar:'Revisa la conexión',
       rlj_ini_ayuda:'Son los datos de tu reloj de los últimos días: cuánto dormiste, tu pulso en reposo, la variabilidad del pulso y tus pasos. Llegan solos, más o menos cada hora, después de que tu reloj se sincroniza con su aplicación.<br><br>La <b>eficiencia</b> es la parte del tiempo en la cama que estuviste dormido. La <b>variabilidad del pulso</b> (HRV) mide cuánto cambia el tiempo entre un latido y otro; suele bajar con el cansancio o el estrés, y conviene compararla contigo mismo, no con otras personas.<br><br>Es información para ti, no una evaluación.',
-      err_m_reloj_atajo:'Los datos del reloj se ven y se manejan sólo desde la sesión que abres con tu contraseña. Vuelve a entrar con ella para verlos.',
       sitio_web:'Sitio web', sitio_web_d:'Ir a la web de Aeroambulancias Silva',
       // ── Tamaño de texto ──
       tx_titulo:'¿Cómo lo lees mejor?',
@@ -9522,6 +9590,7 @@ const I18N = {
       mi_clave:'Mi contraseña',
       mi_clave_d:'Protege tus datos con una contraseña propia',
       mi_clave_d_si:'Este dispositivo ya está recordado',
+      mi_clave_atajo:'Entraste desde el administrador. La contraseña propia la crea cada persona desde su teléfono.',
       lgn_titulo:'Entra con tu contraseña',
       lgn_lead:'Pusiste una contraseña propia para tus datos. Escríbela para continuar.',
       lgn_ced:'Cédula', lgn_ced_ph:'Tu número de cédula',
@@ -9675,6 +9744,7 @@ const I18N = {
       adm_doc:'Cómo funciona la app por dentro',
       adm_doc_d:'La lógica de cada decisión, explicada. Las tablas se generan con los valores que la app usa de verdad, así que no pueden quedar desactualizadas.',
       adm_abrir_doc:'Abrir documentación', adm_salir:'Cerrar sesión de administrador',
+      adm_salir_d:'Retira el acceso de administrador de este teléfono',   // K07 · la fila de «Sesión» en Más
       /* P166 · el flotante del administrador */
       adm_fab_personas:'Ver la app de la persona', adm_hoja_t:'La app de la persona',
       /* P346b · F116 · la demostración del inicio por sector */
@@ -9685,7 +9755,6 @@ const I18N = {
       hlp_demo_app:'Es el inicio que ve en su teléfono quien registra su ciclo, armado con las mismas piezas que la app. Al elegir otro sector cambian los nombres de los botones, sus íconos y en qué momento se hace cada test. <b>Nada de lo que toques aquí se registra ni se envía</b>, y no cambia el sector de ninguna empresa: eso se hace en «Configurar esta empresa».',
       adm_atajos_lead:'Abre la app de inicio como una de estas personas, con tu sesión de administrador. No se pide su contraseña.',
       adm_entrar_como:'Entrar como {nombre}',
-      adm_atajo_otra:'Ahora mismo estás como {nombre}. Cierra esa sesión primero y vuelve a tocar el atajo.',
       adm_atajo_entrando:'Entrando como {nombre}…',
       pie_sms:'Sistema SMS de Gestión de Fatiga & IA EVA Virtual',
       pvt_resultado:'Resultado', listo:'Listo', recomendado:'(recomendado)', editar:'Editar',
@@ -9774,7 +9843,8 @@ const I18N = {
       ts_guardado_disp:'Guardado en este dispositivo',
       pg_olvidar:'Cerrar sesión en este dispositivo',
       pg_olvidar_confirmar:'Se va a retirar el acceso al panel de esta empresa en este dispositivo. Tendrás que escribir la contraseña la próxima vez. ¿Continuar?',
-      pg_olvidar_confirmar_adm:'Se va a retirar de este dispositivo el acceso a los paneles de esta empresa y también el de administrador. Tendrás que escribir las contraseñas la próxima vez. ¿Continuar?',
+      pg_olvidar_confirmar_emp:'Se va a cerrar en este dispositivo la sesión del panel de {empresas}. Tendrás que escribir la contraseña la próxima vez. ¿Continuar?',
+      pg_olvidar_sigue_adm:'La sesión de administrador sigue abierta. Se cierra con «Cerrar sesión de administrador».',
       pg_olvidado:'Sesión cerrada en este dispositivo',
       ts_recordar_sin_red:'Necesitas conexión para recordar este dispositivo. Vuelve a intentarlo.',
       ts_recordar_error:'No se pudo recordar este dispositivo. Puedes intentarlo la próxima vez.',
@@ -11421,6 +11491,7 @@ const I18N = {
       acc_op_asignada:'Assigned to an operation', acc_op_desasignada:'Removed from an operation',
       err_m_muchos_intentos:'Too many attempts. Wait a few minutes and try again.',
       err_m_frenado:'Too many attempts in a row. Wait a few minutes.',
+      err_m_frenado_entrar:'Too many attempts in a row. For your security, wait a few minutes and try again. If you are signed in on another phone, you can keep going there.',
       err_m_muchos_envios:'Too many records sent in a row from this device. Wait a few minutes.',
       err_m_codigo_invalido:'The company code is not correct.',
       err_m_codigo_frenado:'Too many attempts with the code. Wait a few minutes.',
@@ -11432,6 +11503,7 @@ const I18N = {
       err_m_ya_tiene:'This person already has a password. Sign in with it.',
       err_m_necesita_clave:'This person already has their own password. Sign in with it.',
       err_m_clave_reiniciada:'Your password was reset. Choose a new one to continue.',
+      err_m_sesiones_no_cerradas:'The password was changed, but some open sessions could not be closed. Run the task again with the same new password.',
       err_m_clave_debil:'That password is too simple. Choose another one.',
       err_m_sin_credencial:'That person has not created a password yet: there is nothing to reset.',
       err_m_falta_cedula:'Your ID number is missing. Add it to your profile to continue.',
@@ -11490,6 +11562,7 @@ const I18N = {
       op_remarcar:'You already marked this step today. Record it again? A new event will be added to your duty period.',
       undo_no_enviado:'Mark as not sent',
       clv_reiniciada:'Your password was reset. Choose a new one to continue.',
+      clv_reiniciada_atajo:'This person’s password was reset and their session on this phone was closed. Each person chooses the new one from their own phone.',
       baja_titulo:'Your company removed you from the roster',
       baja_texto:'Whatever you record from now on is not taken into account. If you think this is a mistake, check with your supervisor or whoever manages the roster.',
       demo_ojo:'Demo: switch panel', demo_ojo_lead:'Choose which panel to see:', demo_salir:'Leave the demo',
@@ -11524,6 +11597,8 @@ const I18N = {
       spl_p5_t:'Works with no signal',   spl_p5_d:'It is saved and sent on its own when you are back online.',
       splash_sub:'Preventing, detecting and acting on operational fatigue.',
       splash_ingresar:'Get started',
+      entrar_como_n:'Sign in as {nombre}',
+      entrar_otra_persona:'Sign in as someone else',
       splash_demo:'See a demo',
       splash_portal:'I am a supervisor, medical staff or management',
       splash_admin:'Administrator',
@@ -11630,6 +11705,7 @@ const I18N = {
       nom_sin_codigo_d:'Ask your supervisor or your company safety team for it. It is the same code for all your coworkers.',
       lgn_otra_empresa:'This is not my company',
       lgn_sin_clave:'I have no password: sign in with my company code',
+      lgn_sin_clave_crear:'I do not have a password yet',
       lgn_sin_empresa:'Enter your company code first: it tells us where to look for you.',
       nom_conf_rol:'Your company registered you as {r}.',
       nom_codigo_ambiguo:'That code does not identify a single company. Please ask your supervisor for it again.',
@@ -11886,7 +11962,16 @@ const I18N = {
       mas_sep_sueno:'Sleep & Rest', mas_sep_admin:'Administration',
       mas_sep_sesion:'Session',
       salir_t:'Sign out',
-      salir_d:'Erases your data from this device',
+      salir_d:'Go to the start screen or erase this phone',
+      salir_entrada:'Go to the start screen',
+      salir_entrada_d:'You go back to the start screen. Your data and your saved access stay on this phone.',
+      borrar_telefono:'Erase this phone',
+      borrar_telefono_d:'Erases your data, your consent and the saved access from this phone. Use it if the phone is not yours or you are going to lend it.',
+      borrar_telefono_adm:'The administrator session on this phone is also closed.',
+      cambio_persona_conf:'You are about to enter as {nuevo}. What {anterior} has saved on this phone will be erased from here; anything already sent stays saved.',
+      cambio_persona_conf_ced:'You are about to enter with a different ID number. What {anterior} has saved on this phone will be erased from here; anything already sent stays saved.',
+      cambio_persona_anterior:'the previous person',
+      cambio_persona_adm:'The administrator session on this phone stays open.',
       salir_confirmar:'You are about to sign out on this device.\n\nYour details, the reports stored here and your consent will be erased. The app will go back to the start screen and will ask you to register again.\n\nAnything already sent stays in the system: this does not erase your history.',
       salir_confirmar_cred:'This device will also lose its permission to open the panel directly.',
       salir_confirmar_q:'Sign out?',
@@ -11908,6 +11993,7 @@ const I18N = {
       rlj_cargando:'Looking up your watch data…', rlj_sin_perfil:'Finish your registration first to connect a watch.',
       rlj_clave_t:'To connect your watch, sign in with your password.', rlj_clave_crear_t:'To connect your watch you need your own password. Create it in a minute.',
       rlj_clave_entrar:'Sign in with my password', rlj_clave_crear:'Create my password',
+      rlj_clave_atajo_t:'You came in from the administrator and that session is no longer valid. To see this person’s watch, go back in from “See the person’s app” in your panel.',
       rlj_sueno_t:'Your sleep', rlj_anoche:'Last night', rlj_ultima_noche:'Last recorded night · {fecha}', rlj_de_a:'from {ini} to {fin}', rlj_segun:'from your {marca}',
       rlj_eficiencia:'Efficiency', rlj_pulso_reposo:'Resting heart rate', rlj_hrv:'Heart rate variability', rlj_pasos_hoy:'Steps today', rlj_pasos_dia:'Steps · {fecha}',
       rlj_lpm:'{n} bpm', rlj_ms:'{n} ms', rlj_pct:'{n} %', rlj_sin_dato:'no data',
@@ -11949,7 +12035,6 @@ const I18N = {
       rlj_ini_espera_tt:'Your {marca} is connected', rlj_ini_espera_ds:'Your sleep shows up here once the watch syncs',
       rlj_ini_abrir:'See everything and manage my watches', rlj_ini_conectar:'Connect a watch', rlj_ini_revisar:'Check the connection',
       rlj_ini_ayuda:'This is your watch data from the last few days: how long you slept, your resting heart rate, your heart rate variability and your steps. It arrives on its own, about every hour, after your watch syncs with its app.<br><br><b>Efficiency</b> is the share of your time in bed that you were asleep. <b>Heart rate variability</b> (HRV) measures how much the time between one beat and the next changes; it tends to drop with tiredness or stress, and it is best compared with yourself, not with other people.<br><br>It is information for you, not an evaluation.',
-      err_m_reloj_atajo:'Watch data can only be seen and managed from the session you open with your password. Sign in again with it to see it.',
       sitio_web:'Website', sitio_web_d:'Go to the Aeroambulancias Silva website',
       // ── Text size ──
       tx_titulo:'How do you read it best?',
@@ -11999,6 +12084,7 @@ const I18N = {
       mi_clave:'My password',
       mi_clave_d:'Protect your data with your own password',
       mi_clave_d_si:'This device is already remembered',
+      mi_clave_atajo:'You came in from the administrator. Each person creates their own password from their own phone.',
       lgn_titulo:'Sign in with your password',
       lgn_lead:'You set your own password for your data. Enter it to continue.',
       lgn_ced:'ID number', lgn_ced_ph:'Your ID number',
@@ -12119,6 +12205,7 @@ const I18N = {
       adm_doc:'How the app works inside',
       adm_doc_d:'The logic behind every decision, explained. The tables are generated from the values the app actually uses, so they cannot go out of date.',
       adm_abrir_doc:'Open documentation', adm_salir:'Sign out of administrator',
+      adm_salir_d:'Removes administrator access from this phone',
       adm_fab_personas:'See the person’s app', adm_hoja_t:'The person’s app',
       dapp_titulo:'How the app looks to the person', dapp_aviso:'Demo: the buttons do not record or send anything.',
       dapp_salir:'Exit the demo', dapp_toque:'This is a demo: this button does not record or send anything.',
@@ -12127,7 +12214,6 @@ const I18N = {
       hlp_demo_app:'This is the home screen that people who log their cycle see on their phone, built from the same pieces as the app. Picking another sector changes the button names, their icons and when each test is taken. <b>Nothing you tap here is recorded or sent</b>, and no company\'s sector changes: that is done in «Set up this company».',
       adm_atajos_lead:'Open the home app as one of these people, using your administrator session. Their password is not required.',
       adm_entrar_como:'Sign in as {nombre}',
-      adm_atajo_otra:'You are currently signed in as {nombre}. Sign out first, then tap the shortcut again.',
       adm_atajo_entrando:'Signing in as {nombre}…',
       pie_sms:'Fatigue Management SMS & EVA Virtual AI',
       pvt_resultado:'Result', listo:'Done', recomendado:'(recommended)', editar:'Edit',
@@ -12249,7 +12335,8 @@ const I18N = {
       ts_guardado_disp:'Saved on this device',
       pg_olvidar:'Sign out on this device',
       pg_olvidar_confirmar:'This will remove access to the company dashboard on this device. You will need to enter the password next time. Continue?',
-      pg_olvidar_confirmar_adm:'This will remove from this device the access to this company\'s dashboards and the administrator access too. You will need to enter the passwords next time. Continue?',
+      pg_olvidar_confirmar_emp:'This will sign out of the {empresas} dashboard on this device. You will need to enter the password next time. Continue?',
+      pg_olvidar_sigue_adm:'The administrator session stays open. You close it with «Sign out of administrator».',
       pg_olvidado:'Signed out on this device',
       ts_recordar_sin_red:'You need a connection to remember this device. Please try again.',
       ts_recordar_error:'This device could not be remembered. You can try again next time.',
@@ -13903,6 +13990,7 @@ const ERR_MOTIVO = {
   sin_codigo:'err_m_sin_codigo',   // P394a · `credencial_crear` y `tiene_clave` en una empresa sin código de registro
   crear_clave:'err_m_crear_clave',   // P394b · `empleado` desde `claveExigidaDesde`, a quien está en una nómina sin contraseña
   ya_tiene:'err_m_ya_tiene', necesita_clave:'err_m_necesita_clave', clave_reiniciada:'err_m_clave_reiniciada',
+  sesiones_no_cerradas:'err_m_sesiones_no_cerradas',   // T3 (P441) · GS de K06 · `accesos_admin_set`: la contraseña cambió y no se cerraron todas las sesiones
   clave_debil:'err_m_clave_debil', sin_credencial:'err_m_sin_credencial', falta_cedula:'err_m_falta_cedula',
   cedula_mal:'err_m_cedula_mal', no_en_nomina:'err_m_no_en_nomina', sin_nomina:'err_m_sin_nomina',
   no_esta:'err_m_no_esta', sin_persona:'err_m_sin_persona', ocupado:'err_m_ocupado',
@@ -13917,9 +14005,18 @@ const ERR_MOTIVO = {
   nivel_sin_efecto:'err_m_nivel_sin_efecto',
   /* P425 · GS 2026-12-25.1 · los relojes (`relojesPersona_`, `accionReloj*`). Con nombre propio: `marca` a secas chocaría con la de la empresa. */
   reloj_demo:'err_m_reloj_demo', relojes_apagados:'err_m_relojes_apagados', reloj_marca:'err_m_reloj_marca',
-  reloj_sin_consentimiento:'err_m_reloj_sin_consentimiento', relojes_no_responde:'err_m_relojes_no_responde',
-  reloj_atajo:'err_m_reloj_atajo'   // P427 · GS 2026-12-27.2 · con «Entrar como…» el reloj de la persona no se ve ni se maneja
+  reloj_sin_consentimiento:'err_m_reloj_sin_consentimiento', relojes_no_responde:'err_m_relojes_no_responde'
+  // K08 · `reloj_atajo` se fue con K06: el atajo ve y maneja lo del reloj (`relojesPersona_`)
 };
+/* 🔒 K08 · §8.6 · D7 · EL FRENO EN LAS PUERTAS DE ENTRAR. Desde K06 el servidor contesta `frenado` cuando corta por intentos, también
+   con la contraseña buena (antes decía «incorrecta»). El freno es por teléfono y por cuenta (`accFrenado`), así que en otro teléfono con
+   la sesión abierta se puede seguir: es lo que dice el texto largo, en los dos idiomas. Hace falta acá y no en `ERR_MOTIVO`: en español
+   gana el texto del servidor (`tError`), que es el corto. Las otras salidas de `frenado` (el reloj, crear la contraseña) siguen con
+   `tError`: ahí no hay otro teléfono que valga. La usan `lgnEntrar`, `portalLoginAdmin`, `admEntrar`, `portalLoginSupervisor` y
+   `portalAutoLoginSupervisor`. */
+function tErrorEntrar(d){
+  return (d && !d.ok && d.motivo === 'frenado') ? t('err_m_frenado_entrar') : tError(d);
+}
 function tError(msg){
   /* Si viene la respuesta entera, trae un motivo conocido Y la app NO está en español, gana el
      motivo. En español no: el texto del servidor dice cuál de los diez casos de `solo_lectura` es,
@@ -14184,7 +14281,16 @@ function empresaPerfilCargar(empresa){
 function sectorRefrescar(){
   const p = getProfile();
   if (!p || !p.empresa) return;
+  /* 🔒 T3 (P441) · K07 §9.6 · LA RESPUESTA ES DE QUIEN LA PIDIÓ, la familia de H1 (`personaSigue`). El arranque pide la empresa de la
+     persona del teléfono; si mientras viaja entra otra —el login, el alta, «Entrar como…»—, la respuesta llegaba con el perfil nuevo
+     puesto y `setProfile` le ponía el sector de la empresa ANTERIOR a quien entró (medido: Luis, de otra empresa, quedaba con «planta»
+     de Helitec y la terminología repintada). Sin cédula no se compara: un perfil así no tiene «persona anterior» (`cambiarDePersona`).
+     ⚠️ LO QUE ESTO NO CIERRA: `empresaPerfilCargar` ya escribió `K_EMPRESA_PERFIL` y `K_SECTOR` en su propio `.then`, antes que éste, y
+     no se toca (la pantalla de recuperar la usa con la empresa de quien todavía no tiene perfil). Si la empresa de quien entró no tiene
+     sector cargado, su perfil queda sin sector y `sectorActual()` lee ese `K_SECTOR` ajeno (T3-integracion.md, paso 2). */
+  const ced = p.cedula;
   empresaPerfilCargar(p.empresa).then(perfil => {
+    if (ced && !personaSigue(ced)) return;
     if (!perfil || !perfil.sector) return;
     const actual = getProfile() || {};
     if (actual.sector === perfil.sector) return;
@@ -14773,6 +14879,13 @@ async function sincronizarRegistro(perfil){
     fetchConReloj(SHEETS_DASHBOARD_URL, { method:'POST', body: JSON.stringify(payload) })
       .then(r => r.json())
       .then(d => {
+        /* 🔒 T3 (P441) · K07 §9.6 · LA RESPUESTA ES DE QUIEN LA PIDIÓ (`personaSigue`). El arranque manda el registro de la persona del
+           teléfono; si mientras viaja entra otra, un `no_en_nomina` de la anterior le mostraba a quien entró «Tu cédula todavía no está en
+           la nómina…» y le dejaba en «Tus tareas» un aviso con la cédula de la otra, que su propio registro no saca nunca
+           (`notifLocalQuitar('nomina_' + su cédula)`). Y un `ok` guardaba la firma de la anterior en la clave de la nueva. Los cuatro
+           llamadores guardan este mismo perfil justo antes de llamar (`setProfile(x); sincronizarRegistro(x)`, o el del arranque): para
+           la misma persona no cambia nada. Si se descarta, no se guarda la firma, y el próximo arranque de esa persona lo reintenta. */
+        if (!personaSigue(perfil.cedula)) return;
         if (d && d.ok){
           try { localStorage.setItem(K_REG_SIG, sig); } catch(e){}
           try { notifLocalQuitar('nomina_' + perfil.cedula); } catch(e){}   // P187 · ya está en la nómina: el aviso se va
@@ -16051,14 +16164,16 @@ function pvtSend(m){
      `?relojes=volver`; en un iPhone puede quedarse en Safari, así que también se comprueba al volver al frente (`relojAlVolver`).
    · `wearable_estado` le pregunta a Junction qué quedó conectado: al volver del fabricante y después de desconectar.
    · `wearable_desvincular`.
-   Todo es de la persona: con «Entrar como…» el servidor no da nada (`reloj_atajo`), ni para ver ni para conectar, y acá no queda
-   nada de ella guardado (`relojOlvidarPorAtajo`).
+   Todo es de la persona. Con «Entrar como…» (K06 · P438, decisión de Franco del 2026-12-28: «que no pida nada») el servidor le da al
+   atajo lo mismo que a la sesión propia, sin la contraseña de la persona, y mira la baja (`relojesPersona_`). Lo que se trae con el atajo
+   queda marcado (`delAtajo`, y `atajo` en lo guardado), y se olvida cuando esa sesión deja de valer (`relojAtajoCortado`,
+   `relojAtajoVigente`, K08).
    R16 · el estado es un `var` sin asignar y todo lo demás función declarada: `paintProfile` y `aplicarIdioma` llaman a `relojIniPintar`
    desde el arranque, que corre más arriba de donde se ejecuta esta parte del archivo. */
 var RELOJ;
 function relojSt(){
   if (!RELOJ) RELOJ = { cedula:'', empresa:'', datos:null, enVuelo:null, gen:0, desc:0, pedidoEn:0, intentoEn:0,
-                        motivo:'', aviso:'', paso:'', marca:'', ocupado:false, iniAbierto:false, iniFirma:'', arrancado:false, atajoTok:'' };
+                        motivo:'', aviso:'', paso:'', marca:'', ocupado:false, iniAbierto:false, iniFirma:'', arrancado:false, delAtajo:false };
   return RELOJ;
 }
 /* Las claves, como funciones (R16): `sesionClavesBorrar` las borra al cerrar sesión. */
@@ -16119,22 +16234,25 @@ function relojCacheLeer(p){
     return o;
   } catch(e){ return null; }
 }
-function relojCacheGuardar(p, d){
+function relojCacheGuardar(p, d, delAtajo){
   const datos = Object.assign({}, d); delete datos.noches; delete datos.ok;   // `dias` ya tiene lo que se pinta
-  try { localStorage.setItem(relojKCache(), JSON.stringify({ cedula: relojCed(p), empresa: p.empresa, en: Date.now(), datos: datos })); } catch(e){}
+  const o = { cedula: relojCed(p), empresa: p.empresa, en: Date.now(), datos: datos };
+  if (delAtajo) o.atajo = 1;   // K08 · lo trajo la sesión de «Entrar como…»: se olvida cuando esa sesión ya no está (`relojAtajoVigente`)
+  try { localStorage.setItem(relojKCache(), JSON.stringify(o)); } catch(e){}
 }
 /* Lo que se pinta para esta persona: lo de memoria si es suyo; si no, lo guardado. Nunca lo de otra persona del mismo teléfono. */
 function relojDatosDe(p){
   const st = relojSt();
   if (!p) return null;
-  relojAtajoAlDia(p);
+  relojAtajoVigente(p);
   if (st.datos && relojEsSuyo(p, st.cedula, st.empresa)) return st.datos;
   if (st.cedula && !relojEsSuyo(p, st.cedula, st.empresa)){   // cambió la persona: se olvida lo de la anterior
     st.datos = null; st.motivo = ''; st.aviso = ''; st.paso = ''; st.marca = ''; st.pedidoEn = 0; st.intentoEn = 0; st.cedula = ''; st.empresa = '';
+    st.delAtajo = false;
     st.iniAbierto = false;   // F144a · el bloque del inicio vuelve cerrado para la persona nueva
   }
   const c = relojCacheLeer(p);
-  if (c){ st.datos = c.datos; st.cedula = relojCed(p); st.empresa = p.empresa; return st.datos; }
+  if (c){ st.datos = c.datos; st.cedula = relojCed(p); st.empresa = p.empresa; st.delAtajo = !!c.atajo; return st.datos; }
   return null;
 }
 
@@ -16191,34 +16309,50 @@ function relojRecibir(d, p){
   if (!p) return;
   st.aviso = '';
   if (!d || !d.ok){
-    if (d && d.motivo === 'reloj_atajo'){ relojOlvidarPorAtajo(); return; }
     st.motivo = (d && d.motivo) ? String(d.motivo) : 'error';
     if (st.motivo !== 'necesita_clave' && st.motivo !== 'reloj_demo') st.aviso = d ? tError(d) : t('rlj_error_carga');
+    relojAtajoCortado(d, p);
     return;
   }
   st.motivo = '';
-  st.cedula = relojCed(p); st.empresa = p.empresa; st.datos = d; st.pedidoEn = Date.now();
-  relojCacheGuardar(p, d);
+  const delAtajo = sesPersonaEsAtajo(p);
+  st.cedula = relojCed(p); st.empresa = p.empresa; st.datos = d; st.pedidoEn = Date.now(); st.delAtajo = delAtajo;
+  relojCacheGuardar(p, d, delAtajo);
 }
-/* «Entrar como…»: el servidor contesta `reloj_atajo` a las cuatro acciones (`relojesPersona_`). Lo del reloj es de la persona, así que
-   no queda nada suyo en este teléfono, ni en memoria ni guardado: tampoco lo que se trajo antes con su propia sesión. */
-function relojOlvidarPorAtajo(){
+/* K08 · lo del reloj que se trajo con «Entrar como…» es de la persona y se vio por el atajo: cuando el atajo deja de valer, no queda en
+   este teléfono, ni en memoria ni guardado. El motivo y el aviso los deja quien llama: la hoja dice por qué. La persona queda anotada
+   (`cedula`, `empresa`) para que otra persona en la misma pestaña empiece de cero (`relojDatosDe`). */
+function relojOlvidar(p){
   const st = relojSt();
-  st.motivo = 'reloj_atajo'; st.aviso = ''; st.paso = ''; st.marca = ''; st.datos = null; st.cedula = ''; st.empresa = ''; st.pedidoEn = 0;
-  st.atajoTok = String(sesPersonaToken(relojPerfil()) || '');   // H5 · de qué sesión es (`relojAtajoAlDia`)
+  st.datos = null; st.delAtajo = false; st.pedidoEn = 0; st.paso = ''; st.marca = '';
+  st.cedula = relojCed(p); st.empresa = (p && p.empresa) || '';
   try { localStorage.removeItem(relojKCache()); } catch(e){}
   relojPendBorrar();
 }
-/* H5 (verificador de P427) · `reloj_atajo` es de la SESIÓN que lo recibió, no de la persona: si en esta pestaña se entra después con otra
-   sesión (la persona con su contraseña, u otra persona) sin recargar, se olvida, y el freno de un pedido por minuto vuelve a cero. Antes
-   el bloque del inicio quedaba escondido hasta un minuto para quien sí estaba en su sesión.
-   ⚠️ Sólo si hay una sesión ANOTADA (`relojOlvidarPorAtajo`) y es otra. Sin anotar no hay con qué comparar: soltar el freno ahí arma un
-   bucle (se olvida, se pide, el servidor contesta `reloj_atajo` por el camino genérico de `relojCargar`, se olvida…). Lo encontró el
-   sabotaje `atajo-olvido`: la pestaña quedó al 99 % pidiendo sin parar. */
-function relojAtajoAlDia(p){
+/* K06 · `relojesPersona_` le contesta `necesita_clave` al atajo cuando la tarea lo cerró (`accesos_admin_set`), y `baja` cuando la persona
+   está de baja (la persona misma sí ve lo suyo de baja: `accionRelojMisDatos` le pasa `aunDeBaja`). A la sesión propia, un `necesita_clave`
+   no le borra nada: es su token que venció, y lo suyo sigue siendo suyo. */
+function relojAtajoCortado(d, p){
+  const st = relojSt(), m = d && d.motivo;
+  if ((m !== 'necesita_clave' && m !== 'baja') || !(st.delAtajo || sesPersonaEsAtajo(p))) return false;
+  relojOlvidar(p);
+  return true;
+}
+/* K08 · el corte también lo puede ver otro primero: `misSincronizar` y `portalEmpleadoPideClave` borran la sesión al recibir
+   `necesita_clave`, y sin sesión el reloj ya no pregunta (`relojCargar`). Lo que vino del atajo se olvida en cuanto la sesión guardada deja
+   de ser la del atajo: borrada, o cambiada por la propia (que vuelve a pedir enseguida, sin esperar el minuto del freno).
+   ⚠️ Sin bucle: sólo actúa si hay algo del atajo (`delAtajo` o `atajo` en lo guardado), y después de olvidar ya no hay. */
+function relojAtajoVigente(p){
   const st = relojSt();
-  if (st.motivo !== 'reloj_atajo' || !st.atajoTok || String(sesPersonaToken(p) || '') === String(st.atajoTok)) return;
-  st.motivo = ''; st.atajoTok = ''; st.intentoEn = 0;
+  let del = st.delAtajo;
+  if (!del){ try { const o = JSON.parse(localStorage.getItem(relojKCache())); del = !!(o && o.atajo); } catch(e){} }
+  /* 🔒 K08 · verificación (K08-V5) · y lo que haya en un teléfono que entró como la persona por «Entrar como…» (`atajoPersonaAnotada`), aunque
+     se haya traído sin la marca: la sesión del atajo de la 7.88 y la 7.89 no llevaba `origen`, y si `misSincronizar` veía el corte antes
+     que el reloj, quedaba. Sólo si hay algo: después de olvidar ya no hay, y no vuelve a actuar. */
+  if (!del && atajoPersonaAnotada(p && p.cedula)){ try { const o = JSON.parse(localStorage.getItem(relojKCache())); del = !!(st.datos || (o && o.datos)); } catch(e){} }
+  if (!del || sesPersonaEsAtajo(p)) return;
+  relojOlvidar(p);
+  st.intentoEn = 0;
 }
 /* El inicio pide solo cuando hace falta: la primera vez de esta persona, o pasada la hora de la pasada del servidor. */
 function relojCargarSiHaceFalta(){
@@ -16320,12 +16454,16 @@ function relojIniPintar(){
   if (!sec) return;
   const st = relojSt(), p = relojPerfil();
   const datos = (p && !relojEsDemo(p)) ? relojDatosDe(p) : null;
-  const oculto = !p || relojEsDemo(p) || st.motivo === 'reloj_demo' || st.motivo === 'relojes_apagados' || st.motivo === 'reloj_atajo'
-                 || (datos && datos.disponible === false);
+  /* 🔒 K08 · verificación (K08-V4) · TAMPOCO INVITA A «CONECTA TU RELOJ» DONDE NO SE PUEDE: de baja (la hoja dice por qué), ni en el
+     teléfono que entró como la persona por «Entrar como…» (`clvCrearAcaNo`) cuando esa sesión ya no está o ya no vale, después de
+     olvidar lo que trajo (`relojAtajoCortado`, `relojAtajoVigente`). Conectar un reloj es de la persona, desde su teléfono. */
+  const oculto = !p || relojEsDemo(p) || st.motivo === 'reloj_demo' || st.motivo === 'relojes_apagados'
+                 || (datos && datos.disponible === false)
+                 || st.motivo === 'baja' || (!datos && clvCrearAcaNo(p) && (st.motivo === 'necesita_clave' || !sesPersonaToken(p)));
   if (oculto){
     if (!sec.hidden || sec.innerHTML){ sec.hidden = true; sec.innerHTML = ''; st.iniFirma = ''; }
-    /* Escondido no es quieto: si la persona entra con su contraseña donde estuvo el atajo, o se encienden los relojes, el próximo
-       pedido lo destapa. `relojCargarSiHaceFalta` ya frena cuántos (uno por minuto; con datos frescos, ninguno). */
+    /* Escondido no es quieto: si se encienden los relojes, el próximo pedido lo destapa. `relojCargarSiHaceFalta` ya frena cuántos (uno
+       por minuto; con datos frescos, ninguno). */
     if (p && !relojEsDemo(p)) relojCargarSiHaceFalta();
     return;
   }
@@ -16417,17 +16555,13 @@ function relojPintar(){
   let h = dashHelp(t('rlj_ayuda'));
   if (!p){ cont.innerHTML = h + '<div class="rlj-aviso">' + esc(t('rlj_sin_perfil')) + '</div>'; return; }
   if (relojEsDemo(p) || st.motivo === 'reloj_demo'){ cont.innerHTML = h + '<div class="rlj-aviso">' + esc(t('err_m_reloj_demo')) + '</div>'; return; }
-  relojAtajoAlDia(p);
-  if (st.motivo === 'reloj_atajo'){
-    /* Verificador de P427, 2ª pasada, hallazgo 2 · con el aviso solo no había salida: quien entró con «Entrar como…» (hoy, Franco y Rafael,
-       entrando como ellos mismos) necesita su sesión propia. Es la misma salida que `necesita_clave`: `relojEntrar` abre el login con su
-       cédula y, al entrar, vuelve acá. No se ofrece CREAR la contraseña: desde el atajo sería el administrador poniéndosela a la persona
-       (lo mismo dice el servidor, p427-relojes-servidor «hacia alguien SIN contraseña»). */
-    cont.innerHTML = h + '<div class="rlj-aviso">' + esc(t('err_m_reloj_atajo'))
-      + '<div><button type="button" class="rlj-btn-sec" onclick="relojEntrar()">' + esc(t('rlj_clave_entrar')) + '</button></div></div>';
+  const datos = relojDatosDe(p);
+  if (st.motivo === 'baja'){
+    /* K08 · «Entrar como…» hacia alguien de baja: el servidor no le da lo del reloj al atajo (`relojesPersona_`) y lo de antes ya se olvidó
+       (`relojAtajoCortado`). Sin la lista de marcas: conectar también contestaría `baja`. */
+    cont.innerHTML = h + '<div class="rlj-aviso">' + esc(st.aviso || t('err_m_baja')) + '</div>';
     return;
   }
-  const datos = relojDatosDe(p);
   if (st.motivo === 'relojes_apagados' || (datos && datos.disponible === false)){
     cont.innerHTML = h + '<div class="rlj-aviso">' + esc(t('err_m_relojes_apagados')) + '</div>'; return;
   }
@@ -16441,6 +16575,11 @@ function relojPintar(){
   }
   if (st.motivo === 'necesita_clave'){
     const tiene = !!(tieneClaveGuardada(p.cedula) || sesPersonaGuardada());
+    /* 🔒 K08 · verificación (K08-V2, PRIV-2) · EN EL TELÉFONO QUE ENTRÓ COMO LA PERSONA, SIN SU SESIÓN, NO SE OFRECE CREARLA. Cuando el atajo
+       se corta, `misSincronizar` borra la sesión, y lo que quedaba era «Crear mi contraseña» (`relojEntrar` → `miClaveTocar`): el
+       administrador la habría creado por ella o, si ya tenía, recibido `ya_tiene` y un login que no pasa. Se dice cómo volver, sin la
+       lista de marcas: conectar también contestaría `necesita_clave`. Con la sesión guardada (`tiene`) sigue «Entrar con mi contraseña». */
+    if (!tiene && clvCrearAcaNo(p)){ cont.innerHTML = h + '<div class="rlj-aviso">' + esc(t('rlj_clave_atajo_t')) + '</div>'; return; }
     h += '<div class="rlj-aviso">' + esc(t(tiene ? 'rlj_clave_t' : 'rlj_clave_crear_t'))
        + '<div><button type="button" class="rlj-btn-sec" onclick="relojEntrar()">' + esc(t(tiene ? 'rlj_clave_entrar' : 'rlj_clave_crear')) + '</button></div></div>';
   }
@@ -16552,8 +16691,8 @@ function relojAceptar(btn){
 function relojFallo(d){
   const st = relojSt();
   st.paso = '';
-  if (d && d.motivo === 'necesita_clave') st.motivo = 'necesita_clave';
-  else if (d && d.motivo === 'reloj_atajo') relojOlvidarPorAtajo();
+  if (d && d.motivo === 'necesita_clave'){ st.motivo = 'necesita_clave'; relojAtajoCortado(d, relojPerfil()); }
+  else if (d && d.motivo === 'baja' && relojAtajoCortado(d, relojPerfil())){ st.motivo = 'baja'; st.aviso = tError(d); }
   else if (d && (d.motivo === 'reloj_demo' || d.motivo === 'relojes_apagados')) st.motivo = d.motivo;
   else st.aviso = d ? tError(d) : t('err_generico');
   relojPintarTodo();
@@ -17981,12 +18120,18 @@ function cicloMiHistorialTodo(btn, intento){
      vuelo, `misSincronizar` devuelve `false` sin preguntar nada, y el motivo de la anterior (un `crear_clave` ya resuelto) cortaba el
      reintento con un aviso falso. */
   _misUltimoMotivo = '';
+  const ced = (getProfile() || {}).cedula;   // 🔒 K07 · H1 · de quién sale ESTE pedido (lo mira el `.then`)
   misSincronizar(400).then(ok => {
     /* ⚠️ P174 · `misSincronizar` devuelve `false` TAMBIÉN cuando ya hay una sincronización en curso
        —la del arranque— y eso no es un fallo de red. Quien tocaba «Ver todo el historial» en los
        primeros segundos leía «no hay conexión, intenta de nuevo» con conexión perfecta, y encima se
        perdía el pedido de los 400 días. Se distingue mirando la conexión de verdad. */
     if (!ok){
+      /* 🔒 K07 · H1 · SI EN LA ESPERA ENTRÓ OTRA PERSONA, NO SE REINTENTA. `misSincronizar` descarta lo que llega para la anterior
+         (`personaSigue`) y devuelve `false`, que acá se leía «hay otra en vuelo»: arrancaba el reintento de P187 —25 veces en 30 s— para
+         quien ya no está, con la recarga en espera. Sin cédula (un perfil de antes de que fuera obligatoria) sigue como siempre:
+         `misPedirCedula` se la pone en el medio, y no es otra persona. */
+      if (ced && !personaSigue(ced)){ btnSpin(btn, false); _cicloHistDias = 0; return; }
       /* ⚠️ P394b · VERIFICADOR, HALLAZGO 5 · LO QUE EL SERVIDOR YA CONTESTÓ NO SE REINTENTA. Con `crear_clave`, esto pedía 26 veces en 32 s
          y terminaba en un error genérico. Las tres respuestas de la contraseña no cambian esperando: la persona tiene que hacer algo
          (crearla, escribirla, elegir una nueva), y la sincronización ya le abrió esa pantalla. */
@@ -18367,6 +18512,7 @@ function misSincronizar(dias){
     .then(d => {
       _misSincronizando = false;
       try { iniSyncPintar(false); } catch(e){}   // P190
+      if (!personaSigue(p.cedula)) return false;   // 🔒 K07 · H1: salió para otra persona (`personaSigue`), y su `necesita_clave` tampoco es de ésta
       /* ⚠️ A3 (2026-09-03): un fallo acá NO puede ser mudo. Verificado contra producción: el
          servidor responde `falta_cedula` a toda app que no la mande, y esta línea la descartaba en
          silencio — la persona veía su pantalla sin actualizarse y nada le decía por qué. Los datos
@@ -18385,6 +18531,7 @@ function misSincronizar(dias){
          que el próximo arranque mande un token muerto y vuelva a caer acá. */
       if (d && !d.ok && d.motivo === 'necesita_clave'){
         try { localStorage.removeItem(K_SES_PERSONA); } catch(e){}
+        try { relojIniPintar(); } catch(e){}   // K08 · lo del reloj traído con «Entrar como…» se va con su sesión (`relojAtajoVigente`), también del inicio
         try { if (!document.getElementById('loginOv').classList.contains('show')) lgnAbrir(); } catch(e){}
       }
       // P174 · se la reiniciaron: no es un login, es elegir una nueva.
@@ -19838,7 +19985,7 @@ function mostrarVista(v, desdeAtras){
   document.getElementById('bnMas').classList.toggle('active', v === 'mas');
   // El estado de la contraseña y el del acceso al panel se releen al entrar: los dos pueden haber
   // cambiado desde otra pantalla (P100: la nómina puede haber quitado el rol en el refresco).
-  if (v === 'mas'){ navPush(); try { miClavePintar(); } catch(e){} try { miRolPintar(); } catch(e){} try { avisosPintar(); } catch(e){} }   // P194 · el bloque de avisos
+  if (v === 'mas'){ navPush(); try { miClavePintar(); } catch(e){} try { miRolPintar(); } catch(e){} try { avisosPintar(); } catch(e){} try { masSalidasPintar(); } catch(e){} }   // P194 · el bloque de avisos
   window.scrollTo({ top: 0, behavior: 'auto' });
 }
 function marcarStatsActivo(on){
@@ -20218,6 +20365,7 @@ function silvaAtras(){
   if (visible('tareasOv')){ tareasCerrar(); return true; }
   if (visible('relojOv')){ relojCerrar(); return true; }             // P427 · «Sueño y descanso»
   if (visible('misDatosOv')){ misDatosCerrar(); return true; }        // P171 · la ficha de sólo lectura
+  if (visible('salidaOv')){ salidaCerrar(); return true; }            // K07 · la hoja de «Cerrar sesión»
   if (visible('demoVistasOv')){ demoVistasCerrar(); return true; }    // P171 · la hoja del ojo de la demostración
   if (visible('demoClaveOv')){ demoClaveCerrar(); return true; }      // P171 · la clave de la demostración, sobre el splash
   /* P187 · `loginOv` y `claveOv` subieron al principio de la lista (ver arriba) */
@@ -20860,6 +21008,7 @@ function nominaSoyYo(){
      `login` (P118), así que acá no se guarda nada: si toca «Ahora no» vuelve a esta pantalla. */
   if (q.tieneClave){ tieneClaveMarcar(true, NOM.cedula); lgnAbrir(null, NOM.empresa, NOM.cedula); return; }   // P174 · la marca es de ESA cédula, no del teléfono
   if (q && q.tieneClave === false){ tieneClaveMarcar(false, NOM.cedula); }   // P174 · y el servidor también puede decir que no
+  const _cambio = cambiarDePersona(q.cedula || NOM.cedula);   // 🔒 K07 · otra cédula: ver `nominaConfirmar`
   const prev = getProfile() || {};
   altaRecordarPerfil();
 
@@ -20871,6 +21020,7 @@ function nominaSoyYo(){
   try { sectorRecordar(q.sector || ''); } catch(e){}
   try { if (NOM.perfil) empresaPerfilGuardar(NOM.perfil); } catch(e){}
   try { altaProgresoLimpiar(); } catch(e){}
+  if (_cambio){ personaLlegar('datos', '', true, true); return; }   // K07 · ver `nominaConfirmar`
 
   /* ⚠️ AUDITORÍA · ACÁ ESTABA EL DEFECTO: se guardaba `NOM.codigoSup` y NADIE lo leía nunca. Y
      aunque se hubiera leído ya era tarde: el único pedido del flujo corre en la pantalla anterior.
@@ -21029,6 +21179,10 @@ function nominaConfirmar(){
       }
       if (!d || !d.ok || !d.perfil){ err.textContent = (d && (d.error || d.motivo)) ? tError(d) : t('nom_no_confirmo'); return; }
       const q = d.perfil;
+      /* 🔒 K07 · P438 · OTRA CÉDULA EN EL ALTA: la persona anterior se va antes de escribir nada (`cambiarDePersona`), y el formulario
+         abre con lo de la nómina sobre un perfil vacío: sin esto mostraba el teléfono, el correo y la edad de la otra persona. Sin
+         confirmación (diseño de P441, §8.3): quien llega acá eligió «Ingresar con otra persona» y escribió su cédula. */
+      const _cambio = cambiarDePersona(q.cedula || ced);
       /* Se guarda como perfil y se abre el formulario YA COMPLETO. Ese formulario es el único
          lugar que valida y que sincroniza con `Registrados Fatiga` (saveProfile): pasar por él
          evita duplicar esa lógica acá y deja que la persona corrija un dato mal cargado. */
@@ -21053,6 +21207,7 @@ function nominaConfirmar(){
          puede decir "Nómina de X" con su color, y `sectorRefrescar()` tiene de dónde partir. */
       if (NOM.perfil) empresaPerfilGuardar(NOM.perfil);
       altaProgresoLimpiar();   // el alta terminó: no queda código ni paso a medio hacer guardado
+      if (_cambio){ personaLlegar('datos', 'ts_datos_encontrados', true, true); return; }   // K07 · el formulario, después de recargar
       nominaCerrar(); navConsumir();   // P192 · el formulario reusa la entrada de la nómina
       openSetup(false);
       aplicarIdioma();      // el sector cambió: repinta con la terminología que le corresponde
@@ -22129,12 +22284,22 @@ function openPortal(){
   openPortalGate();
 }
 /* ⚠️ Q4c · Sólo se ofrece olvidar si hay algo guardado. Un botón de "cerrar sesión" permanente en
-   la puerta de entrada confunde a quien nunca guardó nada: parece que hay una sesión abierta. */
+   la puerta de entrada confunde a quien nunca guardó nada: parece que hay una sesión abierta.
+   🔒 K08 · D9 · Y SÓLO UN PANEL: la sesión de administrador ya no la cierra este botón (`portalOlvidarDispositivo`), sino los suyos. */
 function portalPintarOlvidar(){
   const cont = document.getElementById('portalOlvidar');
   if (!cont) return;
-  const hay = !!((dashGetCreds() || {}).usuario || (dashGetCredsMed() || {}).usuario || (dashGetCredsHseq() || {}).usuario || (dashGetCredsAdm() || {}).usuario);   // P177 · y la del admin
-  cont.style.display = hay ? '' : 'none';
+  cont.style.display = portalOlvidarEmpresas().length ? '' : 'none';
+}
+/* Las cuentas de empresa de los paneles guardados en este teléfono (supervisor, servicio médico, Dirección), sin repetir: es lo que
+   cierra «Cerrar sesión en este dispositivo» y lo que nombra su aviso (D9). */
+function portalOlvidarEmpresas(){
+  const out = [], vistas = {};
+  [dashGetCreds(), dashGetCredsMed(), dashGetCredsHseq()].forEach(c => {
+    const u = String((c && c.usuario) || '').trim(), k = dashNorm(u);
+    if (u && !vistas[k]){ vistas[k] = 1; out.push(u); }
+  });
+  return out;
 }
 
 /* Retira las credenciales de empresa de ESTE dispositivo. Es el equivalente de "Cerrar sesión" para
@@ -22162,21 +22327,24 @@ function portalOlvidarDispositivo(btn){
   if (pend > 0 && confirm(msgOlv)){
     try { gestPush(true); bitPush(true); casosOdooPush(true); } catch(e){}
   }
-  /* P422 · verificador, H2 · cada botón dice lo que cierra: si hay una sesión de administrador guardada, también se va (es la salida de la
-     portada, donde entra el administrador), y el aviso de siempre decía sólo «el acceso al panel de esta empresa». */
-  if (!confirm(t(dashGetCredsAdm() ? 'pg_olvidar_confirmar_adm' : 'pg_olvidar_confirmar'))) return;
+  /* P422 · verificador, H2 · cada botón dice lo que cierra. 🔒 K08 · D9 (decisión de Franco, 2026-12-29: F147a, «en administrador me
+     pide contraseña nuevamente, cuando ya lo puse») · cierra sólo los paneles guardados y nombra sus empresas; la sesión de
+     administrador se cierra con su propio botón, y si la hay, el aviso dice que sigue. Antes cerraba también la del administrador, y
+     para olvidar un panel había que volver a escribir la contraseña de administrador. */
+  const _emp = portalOlvidarEmpresas();
+  const _nombres = _emp.length <= 1 ? _emp.join('') : _emp.slice(0, -1).join(', ') + t('rlj_y') + _emp[_emp.length - 1];   // «y» / «and»
+  let _msg = _nombres ? t('pg_olvidar_confirmar_emp', { empresas: _nombres }) : t('pg_olvidar_confirmar');
+  if (admSesionGuardada()) _msg += '\n\n' + t('pg_olvidar_sigue_adm');
+  if (!confirm(_msg)) return;
   if (btn) btnSpin(btn, true, t('guardando'));
   /* Se avisa al servidor, pero el borrado local NO espera la respuesta ni depende de ella: si no
      hay señal, la persona igual tiene que poder sacar su sesión de un teléfono prestado. El token
      queda vivo del lado del servidor hasta que alguien lo cierre, y eso es preferible a dejarlo
      además en el dispositivo. */
-  try { sesionAvisarCierre([K_DASH_CREDS, K_DASH_CREDS_MED, K_DASH_CREDS_HSEQ, K_DASH_CREDS_ADM]); } catch(e){}   // P422 · las que borra
+  try { sesionAvisarCierre([K_DASH_CREDS, K_DASH_CREDS_MED, K_DASH_CREDS_HSEQ]); } catch(e){}   // P422 · las que borra · K08 · D9: sin la de administrador
   try { localStorage.removeItem(K_DASH_CREDS); } catch(e){}
   try { localStorage.removeItem(K_DASH_CREDS_MED); } catch(e){}
   try { localStorage.removeItem(K_DASH_CREDS_HSEQ); } catch(e){}   // P177 · también la de Dirección
-  const _habiaAdm = !!dashGetCredsAdm();                             // P423 · H4 · lo que el aviso de arriba nombró
-  try { localStorage.removeItem(K_DASH_CREDS_ADM); } catch(e){}    // y la del administrador
-  if (_habiaAdm){ try { admOlvidarAca(); } catch(e){} }             // con lo demás que el teléfono guarda de él
   /* ⚠️ EL ANCLA NO SE BORRA ACÁ, y la primera versión de P209 sí lo hacía. Esta función declara que
      «NO toca el perfil de empleado ni los registros pendientes», y `K_GESTIONES`/`K_BITACORA` se
      quedan: borrar sólo el PUNTERO no protege nada —los datos siguen en el teléfono— y en cambio
@@ -22403,6 +22571,9 @@ function portalAutoLoginSupervisor(c, credKey, opc){   // `opc`: sólo para el a
        tropiezo pasajero sacaba a la persona de su sesión y le pedía la contraseña, y desde P423 este pedido corre en cada apertura
        del teléfono del administrador. Ahora se avisa que no es la contraseña, con «Reintentar», y la sesión queda. Una respuesta
        vacía, ídem. El texto crudo de una excepción no se muestra: viene en inglés y puede traer el id de la planilla. */
+    /* 🔒 K08 · V4 del verificador de K06 · EL FRENO NO ES UN TROPIEZO DEL SERVIDOR NI LA CONTRASEÑA. Le llega a un teléfono que todavía
+       guarda la contraseña (el token no se frena): se dice eso (D7), con «Reintentar», y lo guardado queda. A los diez minutos, entra. */
+    if (d && !d.ok && d.motivo === 'frenado'){ dashMostrarError(tErrorEntrar(d), function(){ portalAutoLoginSupervisor(c, credKey, opc); }); return; }
     if (!d || (!d.ok && !errEsCredencial(d))){ dashMostrarError(t('err_d_fallo'), function(){ portalAutoLoginSupervisor(c, credKey, opc); }); return; }
     if (!d || !d.ok){                                    // sesión cerrada / contraseña cambiada → volver al gate
       /* ⚠️ Q4d · SE CONSERVA EL USUARIO. Antes se borraba la credencial entera, así que el gate se
@@ -22631,7 +22802,7 @@ function closePortal(todo){
      Si el perfil no está completo, cerrar este portal tiene que volver al splash — nunca dejar
      ver la app de detrás. Para quien sí es empleado y cierra sus propias estadísticas
      (perfilCompleto = true), este `if` no aplica y el cierre sigue exactamente como siempre. */
-  if (!perfilCompleto(getProfile())) splashMostrar();
+  if (!perfilCompleto(getProfile()) || enLaEntrada()) splashMostrar();   // K07 · en la entrada, `#app` está escondida
 }
 // Flecha "atrás": vuelve al SELECTOR (Personal/Supervisor/Servicio médico), distinto de la ✕
 // que cierra todo el panel. Sólo tiene sentido si hay selector al que volver — quien no es
@@ -23268,6 +23439,7 @@ function admSalir(){
   document.getElementById('admPanel').hidden = true;
   document.getElementById('admBox').hidden = false;
   document.getElementById('admPass').value = '';
+  try { masSalidasPintar(); } catch(e){}   // K07 · la fila de «Sesión» se va con la sesión
   showToast(t('ts_admin_cerrada'));
 }
 /* P387 · «Ver como…» sin credencial (`admAuth` devolvió `null`: la página se recargó, así que `ADM_PASS` —que vive
@@ -23324,6 +23496,16 @@ const K_REINGRESO = 'silva_fatiga_reingreso_v1';
    marca, quien no la creó vuelve por el código; quien sí, por el login. Se pone cuando se crea la
    contraseña, cuando se entra con ella, o cuando el servidor dice `tieneClave` en el «¿eres tú?». */
 const K_TIENE_CLAVE = 'silva_fatiga_tiene_clave_v1';
+/* 🔒 K07 · P438 · «ESTOY EN LA ENTRADA». La pone «Salir a la entrada»: el perfil y las sesiones siguen, y el arranque muestra la
+   entrada en vez del inicio. Es de la capa de la persona (`sesionClavesPersona`): si entra otra, se va con lo suyo. */
+const K_EN_ENTRADA = 'silva_fatiga_en_entrada_v1';
+/* K07 · el arranque de ESTA página salteó lo de la persona (sus tareas y su reloj) porque estaba en la entrada. Si la misma persona
+   entra después sin recargar (por la nómina o el login con su cédula), `avanzarAlta` lo corre. R16: la escribe el arranque, al final
+   del archivo; declarada sin valor, no pisa nada. */
+var _entradaSalteo;
+/* 🔒 K07 · a dónde sigue el arranque después de un cambio de persona o de «Entrar como…» (`personaLlegar`). Va en `sessionStorage`:
+   sobrevive a la recarga que lo dispara y a ninguna otra cosa (al cerrar la app se va solo). */
+const K_LLEGADA = 'silva_fatiga_llegada_v1';
 /* P172 · la persona está de baja en la nómina de su empresa (lo dijo `tareas_mias`). */
 const K_BAJA = 'silva_fatiga_baja_v1';
 function bajaMarcar(v){ try { if (v) localStorage.setItem(K_BAJA, '1'); else localStorage.removeItem(K_BAJA); } catch(e){} }
@@ -23365,6 +23547,30 @@ function tieneClaveGuardada(ced){
   if (!k) return false;
   return tieneClaveMapa()[k] === true;
 }
+/* 🔒 K08 · verificación (K08-V2, PRIV-1 y PRIV-2) · ESTA PERSONA ENTRÓ EN ESTE TELÉFONO POR «ENTRAR COMO…», y no entró después con su
+   contraseña. La marca de la sesión (`origen`, `sesPersonaEsAtajo`) se va con la sesión, y la sesión se borra ANTES de lo que sigue:
+   `misSincronizar` con `necesita_clave`, y `clvReiniciadaAtender`. Después de borrarla, el teléfono del administrador abría «Elige tu
+   contraseña» de la persona, y la elegía él (P427 H2). Ésta queda: la escribe sólo `lgnAplicarEntrada` —con `desdeAdmin` la anota; sin
+   él, la persona entró con la suya y la quita—, y se va con el perfil (está en `sesionClavesPersona`: entra otra cédula, «Cerrar
+   sesión», «Borrar este teléfono»). Por cédula, en dígitos. La clave es una función y no un `const` (R16): la leen `miClavePintar` y
+   `relojIniPintar`, que el arranque pinta antes de llegar acá. */
+function atajoKPersona(){ return 'silva_fatiga_atajo_persona_v1'; }
+function atajoPersonaMapa(){
+  try { const o = JSON.parse(localStorage.getItem(atajoKPersona())); return (o && typeof o === 'object') ? o : {}; }
+  catch(e){ return {}; }
+}
+function atajoPersonaMarcar(v, ced){
+  const c = String(ced || '').replace(/\D/g, '');
+  if (!c) return;
+  const o = atajoPersonaMapa();
+  if (v) o[c] = 1; else delete o[c];
+  if (Object.keys(o).length) lsSet(atajoKPersona(), JSON.stringify(o));
+  else { try { localStorage.removeItem(atajoKPersona()); } catch(e){} }
+}
+function atajoPersonaAnotada(ced){
+  const c = String(ced || '').replace(/\D/g, '');
+  return !!(c && atajoPersonaMapa()[c]);
+}
 /* La cédula del último reingreso, para que la marca se pueda consultar ANTES de que haya perfil
    (que es exactamente cuando `splashIngresar` la necesita). */
 const K_REINGRESO_CED = 'silva_fatiga_reingreso_ced_v1';
@@ -23383,7 +23589,15 @@ function reingresoEmpresa(){
 }
 function reingresoOlvidar(){ try { localStorage.removeItem(K_REINGRESO); } catch(err){} }
 
+/* 🔒 K07 · P438 · LA LISTA DE SIEMPRE, PARTIDA EN DOS CAPAS (diseño de P441, §8.2). `sesionClavesBorrar()` sigue siendo la lista
+   entera: «Borrar este teléfono» —la salida de siempre, `cerrarSesion`— borra las dos. Lo nuevo es que cuando entra OTRA cédula
+   (`cambiarDePersona`) se va sólo la de la PERSONA, y la sesión de administrador, la vista del visor y las colas del panel quedan.
+   ⚠️ Una clave nueva va en UNA de las dos, nunca acá: la unión las cubre. La tercera capa («siempre»: el id del dispositivo, el
+   idioma, el tema, la letra, las marcas de contraseña y de reingreso) no va en ninguna. */
 function sesionClavesBorrar(){
+  return sesionClavesPersona().concat(sesionClavesTelefono());
+}
+function sesionClavesPersona(){
   return [
     // identidad y consentimiento
     K_PROFILE, K_CONSENT, K_REG_SIG, K_ALTA_PROGRESO, K_EMPRESA_PERFIL, K_SECTOR, K_BAJA,
@@ -23395,8 +23609,10 @@ function sesionClavesBorrar(){
        supervisor, que sí estaba acá) y esta línea no se actualizó, así que «cerrar sesión» dejaba
        viva la credencial del panel de Dirección para la persona siguiente. Es la misma clase de
        olvido que P175 tuvo que corregir con `K_CICLO_PLAN_PROPIO` y `K_ROL_OFRECIDO`. */
-    K_DASH_CREDS, K_DASH_CREDS_MED, K_DASH_CREDS_HSEQ, K_DASH_CREDS_ADM, K_MEDICO_NOMBRE, K_SUPERVISOR_NOMBRE,
-    K_GEST_EMPRESA,   // P209 · la empresa del último panel: ata el teléfono a un cliente, se va con la sesión
+    /* 🔒 K07 · N1 · LAS TRES CREDENCIALES DE PANEL SON DE LA PERSONA, no del teléfono: con ellas en la otra capa, quien entraba
+       después abría el panel de supervisor de la anterior, con nombres (el verificador de la auditoría de contraseñas). La de
+       administrador sí es del teléfono (`sesionClavesTelefono`). */
+    K_DASH_CREDS, K_DASH_CREDS_MED, K_DASH_CREDS_HSEQ, K_MEDICO_NOMBRE, K_SUPERVISOR_NOMBRE,
     K_PUSH_ACTIVO, K_PUSH_FIRMA, K_PUSH_ENDPOINT, K_NOTIF_OFRECIDO,   // P194 · los avisos del sistema son de la persona
     /* ⚠️ EL CICLO OPERATIVO FALTABA, y es dato de salud (2026-09-03, auditoría). `K_CICLO_MIO`
        guarda cada evento con su `test` y su `resultado`; `K_CICLO_SRV`, el histórico que manda el
@@ -23411,9 +23627,16 @@ function sesionClavesBorrar(){
        propia— llega `null` y NO se pisa, así que `enviarOperacional` escribe el plan ajeno en la
        columna `Plan` de `Operacional`. El endpoint mide el exceso de jornada contra ese número, y
        ese dato «no se corrige después: es el que tiene consecuencias laborales». */
-    K_CICLO_MIO, K_CICLO_SRV, K_CICLO_SRV_PER, K_CICLO_PLAN, K_CICLO_PLAN_PROPIO, K_CICLO_DETENIDO_VISTO, K_TAREAS_CACHE, K_ZONA_OP,   // P186 · la marca de avisos también
+    K_CICLO_MIO, K_CICLO_SRV, K_CICLO_SRV_PER, K_CICLO_PLAN_PROPIO, K_CICLO_DETENIDO_VISTO, K_TAREAS_CACHE,   // P186 · la marca de avisos también
+    /* 🔒 K07 · V1 y H3 del verificador · EL PLAN DEL CICLO DE LA EMPRESA TAMBIÉN ES DE LA PERSONA, como `K_EMPRESA_PERFIL` y `K_SECTOR`: lo
+       escribe sólo su `tareas_mias` (`cicloPlanGuardar`), y a una empresa sin plan el servidor le manda `cicloPlan: null`, que no lo pisa.
+       En la capa del teléfono, quien entraba de OTRA empresa congelaba en la columna `Plan` de su fila de `Operacional` la jornada de la
+       anterior (medido: 480 de Helitec en vez de los 720 de su forma). El panel no depende de él: `cicloPlanEmpresa` lee primero
+       `cfg('cicloPlan')`. */
+    K_CICLO_PLAN,
     K_NOTIF_LOCAL,          // P186c · los avisos de la app son de esta persona (dicen cuándo salió y cuándo se olvidó)
     K_SES_PERSONA,          // Z2-cliente: la sesión propia también se cierra
+    atajoKPersona(),        // 🔒 K08 · verificación · «Entrar como…» esta persona (`atajoPersonaAnotada`): sobrevive a la sesión, no a su perfil
     /* Y la marca de "ya se le ofreció contraseña": es un mapa por CÉDULA, así que se iba
        acumulando la lista de todo el que usó el equipo. */
     K_CLV_OFRECIDA,
@@ -23422,11 +23645,25 @@ function sesionClavesBorrar(){
        la marca sigue ahí: entra como empleada común y nada se lo ofrece. Rompe la garantía de
        P170b («si nunca lo respondió, el arranque lo vuelve a pedir»). */
     K_ROL_OFRECIDO,
-    K_ADM_VISOR,            // P423 · la última empresa y vista del visor: es del administrador que usó el teléfono
     relojKCache(), relojKPend(),   // P427 · lo del reloj es de la persona: sus noches y el enlace a medio conectar
+    K_EN_ENTRADA                   // K07 · la marca de «Salir a la entrada» es de quien salió
+  ];
+}
+/* 🔒 K07 · LA CAPA DEL TELÉFONO: las cuentas que no son de la persona que lo usa. Se van con «Borrar este teléfono» o con su propio
+   botón («Cerrar sesión de administrador»), nunca porque entre otra cédula. */
+function sesionClavesTelefono(){
+  return [
+    K_DASH_CREDS_ADM,       // la sesión de administrador: con «Entrar como…» el administrador sigue siéndolo
+    K_ADM_VISOR,            // P423 · la última empresa y vista del visor: es del administrador que usó el teléfono
+    K_GEST_EMPRESA,         // P209 · la empresa del último panel: ata el teléfono a un cliente
+    K_LISTAS_CACHE,         // K07 · las empresas y los departamentos del alta (diseño de P441, §8.2: «del teléfono»); hasta acá no se borraba
+    /* K07 · la zona de la operación sigue saliendo con «Borrar este teléfono», como hasta acá; no se va cuando entra otra cédula. */
+    K_ZONA_OP,
     // datos de TERCEROS que quedan en el dispositivo de quien tiene panel
     K_GESTIONES, K_BITACORA, K_CASOS_ODOO, K_REPORTES_VISTOS,
-    // colas: se borran DESPUÉS de avisar cuántos registros se pierden (ver cerrarSesionPedir)
+    /* colas: se borran DESPUÉS de avisar cuántos registros se pierden (ver cerrarSesionPedir).
+       ⚠️ K07 · NO SON DE LA PERSONA aunque las escriba ella: cada envío lleva adentro el nombre, la empresa y la cédula de quien lo
+       escribió (se arman al encolar), así que cuando entra otra cédula siguen saliendo con lo suyo (`cambiarDePersona`). */
     K_PENDING, K_EMP_COLA
   ];
 }
@@ -23437,6 +23674,7 @@ function cerrarSesionPedir(){
   // alguna guardada: para un empleado común nombrarlas sería ruido.
   let msg = t('salir_confirmar');
   if (hayCred) msg += '\n\n' + t('salir_confirmar_cred');
+  if (admSesionGuardada()) msg += '\n\n' + t('borrar_telefono_adm');   // 🔒 K07 · H12 · que se va también el administrador
   msg += '\n\n' + t('salir_confirmar_q');      // la pregunta, siempre lo último que se lee
   if (pend > 0){
     // Todavía hay registros sin llegar al CH. Se ofrece sincronizar primero; salir igual exige
@@ -23464,6 +23702,7 @@ function cerrarSesionPedir(){
     if (!confirm(t('salir_pendientes_2', { n: pend }))) return;
   }
   if (!confirm(msg)) return;
+  try { haptic(16); } catch(e){}   // R8 · K07 · se siente que pasó algo con consecuencia
   cerrarSesion();
 }
 /* Va aparte de `cerrarSesion` por dos razones, y las dos importan. Una: se puede PROBAR — con el
@@ -23520,6 +23759,191 @@ function cerrarSesion(){
   location.reload();
 }
 
+/* ══════════ 🔒 K07 · P438 · «CERRAR SESIÓN» NO BORRA NADA, Y CAMBIAR DE PERSONA ══════════
+   Franco: «cerrar sesion no significa olvidar todo, sino ir al login» y «predeterminalo no borra nada». Más → «Cerrar sesión» abre
+   una hoja con dos salidas (`#salidaOv`): «Salir a la entrada», que no borra ni cierra nada en el servidor (la regla de P422 al
+   revés: lo que no se borra no se cierra), y «Borrar este teléfono», que es la salida de siempre (`cerrarSesionPedir`).
+   ⚠️ EL RIESGO QUE ACEPTÓ FRANCO (D8): en un teléfono prestado, quien sigue puede tocar «Entrar como {nombre}» y entrar sin
+   contraseña. Lo cubre «Borrar este teléfono», a la vista y con su texto. */
+function salidaAbrir(){
+  const adm = document.getElementById('salidaBorrarAdm');
+  if (adm) adm.style.display = admSesionGuardada() ? '' : 'none';   // H12 · lo dice antes de tocar
+  document.getElementById('salidaOv').classList.add('show');
+  syncScrollLock(); navPush();
+}
+function salidaCerrar(){ try { personaRecargaCancelar(); } catch(e){} document.getElementById('salidaOv').classList.remove('show'); syncScrollLock(); }
+/* El botón y la ✕ consumen la entrada que apiló `salidaAbrir`; el «atrás» del teléfono no (ahí ya la sacó el navegador). */
+function salidaCerrarUI(){ salidaCerrar(); navConsumir(); }
+/* «Salir a la entrada»: la marca y la recarga. Nada más: ni `sesion_cerrar`, ni una clave borrada, ni las colas tocadas. */
+function salirALaEntrada(btn){
+  try { localStorage.setItem(K_EN_ENTRADA, '1'); } catch(e){}
+  try { haptic(12); } catch(e){}
+  if (btn) btnSpin(btn, true, t('cargando'));
+  /* 🔒 K07 · V2 del verificador · con envíos en vuelo la recarga espera (`personaRecargar`), y la hoja sigue abierta con el botón girando:
+     «Cancelar», ✕ o «atrás» (los tres pasan por `salidaCerrar`) la sueltan y la persona sigue en la app, sin la marca. Antes cerraban la
+     hoja y la recarga llegaba igual, cuando terminaba el envío: a la entrada, encima de lo que estuviera haciendo (medido: un test). */
+  personaRecargar(() => {
+    try { localStorage.removeItem(K_EN_ENTRADA); } catch(e){}
+    if (btn) btnSpin(btn, false);
+  });
+}
+/* Con la marca puesta y alguien guardado. Sin perfil completo no hay a quién volver: la entrada es la de siempre. */
+function enLaEntrada(){
+  try { return localStorage.getItem(K_EN_ENTRADA) === '1' && perfilCompleto(getProfile()); } catch(e){ return false; }
+}
+/* La portada: con la marca, «Entrar como {nombre}» en el lugar de «Ingresar», y «Ingresar con otra persona» abajo. La llaman
+   `splashMostrar` y el cambio de idioma de la portada (el nombre va en un texto armado, no en `data-i18n`). */
+function splashEntradaPintar(){
+  const en = enLaEntrada();
+  const como = document.getElementById('splashEntrarComo'), ing = document.getElementById('splashIngresarBtn'), otra = document.getElementById('splashOtraPersona');
+  if (como){
+    como.style.display = en ? '' : 'none';
+    if (en) como.textContent = t('entrar_como_n', { nombre: String((getProfile() || {}).nombre || '').trim() });
+  }
+  if (ing) ing.style.display = en ? 'none' : '';
+  if (otra) otra.style.display = en ? '' : 'none';
+}
+/* «Entrar como {nombre}»: la misma persona, con su sesión de siempre (no pide contraseña: D8). Se llega a su app, no al panel del
+   administrador que el arranque abre en su teléfono (ADR 025): es lo que pidió con el toque. */
+function splashEntrarComo(){
+  try { localStorage.removeItem(K_EN_ENTRADA); } catch(e){}
+  try { haptic(12); } catch(e){}
+  personaLlegar('app', '', false);
+}
+
+/* 🔒 K07 · H1, H3 y H4 de la auditoría de contraseñas · OTRA CÉDULA ENTRA EN ESTE TELÉFONO: UNA SOLA FUNCIÓN PARA LAS TRES PUERTAS.
+   El alta (`nominaConfirmar`, `nominaSoyYo`), el login (`lgnAplicarEntrada`) y «Entrar como…» del administrador (que termina en
+   `lgnAplicarEntrada`) hacían tres cosas distintas con la persona anterior: el alta cerraba su sesión y MEZCLABA el perfil, el login
+   no cerraba nada y lo mezclaba todo (la nueva quedaba con el teléfono, el sexo y la edad de la anterior, y con su reporte del día),
+   y el atajo obligaba a borrar el teléfono entero, administrador incluido. Ahora las tres llaman acá, siempre DESPUÉS del sí del
+   servidor (si el pedido falla no se borra nada) y antes de escribir nada de la nueva:
+   0. manda las colas del panel de la anterior con su credencial (ver abajo);
+   1. cierra en el servidor lo que va a borrar —la sesión propia y las tres credenciales de panel— (P422: borrar es cerrar);
+   2. da de baja los avisos de la anterior, antes de borrar sus claves (N3);
+   3. borra la capa de la persona (`sesionClavesPersona`). La del teléfono queda: el administrador sigue siéndolo.
+   ⚠️ LAS COLAS DE LA PERSONA (los tests y lo que escribe el empleado) NO SE MANDAN ACÁ, Y NO ES UN OLVIDO. Cada envío guardado lleva
+   adentro el nombre, la empresa y la cédula de quien lo escribió, y no usa su sesión, así que no se borra ni cambia de dueño: sale al
+   arrancar, que es enseguida (el cambio termina recargando). Mandarlo acá con `keepalive` y recargar podía mandarlo DOS veces —si la
+   recarga llega antes de la respuesta, el envío sigue en la cola y el arranque lo vuelve a mandar—, y los webhooks de los tests no
+   mandan `id`: dos filas de la misma prueba en la hoja clínica (la nota de `flushPending`). Lo mide `p438-k07-cambio-de-persona.js`.
+   Las del PANEL sí salen acá (paso 0): van con la credencial de panel de la persona, que se borra en el paso 3, y llevan `id`, así que
+   un reenvío no duplica (la gestión y el caso se pisan por id; la bitácora responde `ok` a un id repetido, R3).
+   Devuelve `true` si hubo cambio (el llamador sigue con `personaLlegar`), `false` si es la misma persona o no había nadie: ahí no
+   toca nada. */
+function cambiarDePersona(cedulaNueva){
+  const dig = x => String(x || '').replace(/\D/g, '');
+  const ant = dig(personaAnteriorCedula()), nue = dig(cedulaNueva);
+  if (!ant || !nue || ant === nue) return false;
+  /* 0 · las colas del panel, con la credencial guardada (como `cerrarSesionPedir`): es su último intento con ella */
+  try { gestPush(true); } catch(e){}
+  try { bitPush(true); } catch(e){}
+  try { casosOdooPush(true); } catch(e){}
+  try { sesionAvisarCierre([K_SES_PERSONA, K_DASH_CREDS, K_DASH_CREDS_MED, K_DASH_CREDS_HSEQ]); } catch(e){}
+  try { pushCerrarSesion(); } catch(e){}
+  sesionClavesPersona().forEach(k => { try { localStorage.removeItem(k); } catch(e){} });
+  return true;
+}
+/* De quién es lo que hay en el teléfono: la cédula del PERFIL guardado (§8.3), y nada más. Sin perfil no hay «persona anterior»: una
+   sesión propia que hubiera quedado sola no sirve con otro perfil (`sesPersonaToken` compara la cédula) y el login la pisa. Mirarla
+   también convertía en cambio de persona —con confirmación y recarga— el reingreso «sin perfil» que miden p166 y bugs-uso-real
+   cuando un caso anterior dejaba una sesión guardada (medido en la suite). La usan `cambiarDePersona` y las dos confirmaciones (el login y el atajo), así
+   preguntar y borrar no pueden decidir distinto (R21). */
+function personaAnteriorCedula(){
+  return String((getProfile() || {}).cedula || '');
+}
+/* 🔒 K07 · H1 del verificador · LO QUE LLEGA PARA LA ANTERIOR NO SE ESCRIBE COMO DE LA NUEVA. Los pedidos del arranque (`tareas_mias`,
+   `empleado`) salen con la cédula del perfil; si mientras viajan entra otra persona —el login, el alta o «Entrar como…»—, la respuesta
+   llegaba con el perfil nuevo puesto y se guardaba como suya: la caché de tareas firmada con su nombre, la determinación médica y el rol
+   de la anterior, sus registros en el historial de la nueva (y su test de hoy en la fila de la anterior), y un `necesita_clave` que le
+   borraba la sesión recién emitida. La recarga no lo evita: espera los envíos en vuelo (`personaRecargar`), y la página vieja sigue viva
+   hasta que la nueva carga. Quien lee la respuesta la descarta entera si la cédula del perfil ya no es la que salió, o si ya no hay
+   perfil («Borrar este teléfono»). */
+function personaSigue(ced){
+  const dig = x => String(x || '').replace(/\D/g, '');
+  return dig((getProfile() || {}).cedula) === dig(ced);
+}
+/* El texto de la confirmación (R8), antes del pedido. Sin el nombre de quien entra (el login todavía no lo sabe), dice «con otra
+   cédula». Con el administrador en el teléfono, que su sesión sigue. */
+function cambioPersonaTexto(nuevo){
+  const anterior = String((getProfile() || {}).nombre || '').trim() || t('cambio_persona_anterior');
+  let msg = nuevo ? t('cambio_persona_conf', { nuevo: nuevo, anterior: anterior }) : t('cambio_persona_conf_ced', { anterior: anterior });
+  if (admSesionGuardada()) msg += '\n\n' + t('cambio_persona_adm');
+  return msg;
+}
+/* Después de un cambio de persona no se sigue en la misma página: se recarga, por la misma razón que `cerrarSesion` —es la única
+   forma de que no quede en memoria nada de la anterior: el inicio pintado, el reloj, un pedido en vuelo que pinta al volver—, y el
+   arranque sigue donde dice `destino`: `'app'` (su app, por `continuarAlta`) o `'datos'` (el formulario, `openSetup`). `nueva`: es
+   otra persona, y el arranque la trata como un alta recién hecha (`_complete` en `false`). `alta`: viene del alta por código. */
+function personaLlegar(destino, aviso, nueva, alta){
+  try { sessionStorage.setItem(K_LLEGADA, JSON.stringify({ destino: destino, aviso: aviso || '', nueva: !!nueva, alta: !!alta })); } catch(e){}
+  personaRecargar();
+}
+/* R16 · la lee el arranque (`appRevelar`, `_complete` y la decisión de qué abrir): función declarada, y lo leído se guarda en una
+   variable declarada sin asignar, así la línea de la declaración no pisa lo que el arranque ya guardó. Se lee UNA vez y se borra. */
+var _personaLlegada;
+function personaLlegada(){
+  if (_personaLlegada === undefined){
+    _personaLlegada = null;
+    try {
+      const s = sessionStorage.getItem(K_LLEGADA);
+      if (s){
+        sessionStorage.removeItem(K_LLEGADA);
+        const o = JSON.parse(s);
+        if (o && (o.destino === 'app' || o.destino === 'datos')) _personaLlegada = o;
+      }
+    } catch(e){}
+  }
+  return _personaLlegada;
+}
+/* Lo que hace el arranque con la llegada (en lugar de `continuarAlta` + `admAbrirAlArrancar`). */
+function personaLlegadaAplicar(){
+  const l = personaLlegada(); if (!l) return;
+  if (l.destino === 'datos'){
+    /* Del alta por código: el formulario es su paso de revisión, como en `nominaConfirmar`; si vuelve atrás, no hay perfil anterior
+       que reponer (el de la otra persona ya se borró): `altaAbandonar` borra el suyo, a medio confirmar. */
+    if (l.alta){ ALTA_EN_CURSO = true; _altaPerfilPrevio = null; }
+    openSetup(false);
+  } else continuarAlta();
+  if (l.aviso){ try { showToast(t(l.aviso)); } catch(e){} }
+}
+/* El único `location.reload()` de «Salir a la entrada», de «Entrar como…» y del cambio de persona: una indirección para que las
+   pruebas lo midan sin recargar (como `versionRecargar`).
+   ⚠️ P193 · ESPERA A QUE NO HAYA ENVÍOS EN VUELO (`enviosEnVuelo`). Recargar en el medio aborta el pedido: un primer envío abortado
+   no corre su `.catch` y no queda ni en el CH ni en el teléfono, y un reintento `no-cors` que sí llegó se vuelve a mandar (fila
+   duplicada en la hoja clínica). Se mira cada 250 ms, hasta el tope en que la app da por colgado un envío (`ENVIO_VUELO_MAX_MS`). */
+/* 🔒 K07 · V2 del verificador · LA ESPERA DE LA RECARGA DEJABA LA PÁGINA VIEJA EN USO. `alCancelar` dice que se puede soltar
+   (`personaRecargaCancelar`: «Salir a la entrada»). Sin él —un cambio de persona, «Entrar como…»— no se suelta, y la tapa de P322
+   (`body.abriendo`, la del arranque) toma los toques hasta que la página se va: antes, en la entrada se podía tocar «Ingresar con otra
+   persona» y la recarga la dejaba en la app de la anterior; y tras el login de otra cédula, la nueva usaba la pantalla de la anterior.
+   Se vuelve a poner en cada vuelta porque `versionTapar(false)` (al volver a la app, o su seguro de 9 s) la saca. */
+var _personaRecarga;   // R16 · sin valor: la recarga pendiente ({ alCancelar }) o nada
+function personaRecargar(alCancelar){
+  let tope = 100000; try { tope = ENVIO_VUELO_MAX_MS; } catch(e){}
+  const hasta = Date.now() + tope;
+  const yo = _personaRecarga = { alCancelar: typeof alCancelar === 'function' ? alCancelar : null };
+  (function mirar(){
+    if (_personaRecarga !== yo) return;   // la soltó `personaRecargaCancelar`, o la reemplazó otra
+    if (!yo.alCancelar){ try { document.body.classList.add('abriendo'); } catch(e){} }
+    let n = 0; try { n = enviosEnVuelo(); } catch(e){}
+    if (n > 0 && Date.now() < hasta){ setTimeout(mirar, 250); return; }
+    location.reload();
+  })();
+}
+/* Suelta la recarga pendiente si se puede soltar, y hace lo que pidió quien la pidió. Devuelve si había una. */
+function personaRecargaCancelar(){
+  const r = _personaRecarga;
+  if (!r || !r.alCancelar) return false;
+  _personaRecarga = null;
+  try { r.alCancelar(); } catch(e){}
+  return true;
+}
+/* 🔒 K07 · V13 · F036 · la fila «Cerrar sesión de administrador» de «Sesión» en Más: sólo con el administrador en este teléfono. */
+function masSalidasPintar(){
+  const f = document.getElementById('masAdmSalir'); if (!f) return;
+  let es = false; try { es = admEsAdmin(); } catch(e){}
+  f.style.display = es ? '' : 'none';
+}
+
 function admToggle(){
   const box = document.getElementById('admBox'), panel = document.getElementById('admPanel');
   const chev = document.getElementById('admChev'), btn = document.getElementById('admBtn');
@@ -23550,7 +23974,7 @@ function admEntrar(btn){
   conBloqueo('#admBox', dashRequest({ action:'supervisor', usuario:'*', empresa:'*', pass:pass, dispositivoId:dispositivoId(), recordar:'1' })
     .then(d => {
       btnSpin(btn, false);
-      if (!d || !d.ok){ err.textContent = tError(d); return; }
+      if (!d || !d.ok){ err.textContent = tErrorEntrar(d); return; }   // K08 · el freno
       try { sessionStorage.setItem(K_ADM_OK, '1'); } catch(e){}
       if (d.sesion){
         try { localStorage.setItem(K_DASH_CREDS_ADM, JSON.stringify({ usuario:'*', token:d.sesion })); } catch(e){}
@@ -23563,6 +23987,7 @@ function admEntrar(btn){
       document.getElementById('admBox').hidden = true;
       document.getElementById('admPanel').hidden = false;
       admPintarRoles();
+      try { masSalidasPintar(); } catch(e){}   // K07 · y aparece su salida en «Sesión»
       showToast(t('ts_admin_activo'));
     })
     .catch(() => { btnSpin(btn, false); err.textContent = t('sin_conexion') + '.'; }));
@@ -23972,17 +24397,25 @@ function portalEmpleadoPideClave(d, p, enSelector){
      fallar siempre. Al entrar, se vuelve a cargar solo: por eso `lgnAbrir` recibe qué hacer después. */
   if (d.motivo === 'necesita_clave'){
     try { localStorage.removeItem(K_SES_PERSONA); } catch(e){}
+    try { relojIniPintar(); } catch(e){}   // K08 · ídem `misSincronizar`
     if (lgnAbrir(portalAutoLoginEmpleado)) return true;
   }
   if (d.motivo === 'clave_reiniciada'){   // P174
-    if (clvReiniciadaAtender()) return true;
+    /* 🔒 K08 · verificación · en el teléfono que entró como la persona la nueva no se elige acá (`clvReiniciadaAtender` lo avisa); en la
+       entrada directa el panel también lo dice, en vez de quedar en «Cargando…». Se mira antes: la función borra la sesión. */
+    const aca = clvCrearAcaNo(p);
+    if (clvReiniciadaAtender()){ if (aca && !enSelector) dashMostrarError(t('clv_reiniciada_atajo')); return true; }
   }
   /* ⚠️ P394b · VERIFICADOR, HALLAZGO 4 · PASADA LA FECHA, «MIS ESTADÍSTICAS» ERA UN CALLEJÓN: el error y un «Reintentar» que repetía
      el mismo pedido. Ahora el error queda a la vista (por si la persona elige «Más tarde») y encima se abre la hoja de crearla; al
      crearla entra con ella y esta pantalla se vuelve a cargar. */
   if (d.motivo === 'crear_clave'){
-    if (enSelector) showToast(tError(d));
-    else dashMostrarError(tError(d), portalAutoLoginEmpleado);
+    /* 🔒 K08 · verificación (K08-V1, PRIV-1) · en la sesión del atajo (o después de ella, en ese teléfono) no se abre «Elige tu
+       contraseña»: la elegiría el administrador. `clvPedirAbrir` no la abre (`clvCrearAcaNo`); acá se dice por qué, sin el «Reintentar»
+       que repetiría lo mismo. */
+    const aca = clvCrearAcaNo(p);
+    if (enSelector) showToast(aca ? t('mi_clave_atajo') : tError(d));
+    else dashMostrarError(aca ? t('mi_clave_atajo') : tError(d), aca ? null : portalAutoLoginEmpleado);
     try { clvFaltaRecordar({ falta: true, exigidaDesde: d.exigidaDesde, exigida: true }, p.cedula); if (clvPedirAbrir(clvFaltaDe(p.cedula), portalAutoLoginEmpleado)) _clvPedidaApertura = true; } catch(e){}
     return true;
   }
@@ -24064,7 +24497,7 @@ function portalLoginSupervisor(btn){
       if (!cargaVigente(carga)) return;        // se salió mientras cargaba
       btnSpin(btn, false);
       cargaBloquear(gate, false);
-      if (!d || !d.ok){ rechazar(tError(d)); return; }
+      if (!d || !d.ok){ rechazar(tErrorEntrar(d)); return; }   // K08 · el freno
       const label = d.rol==='admin' ? dashScopeTodas() : ((d.registros[0] && d.registros[0].empresa) || usuario);
       /* ⚠️ SEGURIDAD. El fallback a PORTAL_VISTA existe sólo por compatibilidad con el endpoint
          viejo, que todavía no manda `vista`. Pero ese fallback NO PUEDE conceder 'hseq': si lo
@@ -24714,9 +25147,8 @@ function admRetirar(){
   admOlvidarAca();
 }
 /* Lo que el teléfono guarda del administrador, sin avisar al servidor: el token, la vista recordada, la marca de la pestaña y la
-   contraseña en memoria. La usan `admRetirar` y «Cerrar sesión en este dispositivo» (`portalOlvidarDispositivo`), que avisa al
-   servidor por su cuenta (P423 · verificador, H4: aquélla borraba el token y dejaba lo demás, y la entrada siguiente abría en la
-   vista recordada). */
+   contraseña en memoria. La usa `admRetirar` (los dos «Cerrar sesión de administrador»). Hasta K08 también «Cerrar sesión en este
+   dispositivo» (`portalOlvidarDispositivo`, P423 · verificador, H4); desde D9 ésa cierra sólo los paneles. */
 function admOlvidarAca(){
   try { localStorage.removeItem(K_DASH_CREDS_ADM); } catch(e){}
   try { admVisorOlvidar(); } catch(e){}
@@ -24724,6 +25156,7 @@ function admOlvidarAca(){
   ADM_PASS = '';
   try { const pn = document.getElementById('admPanel'); if (pn) pn.hidden = true; } catch(e){}
   try { miRolPintar(); } catch(e){}
+  try { masSalidasPintar(); } catch(e){}   // K07 · R25 · la fila de «Sesión» en Más se va también al salir desde el visor o el portal
 }
 function visorInfoToggle(){
   const g = document.getElementById('visorGuia'), b = document.getElementById('visorInfoBtn');
@@ -24849,7 +25282,7 @@ function portalLoginAdmin(btn){
   conBloqueo('#portalGate', dashRequest(params)
     .then(d => {
       btnSpin(btn, false);
-      if (!d || !d.ok){ errEl.textContent = tError(d); return; }
+      if (!d || !d.ok){ errEl.textContent = tErrorEntrar(d); return; }   // K08 · el freno
       if (!cargaVigente(carga)) return;        // se salió mientras cargaba
       /* Los pedidos que siguen (visor, refresco, gestiones) van con el TOKEN, no con la contraseña, y
          sin `recordar`: si viajara la contraseña con `recordar` en cada cambio de empresa, el servidor
@@ -27332,17 +27765,27 @@ function admAtajoIr(i){
   const a = (DASH && DASH.atajosAdmin || [])[i]; if (!a) return;
   const p = getProfile();
   const dig = c => String(c || '').replace(/\D/g, '');
-  admAtajosCerrarUI();   // P192 · y el `closePortalUI()` de abajo también consume: dos descartes en la misma tarea, un solo `go(-2)`
-  /* Ya está adentro como esa persona: al inicio, sin pedir nada. */
-  if (perfilCompleto(p) && dig(p.cedula) === dig(a.cedula)){
-    closePortalUI(); mostrarVista('inicio'); return;
+  /* 🔒 K07 · P438 · H1 · CON OTRA PERSONA EN EL TELÉFONO, SE CAMBIA DE PERSONA, Y LA SESIÓN DE ADMINISTRADOR QUEDA. Hasta acá esto
+     mandaba a «Cerrar sesión»: para entrar como alguien había que borrar el teléfono entero, administrador incluido, y volver a
+     escribir su contraseña. La confirmación va ANTES del pedido —con «Cancelar» la sesión no llega a crearse— y antes de cerrar la
+     hoja, así «Cancelar» la deja como estaba. Lo de la persona anterior lo hace `cambiarDePersona` con el sí del servidor
+     (`lgnAplicarEntrada`). */
+  const _ant = dig(personaAnteriorCedula());
+  if (_ant && _ant !== dig(a.cedula)){
+    if (!confirm(cambioPersonaTexto(a.nombre))) return;
+    try { haptic(16); } catch(e){}
   }
-  /* Adentro como OTRA persona: no se mezclan dos perfiles (token, consentimientos, colas). Primero
-     cierra sesión —con su confirmación (R8)— y después vuelve a tocar el atajo. */
-  if (perfilCompleto(p)){
-    showToast(t('adm_atajo_otra', { nombre: p.nombre || '' }));
-    try { cerrarSesionPedir(); } catch(e){}
-    return;
+  admAtajosCerrarUI();   // P192 · y el `closePortalUI()` de abajo también consume: dos descartes en la misma tarea, un solo `go(-2)`
+  /* Ya está adentro como esa persona: al inicio, sin pedir nada… 🔒 K08 · K06-2V1 · SALVO QUE EL TELÉFONO NO TENGA UNA SESIÓN PROPIA DE
+     ELLA. La del atajo pudo haberla cerrado la tarea (`accesos_admin_set`) o no estar: sin pedir otra, el reloj y «Mis datos» de esa
+     persona quedaban en un login que el administrador no puede pasar, porque no tiene su contraseña. Ahora se pide (`admin_entrar_como`)
+     y se aplica con `lgnAplicarEntrada`, como con otro perfil; `sesEmitir` pisa la sesión del atajo de la misma persona en este teléfono.
+     Se sigue como antes con la sesión propia de la persona (con contraseña: no se la cambia por una del atajo) y sin señal (R7). */
+  const propia = sesPersonaPropia(p);   // 🔒 K08 · verificación (K08-V5) · sin la marca de su contraseña no es propia: la del atajo de la 7.88 y 7.89 no traía `origen`
+  if (perfilCompleto(p) && dig(p.cedula) === dig(a.cedula) && (propia || !offHayConexion())){
+    /* K07 · desde la entrada, la misma persona: es «Entrar como {nombre}» (su app, sin abrir el panel al arrancar). */
+    if (enLaEntrada()){ splashEntrarComo(); return; }
+    closePortalUI(); mostrarVista('inicio'); return;
   }
   /* ⚠️ P166b · SIN PERFIL: ENTRA DIRECTO, SIN CONTRASEÑA DE LA PERSONA. Decisión de Franco
      (2026-09-10): «desde admin no hay necesidad de poner contraseña, pues ya es admin». La primera
@@ -39418,7 +39861,7 @@ document.getElementById('webSilvaLink').href = WEB_SILVA;   // web de Aeroambula
 mostrarVista('inicio');
 /* La vista se prepara igual (para que el estado quede armado), pero la app queda oculta hasta que
    el alta termine: ver appRevelar(). */
-appRevelar(perfilCompleto(getProfile()));
+appRevelar(perfilCompleto(getProfile()) && !enLaEntrada() && (personaLlegada() || {}).destino !== 'datos');   // K07 · ni en la entrada ni camino al formulario
 /* Se apaga el pre-arranque recién ACÁ: en este punto ya está decidido qué se ve (la app o el
    splash), así que la transición no muestra ningún estado intermedio. */
 document.body.classList.add('listo');
@@ -39530,7 +39973,7 @@ function perfilCompleto(p){
   if (p.esPiloto && !p.id_piloto) return false;
   return true;
 }
-const _complete = perfilCompleto(_prof);
+const _complete = perfilCompleto(_prof) && !(personaLlegada() || {}).nueva;   // K07 · otra persona recién entrada arranca como un alta
 
 // Backfill/actualización: si el perfil está completo, lo registra en la hoja (sólo si cambió).
 // Así los ya registrados quedan en "Registrados Fatiga" al abrir la app actualizada, sin molestar.
@@ -39677,7 +40120,12 @@ function avanzarAlta(){
      que se abra el consentimiento o el tamaño de letra fuera del alta — diciendo «paso 5 de 6» a
      alguien que sólo vino a cambiar el tamaño de la letra. */
   ALTA_EN_CURSO = false;
+  /* 🔒 K07 · y quien llega acá ya entró: deja de estar «en la entrada». Va acá y no en cada puerta porque la misma persona puede
+     volver a identificarse por la nómina o el login con su cédula, y si retrocede antes de terminar tiene que seguir viendo
+     «Entrar como {nombre}». */
+  try { localStorage.removeItem(K_EN_ENTRADA); } catch(e){}
   appRevelar(true);
+  if (_entradaSalteo){ _entradaSalteo = false; try { tareasArranque(); } catch(e){} try { relojArranque(); } catch(e){} }   // K07 · ver `_entradaSalteo`
 }
 /* ══════════════════════════════════════════════════════════════════════════════════════════════
    Z4 · ELEGIR CONTRASEÑA — el último paso del alta
@@ -39716,7 +40164,16 @@ function avanzarAlta(){
    elegir contraseña. Si por lo que sea no se puede abrir (falta la empresa en el perfil), queda el
    login, que es lo que había antes: nunca menos que hoy. */
 function clvReiniciadaAtender(){
+  /* 🔒 K08 · verificación (K08-V2, PRIV-1) · EN EL TELÉFONO QUE ENTRÓ COMO LA PERSONA, LA NUEVA NO SE ELIGE ACÁ. Con la sesión del atajo,
+     este reinicio abría «Elige tu contraseña» de la persona en el teléfono del administrador, y la que él escribiera quedaba como la de
+     ella. Se mira ANTES de borrar la sesión, que se lleva la marca del atajo (`clvCrearAcaNo`). Lo demás pasa igual (la sesión muerta y
+     las marcas se van), se avisa y no se abre nada: la elige ella, desde su teléfono. Devuelve `true` (se ocupó), como cuando abre la
+     hoja: `lgnEntrar` y las tareas no siguen, y `portalEmpleadoPideClave` lo dice también en el panel.
+     R25 · borrar la sesión es lo que olvida lo del reloj traído con el atajo (`relojAtajoVigente`): se repinta el inicio, como en
+     `misSincronizar`. */
+  const aca = clvCrearAcaNo();
   try { localStorage.removeItem(K_SES_PERSONA); } catch(e){}
+  try { relojIniPintar(); } catch(e){}
   try {
     const p = getProfile() || {};
     const o = JSON.parse(localStorage.getItem(K_CLV_OFRECIDA)) || {};
@@ -39724,6 +40181,7 @@ function clvReiniciadaAtender(){
     lsSet(K_CLV_OFRECIDA, JSON.stringify(o));
   } catch(e){}
   try { tieneClaveMarcar(false); } catch(e){}
+  if (aca){ try { showToast(t('clv_reiniciada_atajo')); } catch(e){} try { miClavePintar(); } catch(e){} return true; }
   try { showToast(t('clv_reiniciada')); } catch(e){}
   try { if (clvAbrir()) return true; } catch(e){}
   try { return !!lgnAbrir(); } catch(e){ return false; }
@@ -39741,6 +40199,32 @@ function sesPersonaToken(perfil){
   const ced = c => String(c || '').replace(/\D/g, '');
   if (ced(g.cedula) !== ced(p.cedula)) return '';
   return g.token;
+}
+/* 🔒 K08 · §8.5 · LA SESIÓN GUARDADA LA ABRIÓ «ENTRAR COMO…» del administrador (`lgnAplicarEntrada` con `desdeAdmin`, que anota
+   `origen:'atajo'`). Vale sólo mientras esa sesión está guardada: quien la borra (`misSincronizar` y `portalEmpleadoPideClave` con
+   `necesita_clave`, cerrar sesión, otro login) se lleva la marca con ella. R25 · los demás lectores de `K_SES_PERSONA` leen sólo
+   `token` y `cedula` (`sesPersonaGuardada`, `sesPersonaToken`): el campo de más no les cambia nada. */
+function sesPersonaEsAtajo(perfil){
+  const g = sesPersonaGuardada();
+  return !!(g && g.origen === 'atajo' && sesPersonaToken(perfil));
+}
+/* 🔒 K08 · verificación (K08-V5) · LA SESIÓN GUARDADA ES LA PROPIA DE LA PERSONA: de su cédula, no del atajo, y con la marca de que tiene
+   contraseña, que deja quien entra con ella (`lgnAplicarEntrada`). Sin esa marca, una sesión sin `origen` es la del atajo que guardó la
+   app de antes (la 7.88 y la 7.89 no lo anotaban), y «Entrar como…» la tomaba por propia: no pedía otra (`admAtajoIr`). */
+function sesPersonaPropia(perfil){
+  const p = perfil || getProfile() || {};
+  return !!(sesPersonaToken(p) && !sesPersonaEsAtajo(p) && !atajoPersonaAnotada(p.cedula) && tieneClaveGuardada(p.cedula));
+}
+/* 🔒 K08 · verificación (K08-V1, V2, PRIV-1 y PRIV-2) · LA CONTRASEÑA DE LA PERSONA DEL PERFIL NO SE CREA NI SE ELIGE EN ESTE TELÉFONO: en la
+   sesión del atajo (H6, `sesPersonaEsAtajo`), ni después de ella (`atajoPersonaAnotada`, que sobrevive a la sesión). Le daría al
+   administrador la contraseña de la persona (P427 H2). La miran las puertas que la abren para el perfil fuera del alta: `clvPedirAbrir`
+   (el aviso de la sincronización, «Mis estadísticas» y las tareas), `clvReiniciadaAtender` y `miClaveTocar` (y la hoja del reloj, que
+   lo llama); y lo dicen `miClavePintar`, `tareasAvisoClave`, `portalEmpleadoPideClave`, `relojPintar` y `relojIniPintar`. No la miran
+   el alta (`avanzarAlta`: después del atajo la hoja ya figura como ofrecida, `lgnAplicarEntrada`) ni «Todavía no tengo contraseña» (usa
+   lo escrito, no el perfil; con la sesión de administrador no se ofrece: `lgnSinClaveModo`). */
+function clvCrearAcaNo(perfil){
+  const p = perfil || getProfile() || {};
+  return !!(sesPersonaEsAtajo(p) || atajoPersonaAnotada(p.cedula));
 }
 
 var _lgnPendiente;      // qué hacer cuando el login salga bien
@@ -39767,7 +40251,8 @@ function lgnAbrir(alEntrar, empresa, cedula){
   lgnPintarEmpresa(emp);
   const ced = document.getElementById('lgnCed');
   const pass = document.getElementById('lgnPass');
-  if (ced) ced.value = (cedula && String(cedula).trim()) || (p && p.cedula) || '';
+  /* 🔒 K07 · V3 del verificador · en la entrada no se sabe quién está: la cédula de la persona guardada no se pone sola (`enLaEntrada`) */
+  if (ced) ced.value = (cedula && String(cedula).trim()) || (p && !enLaEntrada() && p.cedula) || '';
   if (pass) pass.value = '';
   /* ⚠️ P174 · Y SE VUELVE A EVALUAR EL GATEO ACÁ. Asignar `.value` a mano no dispara `input`, así
      que el gateo de arriba decidía con lo que hubiera quedado escrito de la vez anterior: se veía
@@ -39776,10 +40261,15 @@ function lgnAbrir(alEntrar, empresa, cedula){
   try { gateoAplicar('lgnBtn'); } catch(e){}
   document.getElementById('lgnErr').textContent = '';
   _lgnEmpresa = emp;
-  /* P166 · «No tengo contraseña» sólo para quien viene del alta o del reingreso: con perfil
-     completo y sesión vencida, el código no es la salida (`miClaveTocar` ya la tiene). */
+  /* P166 · «No tengo contraseña: entrar con el código» para quien viene del alta o del reingreso (y en la entrada: K07 · V3). Con
+     perfil completo el código no es la salida: 🔒 K08 · §8.5 · es crearla, «Todavía no tengo contraseña» (`lgnSinClaveModo`). */
   const sinClave = document.getElementById('lgnSinClave');
-  if (sinClave) sinClave.style.display = perfilCompleto(p) ? 'none' : '';
+  if (sinClave){
+    const modo = lgnSinClaveModo(), k = (modo === 'crear') ? 'lgn_sin_clave_crear' : 'lgn_sin_clave';
+    sinClave.setAttribute('data-i18n', k);   // `aplicarIdioma` lo repinta con la clave del modo
+    sinClave.textContent = t(k);
+    sinClave.style.display = modo ? '' : 'none';
+  }
   document.getElementById('loginOv').classList.add('show');
   syncScrollLock(); navPush();
   /* El foco va a la contraseña y no a la cédula CUANDO la cédula ya viene puesta desde el perfil:
@@ -39816,8 +40306,10 @@ function lgnPintarEmpresa(emp){
    (`splashIngresar`, ~27094): perfil incompleto. Quien tiene perfil completo y de verdad se cambió
    de empresa sigue teniendo camino: Ajustes → «Cerrar sesión», que borra el perfil y guarda la
    empresa en la llave de reingreso; al volver, el login se abre sin perfil y el enlace está ahí. */
+/* 🔒 K07 · V3 del verificador · EN LA ENTRADA, TAMBIÉN: quien entra puede ser de otra empresa, y el login se abría con la de la persona
+   guardada y sin el enlace (medido: «Ya me había registrado» desde la nómina). La de la entrada sí puede volver: «Entrar como…» sigue ahí. */
 function lgnOtraEmpresaSePuede(){
-  try { return !perfilCompleto(getProfile()); } catch(e){ return false; }
+  try { return !perfilCompleto(getProfile()) || enLaEntrada(); } catch(e){ return false; }
 }
 function lgnOtraEmpresa(){
   /* Cinturón: aunque el botón quede visible por otro camino, la acción no se ejecuta para quien
@@ -39866,16 +40358,25 @@ function lgnCerrar(sinReponer){
     const debajo = ['nominaOv','setup'].some(id => { const e = document.getElementById(id); return e && e.classList.contains('show'); });
     if (debajo) return;
   } catch(e){}
-  try { if (!perfilCompleto(getProfile())) splashMostrar(); } catch(e){}
+  try { if (!perfilCompleto(getProfile()) || enLaEntrada()) splashMostrar(); } catch(e){}   // K07 · ídem `closePortal`
 }
 /* ══ P166b · APLICAR UNA ENTRADA: lo que `login` y `admin_entrar_como` devuelven es lo mismo (sesión,
    persona, consentimientos), y lo que el cliente hace con eso también tiene que ser lo mismo. Un
    solo lugar. Antes vivía adentro de `lgnEntrar`; el atajo del administrador lo necesita igual. */
 function lgnAplicarEntrada(d, cedula, empresaLogin, desdeAdmin){
+      /* 🔒 K07 · P438 · SI ENTRA OTRA CÉDULA, PRIMERO SE VA LA PERSONA ANTERIOR (`cambiarDePersona`), y recién después se escribe la
+         nueva: su sesión, y su perfil sobre uno VACÍO (H3: el merge de abajo ya no hereda el teléfono, el sexo ni la edad de la otra).
+         La llaman el login, el atajo del administrador y la contraseña recién creada: las tres, con el sí del servidor ya en la mano. */
+      const _cambio = cambiarDePersona((d && d.persona && d.persona.cedula) || cedula);
       /* Lo que se guarda es el TOKEN. La contraseña se usó acá una vez y no se guarda en ningún
          lado — si alguien la agrega "por si el token falla", vuelve el problema que S4 cerró. */
-      try { localStorage.setItem(K_SES_PERSONA, JSON.stringify({
-        cedula: (d.persona && d.persona.cedula) || cedula, token: d.sesion || '' })); } catch(e){}
+      try { localStorage.setItem(K_SES_PERSONA, JSON.stringify(Object.assign({
+        cedula: (d.persona && d.persona.cedula) || cedula, token: d.sesion || '' }, desdeAdmin ? { origen: 'atajo' } : {}))); } catch(e){}   // K08 · `sesPersonaEsAtajo`
+      /* 🔒 K08 · verificación · quién entró, para después de la sesión: con «Entrar como…» se anota (`atajoPersonaAnotada`); con su
+         contraseña se quita, y queda la marca de que la tiene, que es lo que hace propia a la sesión (`sesPersonaPropia`). Las dos
+         entradas con contraseña ya la marcaban antes de llamar acá (`lgnEntrar`, `clvEntrarConClaveRecien`): el escritor de la sesión
+         deja de depender de que se acuerden. Con la cédula que va al perfil (la de abajo). */
+      try { const cp = cedula || (d.persona && d.persona.cedula) || ''; atajoPersonaMarcar(!!desdeAdmin, cp); if (!desdeAdmin) tieneClaveMarcar(true, cp); } catch(e){}
       /* ⚠️ P121 · ACÁ SE RECONSTRUYE EL PERFIL EN EL REINGRESO, y hay una trampa: `p` se capturó
          ANTES del pedido, así que en el reingreso es `{}`. Hacer `p.cedula = cedula; setProfile(p)`
          guardaría un perfil de UN SOLO CAMPO y la app quedaría creyendo que la persona no está
@@ -39953,6 +40454,10 @@ function lgnAplicarEntrada(d, cedula, empresaLogin, desdeAdmin){
          La marca es por cédula y vive en ESTE dispositivo (el del admin); el teléfono de la persona
          no la tiene y a ella sí se le pide. */
       if (desdeAdmin){ try { rolMarcarOfrecido(); } catch(e){} }
+      /* 🔒 K07 · con cambio de persona no se sigue en esta página: se recarga para que no quede en memoria nada de la anterior, y el
+         arranque sigue con la nueva (`personaLlegada`): su app, o el formulario si le falta algo. Lo que la anterior estaba por hacer
+         cuando se abrió el login (`seguir`) no se hace: era suyo. */
+      if (_cambio){ personaLlegar(perfilCompleto(getProfile()) ? 'app' : 'datos', 'lgn_listo', true); return; }
       /* `closeSetup` sólo en la rama que NO lo va a reabrir: en la otra, `openSetup(false)` lo
          repinta con lo que falta. */
       if (perfilCompleto(getProfile())){ cerrarSiAbierta('setup', closeSetup); avanzarAlta(); }   // P192 · el formulario («Ya me había registrado») también descarta la suya
@@ -39974,6 +40479,13 @@ function lgnEntrar(btn){
   err.textContent = '';
   if (!cedula || !pass){ err.textContent = t('lgn_faltan'); return; }
   if (!offHayConexion()){ err.textContent = t('lgn_sin_red'); return; }
+  /* 🔒 K07 · H1 · OTRA CÉDULA: SE CONFIRMA ANTES DEL PEDIDO. Después, su «Cancelar» dejaría abierta en el servidor la sesión recién
+     creada. Lo que pasa con la persona anterior lo hace `cambiarDePersona`, ya con el sí del servidor (`lgnAplicarEntrada`). */
+  const _ant = String(personaAnteriorCedula() || '').replace(/\D/g, '');
+  if (_ant && _ant !== cedula.replace(/\D/g, '')){
+    if (!confirm(cambioPersonaTexto(''))) return;
+    try { haptic(16); } catch(e){}
+  }
   btnSpin(btn, true, t('lgn_entrando'));
   /* ⚠️ P121 · LA EMPRESA SALE DE LA LLAVE CUANDO NO HAY PERFIL, que es el caso del reingreso.
      `accionLogin` corta con «Faltan datos» si no viene empresa, y sin esto el reingreso no podía
@@ -40000,7 +40512,7 @@ function lgnEntrar(btn){
         err.textContent = t('lgn_reiniciada_sin_perfil');
         return;
       }
-      if (!d || !d.ok){ err.textContent = tError(d) || t('lgn_mal'); return; }
+      if (!d || !d.ok){ err.textContent = tErrorEntrar(d) || t('lgn_mal'); return; }   // K08 · el freno
       /* ⚠️ P432 · `F137` · UN `ok:true` SIN SESIÓN NO ES «LISTO». La app siempre pide recordar (`recordar:'1'` y su dispositivo), así
          que una respuesta así es una sesión que no se pudo guardar: es lo que contesta la GS hasta la 2026-12-23.2 cuando `Sesiones`
          falla. Antes se aplicaba igual: «Listo. Este dispositivo queda recordado.», un token vacío guardado, y el pedido siguiente
@@ -40024,7 +40536,7 @@ function lgnEntrar(btn){
 function lgnAbrirDesdeAlta(){
   const p = getProfile();
   const emp = (typeof NOM !== 'undefined' && NOM && NOM.empresa) || (p && p.empresa) || reingresoEmpresa();
-  const ced = (typeof NOM !== 'undefined' && NOM && NOM.cedula) || (p && p.cedula) || '';
+  const ced = (typeof NOM !== 'undefined' && NOM && NOM.cedula) || (p && !enLaEntrada() && p.cedula) || '';   // K07 · V3 (`lgnAbrir`)
   if (!emp){
     const err = nominaEl('nomCodErr') || nominaEl('nomCedErr');
     if (err) err.textContent = t('lgn_sin_empresa');
@@ -40036,6 +40548,9 @@ function lgnAbrirDesdeAlta(){
    que es el mismo para todos y con su cédula en la nómina le repone todo. Si el alta está abierta
    debajo se vuelve a su primer paso; si no, se abre desde el principio. */
 function lgnSinClave(){
+  const modo = lgnSinClaveModo();
+  if (modo === 'crear'){ lgnCrearClave(); return; }
+  if (!modo) return;   // con la sesión de administrador en el teléfono el enlace no está (`lgnAbrir`)
   lgnCerrarUI(true);   // P192
   const nom = document.getElementById('nominaOv');
   if (nom && nom.classList.contains('show')){ nominaPasoCodigoInicial(); return; }
@@ -40045,6 +40560,25 @@ function lgnSinClave(){
 function lgnOlvide(){
   const err = document.getElementById('lgnErr');
   if (err) err.textContent = t('lgn_olvide_d');
+}
+/* 🔒 K08 · §8.5 · QUÉ OFRECE EL ENLACE DE ABAJO DEL LOGIN. Sin perfil completo, o en la entrada (no se sabe quién está: K07 · V3), el
+   código de la empresa, como desde P166 (`'codigo'`). Con perfil completo, crearla sin código (ADR 023, `'crear'`), con el nombre y la
+   cédula que se escriben en la hoja (`clvAbrirParaCrear`). Con la sesión de administrador en el teléfono, nada (`''`): crearía la
+   contraseña de la persona en el teléfono del administrador, que es lo que evitó P427 H2. Esa guarda va aparte de la del atajo
+   (`sesPersonaEsAtajo`) porque la marca del atajo no llega hasta acá: `necesita_clave` borra la sesión antes de abrir el login. */
+function lgnSinClaveModo(){
+  if (!perfilCompleto(getProfile()) || enLaEntrada()) return 'codigo';
+  return dashGetCredsAdm() ? '' : 'crear';
+}
+/* «Todavía no tengo contraseña». La empresa es la del login abierto (`_lgnEmpresa`) y la cédula, la que haya escrita en él: la hoja la
+   trae puesta y se puede corregir. Lo que el login iba a hacer al entrar (`_lgnPendiente`) viaja: lo hace la hoja si entra la misma
+   persona del perfil (`clvGuardar`). */
+function lgnCrearClave(){
+  const ced = String((document.getElementById('lgnCed') || {}).value || '').trim();
+  const emp = _lgnEmpresa || (getProfile() || {}).empresa || '';
+  const seguir = _lgnPendiente;
+  lgnCerrarUI(true);   // P192 · la hoja apila: la entrada del login pasa a ser suya (reuso)
+  if (!clvAbrirParaCrear(emp, ced, seguir)) lgnAbrir(seguir, emp, ced);
 }
 
 /* La fila "Mi contraseña" de la pestaña Más. Es la salida que faltaba: la pantalla de contraseña
@@ -40060,7 +40594,8 @@ function miClavePintar(){
   const tiene = !!sesPersonaGuardada();
   const ds = document.getElementById('miClaveDs');
   const falta = !tiene && p && p.cedula && clvFaltaDe(p.cedula);   // P394b · el servidor dijo que le falta
-  if (ds) ds.textContent = tiene ? t('mi_clave_d_si') : (falta ? t('mi_clave_d_falta') : t('mi_clave_d'));
+  if (ds) ds.textContent = clvCrearAcaNo(p || {}) ? t('mi_clave_atajo')   // K08 · H6 · ver `miClaveTocar` (y la verificación: también sin la sesión)
+                         : tiene ? t('mi_clave_d_si') : (falta ? t('mi_clave_d_falta') : t('mi_clave_d'));
 }
 function miClaveTocar(){
   /* Si ya tiene sesión abierta en este dispositivo, lo que necesita es cambiarla; si no, ponerla o
@@ -40068,6 +40603,12 @@ function miClaveTocar(){
   /* P175 · CON SESIÓN ABIERTA, CAMBIARLA — que es lo que este comentario decía desde siempre y no
      hacía: abría un login. Si se la reiniciaron, `misSincronizar` ya borró la sesión al arrancar
      (P174), así que acá no queda ninguna y cae en `clvAbrir()`, que es crear. */
+  /* 🔒 K08 · H6 · EN LA SESIÓN DE «ENTRAR COMO…» NO SE CAMBIA NI SE CREA. Cambiarla pide la actual, que el administrador no tiene (un
+     callejón); crearla le daría al administrador la contraseña de la persona, que es lo que evitó P427 H2. La fila lo dice
+     (`mi_clave_atajo`, en `miClavePintar`) y tocarla lo repite. */
+  /* 🔒 K08 · verificación (K08-V2, PRIV-2) · Y TAMPOCO DESPUÉS, EN ESE TELÉFONO: cuando el atajo se corta, `misSincronizar` borra la sesión y
+     con ella la marca, y esto caía en `clvAbrir()` (crear). `clvCrearAcaNo` mira también la marca que sobrevive a la sesión. */
+  if (clvCrearAcaNo()){ showToast(t('mi_clave_atajo')); return; }
   if (sesPersonaGuardada()){ if (clvCambiarAbrir()) return; lgnAbrir(); return; }
   if (!clvAbrir()) lgnAbrir();
 }
@@ -40076,6 +40617,12 @@ var CLV_LARGO_MINIMO = 8;   // el que exige el servidor; acá sólo para avisar 
 /* R16 · `var` sin asignar: la lee `clvValidar()`, que cuelga de un `oninput` del HTML estático y
    puede dispararse antes de que este punto del archivo se ejecute. Sin valor no pisa nada. */
 var CLV_MODO;
+/* K08 · `{ empresa, despues }` cuando la hoja se abrió desde «Todavía no tengo contraseña» (`clvAbrirParaCrear`): quien la crea es quien
+   se escribe en la hoja, no el perfil. Las otras tres aperturas lo vacían. R16: sin asignar, como `CLV_MODO`. */
+var CLV_QUIEN;
+/* 🔒 K08 · verificación (K08-V3) · la cédula del último `credencial_crear` que se cortó en la red, hasta la respuesta siguiente: con ella
+   `ya_tiene` puede ser el caso de P173 (la primera vuelta la creó). R16: sin asignar. */
+var _clvCorteCed;
 function clvEsCambio(){ return CLV_MODO === 'cambiar'; }
 /* ⚠️ P175 · CAMBIAR LA CONTRASEÑA PROPIA SABIÉNDOLA. No existía: `credencial_cambiar` estaba
    escrita en el servidor, ruteada, y con CERO llamadas del cliente (verificado con grep). El único
@@ -40092,10 +40639,19 @@ function clvPintarModo(modo){
   set('clvLead',   cambio ? 'clv_c_lead'   : 'clv_lead');
   set('clvPassLbl', cambio ? 'clv_c_nueva' : 'clv_pass');
   set('clvBtn',    cambio ? 'clv_c_guardar' : 'clv_guardar');
-  set('clvLuego',  cambio ? 'cancelar'      : 'clv_luego');
+  set('clvLuego',  (cambio || CLV_QUIEN) ? 'cancelar' : 'clv_luego');
   set('clvOlvide', 'clv_olvide');
   const act = document.getElementById('clvActualCampo');
   if (act) act.hidden = !cambio;
+  /* 🔒 K08 · QUIÉN LA CREA. A la vista, el nombre y la cédula, sólo desde «Todavía no tengo contraseña» (`CLV_QUIEN`); si no, la cédula
+     del perfil va en el usuario oculto, para el gestor de contraseñas (H10), y la pone la app (`campoPrecargar`: `appOcupada` no la
+     cuenta como algo escrito). El nombre no lo pone nunca la app. */
+  const quien = !cambio && !!CLV_QUIEN;
+  ['clvNombreCampo', 'clvCedCampo'].forEach(id => { const el = document.getElementById(id); if (el) el.hidden = !quien; });
+  if (!quien){
+    const nom = document.getElementById('clvNombre'); if (nom) nom.value = '';
+    campoPrecargar(document.getElementById('clvCed'), String((getProfile() || {}).cedula || ''));
+  }
   /* El código de empresa no se pide para CAMBIAR: quien escribe su contraseña actual ya demostró
      quién es, y pedirle además el código sería una barrera sin nada detrás. */
   if (cambio){ const cod = document.getElementById('clvCodigoCampo'); if (cod) cod.hidden = true; }
@@ -40110,6 +40666,7 @@ function clvCambiarAbrir(){
   ['clvActual','clvPass','clvPass2'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   document.getElementById('clvErr').textContent = '';
   CLV_MODO_PEDIR = '';   // P394b · ver `clvAbrir`
+  CLV_QUIEN = '';        // K08
   clvPintarModo('cambiar');
   clvValidar();
   ov.classList.add('show');
@@ -40130,6 +40687,7 @@ function clvAbrir(){
   /* ⚠️ P394b · SE SALE DEL MODO DEL AVISO. Si el aviso terminó por un camino que no lo apaga (`ya_tiene` entra con la que tipeó),
      el modo quedaba puesto y esta hoja —que en el alta es un PASO— cerraba con «Más tarde» sin encadenar el paso siguiente. */
   CLV_MODO_PEDIR = '';
+  CLV_QUIEN = '';           // K08 · la de quien tiene el perfil
   clvPintarModo('crear');   // P175 · la misma hoja sirve para las dos cosas: hay que decir cuál es
   clvCodigoPreparar();
   clvValidar();
@@ -40140,6 +40698,39 @@ function clvAbrir(){
   navPushAlta();   // P153c
   syncScrollLock();
   return true;
+}
+
+/* 🔒 K08 · §8.5 · «TODAVÍA NO TENGO CONTRASEÑA», DESDE EL LOGIN (`lgnCrearClave`). Crearla sin código (ADR 023) con el nombre y la
+   cédula escritos en ESTA hoja, nunca los del perfil: en un teléfono compartido el perfil puede ser de otra persona, y con los suyos
+   Luis le crearía la contraseña a Rosa, o se intentaría entrar como Rosa con la que tipeó Luis. Si la cédula escrita no es la del
+   perfil es un cambio de persona: se confirma antes del pedido (`clvGuardar`) y `cambiarDePersona` corre después del sí del servidor
+   (`lgnAplicarEntrada`), como en el login. */
+function clvAbrirParaCrear(empresa, cedula, despues){
+  const emp = String(empresa || '').trim();
+  if (!emp) return false;
+  const ov = document.getElementById('claveOv'); if (!ov) return false;
+  ['clvPass', 'clvPass2', 'clvActual', 'clvNombre'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  document.getElementById('clvErr').textContent = '';
+  CLV_MODO_PEDIR = '';
+  CLV_QUIEN = { empresa: emp, despues: (typeof despues === 'function') ? despues : null };
+  clvPintarModo('crear');
+  campoPrecargar(document.getElementById('clvCed'), String(cedula || '').trim());   // la que se escribió en el login
+  clvCodigoPreparar();
+  clvValidar();
+  ov.classList.add('show');
+  navPush();          // no es una pantalla del alta: su propia entrada (la del login, por reuso: `lgnCrearClave`)
+  syncScrollLock();
+  setTimeout(() => { try { document.getElementById('clvNombre').focus(); } catch(e){} }, 60);
+  return true;
+}
+/* Quién la crea, si la hoja se abrió desde el login: lo escrito y la empresa del login. `null` en las otras aperturas. */
+function clvQuienEscrito(){
+  if (!CLV_QUIEN) return null;
+  const nombre = String((document.getElementById('clvNombre') || {}).value || '').trim();
+  const cedula = String((document.getElementById('clvCed') || {}).value || '').trim();
+  if (!nombre) return { error: t('f_nombre_err') };
+  if (!cedula.replace(/\D/g, '')) return { error: t('f_cedula_err') };
+  return { nombre: nombre, cedula: cedula, empresa: CLV_QUIEN.empresa, despues: CLV_QUIEN.despues };
 }
 
 /* ⚠️ L9 · Decide si esta pantalla tiene que pedir el código, y lo prellena si ya lo sabemos.
@@ -40285,12 +40876,17 @@ function clvPedirEsperar(){
   }, 1500);
 }
 function clvPedirAbrir(f, despues){
+  /* 🔒 K08 · verificación (K08-V1, PRIV-1) · LAS TRES PUERTAS DE ESTE AVISO (la sincronización, «Mis estadísticas» y las tareas) NO LO ABREN
+     EN EL TELÉFONO QUE ENTRÓ COMO LA PERSONA (`clvCrearAcaNo`): con «Entrar como…», pasada la fecha, el servidor contesta `crear_clave`
+     también al atajo, y lo que el administrador escribiera quedaba como la contraseña de ella. Quien llama dice por qué. */
+  if (clvCrearAcaNo()) return false;
   const p = getProfile() || {};
   if (!p.cedula || !p.empresa) return false;
   const ov = document.getElementById('claveOv'); if (!ov) return false;
   ['clvPass','clvPass2','clvActual'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   document.getElementById('clvErr').textContent = '';
   CLV_MODO_PEDIR = (f && f.exigida) ? 'exigida' : 'pedir';
+  CLV_QUIEN = '';   // K08
   _clvPedirF = f;
   _clvPedirDespues = (typeof despues === 'function') ? despues : null;
   clvPintarModo('crear');   // pinta la bajada del aviso (con la fecha)
@@ -40355,10 +40951,19 @@ function clvGuardar(btn){
   if (clvEsCambio()) return clvCambiarGuardar(btn);   // P175
   const p = getProfile() || {};
   const err = document.getElementById('clvErr'); err.textContent = '';
+  /* 🔒 K08 · §8.5 · desde «Todavía no tengo contraseña», la persona es la que se escribe en la hoja (`clvQuienEscrito`), no el perfil */
+  const quien = clvQuienEscrito();
+  if (quien && quien.error){ err.textContent = quien.error; return; }
   if (!offHayConexion()){
     /* Ver la nota de arriba: no se encola. Se dice por qué y se ofrece más tarde. */
     err.textContent = t('clv_sin_red');
     return;
+  }
+  /* 🔒 K08 · con la regla de K07 · H1: otra cédula que la del perfil se confirma ANTES del pedido, como en el login (`lgnEntrar`) */
+  const mismaQueElPerfil = !quien || String(personaAnteriorCedula() || '').replace(/\D/g, '') === quien.cedula.replace(/\D/g, '');
+  if (quien && !mismaQueElPerfil && String(personaAnteriorCedula() || '').replace(/\D/g, '')){
+    if (!confirm(cambioPersonaTexto(quien.nombre))) return;
+    try { haptic(16); } catch(e){}
   }
   btnSpin(btn, true, t('guardando'));
   /* P173 · se guarda la contraseña recién tipeada: si el POST se corta en la red PERO el servidor
@@ -40368,7 +40973,10 @@ function clvGuardar(btn){
      Victoria: «da error, reintentá; y la contraseña que supuestamente no se pudo guardar me dejó
      entrar». */
   const claveTipeada = document.getElementById('clvPass').value;
-  const cuerpo = { action:'credencial_crear', empresa:p.empresa||'', cedula:p.cedula||'',
+  const cuerpo = quien
+    ? { action:'credencial_crear', empresa: quien.empresa, cedula: quien.cedula, usuario: quien.nombre, pass: claveTipeada,
+        dispositivoId: dispositivoId() }
+    : { action:'credencial_crear', empresa:p.empresa||'', cedula:p.cedula||'',
                    usuario:p.nombre||'', pass: claveTipeada,
                    dispositivoId: dispositivoId() };
   /* El código de empresa, si esta alta pasó por él. El servidor lo vuelve a exigir para CREAR una
@@ -40386,12 +40994,23 @@ function clvGuardar(btn){
      `btnSpin` sólo apaga el botón; el resto de la hoja, incluido el teclado, queda tocable. */
   const enviar = (intentosRestantes) => fetchConReloj(SHEETS_DASHBOARD_URL, { method:'POST', body: JSON.stringify(cuerpo) })
     .then(r => r.json())
-    .catch(e => { if (intentosRestantes > 0) return new Promise(res => setTimeout(res, 1200)).then(() => enviar(intentosRestantes - 1)); throw e; });
+    .catch(e => { _clvCorteCed = cuerpo.cedula; if (intentosRestantes > 0) return new Promise(res => setTimeout(res, 1200)).then(() => enviar(intentosRestantes - 1)); throw e; });   // K08 · V3: ver `ya_tiene`
+  _clvCorteCed = '';   // K08 · V3 · sólo cuentan los cortes de ESTE envío: el de un envío anterior que no llegó a nada no dice qué se tipeó ahora
   conBloqueo('#claveOv .sheet',
     enviar(1)
     .then(d => {
       btnSpin(btn, false);
+      const corteCed = String(_clvCorteCed || '').replace(/\D/g, ''); _clvCorteCed = '';   // K08 · V3 · llegó una respuesta
       if (d && d.ok){
+        /* 🔒 K08 · desde el login no es un paso del alta de nadie: se marca la de ESA cédula y se entra con ella. Si es otra que la del
+           perfil, `lgnAplicarEntrada` hace el cambio de persona; lo que pedía el login (`despues`) sólo para la misma persona. */
+        if (quien){
+          CLV_QUIEN = '';
+          tieneClaveMarcar(true, quien.cedula);
+          clvFaltaRecordar(null, quien.cedula);
+          clvEntrarConClaveRecien(quien.empresa, quien.cedula, claveTipeada, btn, mismaQueElPerfil ? quien.despues : null, true);
+          return;
+        }
         clvMarcarOfrecida();
         tieneClaveMarcar(true);   // P166c · la creó
         clvFaltaRecordar(null);   // P394b · ya no falta
@@ -40419,6 +41038,22 @@ function clvGuardar(btn){
            viaja igual que en el `ok`: es el caso de P173, la primera vuelta la creó y la respuesta se perdió (segunda vuelta, 7). */
         const dspYa = CLV_MODO_PEDIR ? _clvPedirDespues : null;
         CLV_MODO_PEDIR = ''; _clvPedirDespues = null;
+        if (quien){   // K08 · con la cédula escrita, no la del perfil
+          CLV_QUIEN = '';
+          tieneClaveMarcar(true, quien.cedula);
+          /* 🔒 K08 · verificación (K08-V3) · «TODAVÍA NO TENGO CONTRASEÑA» PARA QUIEN YA LA TIENE: se le dice, y la suya se escribe en el
+             login. Entrar con la que acaba de tipear (P173) es para cuando el envío se cortó en la red y la primera vuelta pudo haberla
+             creado (`_clvCorteCed`); si no, casi seguro es otra, y cada vuelta sumaba un fallo al freno sin una palabra: seis en silencio,
+             y después «Demasiados intentos» con la buena. */
+          if (!corteCed || corteCed !== quien.cedula.replace(/\D/g, '')){
+            clvCerrarUI();
+            lgnAbrir(mismaQueElPerfil ? quien.despues : null, quien.empresa, quien.cedula);
+            try { document.getElementById('lgnErr').textContent = tError(d); } catch(e){}
+            return;
+          }
+          clvEntrarConClaveRecien(quien.empresa, quien.cedula, claveTipeada, btn, mismaQueElPerfil ? quien.despues : null, false);
+          return;
+        }
         tieneClaveMarcar(true);
         const pc = getProfile() || {};
         /* P173 · «ya tiene contraseña» justo después de que la persona la tipeó acá casi siempre
@@ -40496,7 +41131,7 @@ function clvEntrarConClaveRecien(empresa, cedula, clave, btn, despues, guardadaR
     .then(d => {
       btnSpin(btn, false);
       if (d && d.ok && d.sesion){   // P432 · sin sesión no es «Listo»: ver `lgnEntrar`
-        tieneClaveMarcar(true);
+        tieneClaveMarcar(true, cedula);   // K08 · la de quien entró: desde «Todavía no tengo contraseña» puede no ser la del perfil
         /* A8 #19 · era la ÚNICA de las cuatro salidas de esta hoja que cerraba sin descartar su
            entrada, y es la del éxito: el primer «atrás» después de terminar el registro no hacía
            nada. Si `lgnAplicarEntrada` abre algo en esta misma tarea, el push cancela el descarte. */
@@ -40533,6 +41168,8 @@ function clvPosponer(desdeAtras){
   /* P394b · desde el aviso de cada apertura, «Más tarde» tampoco es un paso del alta: cierra y ya. Vuelve a pedirse en la próxima
      apertura (decisión de Franco: «Cada vez que abre la app»). */
   if (CLV_MODO_PEDIR){ CLV_MODO_PEDIR = ''; _clvPedirDespues = null; if (desdeAtras){ try { document.getElementById('claveOv').classList.remove('show'); } catch(e){} syncScrollLock(); } else clvCerrarUI(); return; }
+  /* K08 · desde «Todavía no tengo contraseña», «Cancelar» tampoco es un paso del alta: cierra y ya. */
+  if (CLV_QUIEN){ CLV_QUIEN = ''; if (desdeAtras){ try { document.getElementById('claveOv').classList.remove('show'); } catch(e){} syncScrollLock(); } else clvCerrarUI(); return; }
   clvMarcarOfrecida();
   /* P153c · el cierre y el paso siguiente van juntos, traspasando la entrada del historial. */
   altaEncadenar(function(){
@@ -40679,6 +41316,9 @@ function rolOfrecerPintar(){
   /* La contraseña médica de una empresa puede ser distinta de la de supervisor (columna
      "Contraseña Médica" de `Accesos`). Decirlo en la etiqueta evita el intento fallido. */
   if (lbl) lbl.textContent = t(rol === 'medico' ? 'rol_of_pass_med' : 'rol_of_pass');
+  /* K08 · H10 · el usuario de la cuenta, oculto, para el gestor de contraseñas: la empresa, que es lo que se escribe en la portada
+     (`pEmpresa`) y con lo que `rolConfirmar` la valida. Lo pone la app (`campoPrecargar`). */
+  campoPrecargar(document.getElementById('rolUsuario'), String(p.empresa || ''));
 }
 
 /* Abre la pantalla. Devuelve `false` —sin abrir nada— si no hay rol que ofrecer o falta identidad,
@@ -40868,7 +41508,14 @@ function continuarAlta(){ avanzarAlta(); }
 /* ⚠️ P423 · Y EL TELÉFONO DEL ADMINISTRADOR ABRE COMO ADMINISTRADOR (Franco, F130: «su celular es el de admin… y debería de
    darle menos problema»). Con perfil, `continuarAlta()` corre igual —su inicio queda debajo y la ✕ vuelve a él— y el panel se
    abre encima; sin perfil, va antes que los paneles de empresa, porque el administrador ya los ve todos. Ver `admAbrirAlArrancar`. */
-if (_complete){
+/* 🔒 K07 · P438 · LA LLEGADA (después de un cambio de persona o de «Entrar como…») Y LA ENTRADA VAN PRIMERO, y ninguna de las dos
+   abre el panel del administrador (ADR 025): quien entró como alguien quiere ver la app de esa persona, y quien está en la entrada
+   todavía no entró. */
+if (personaLlegada()){
+  personaLlegadaAplicar();
+} else if (enLaEntrada()){
+  splashMostrar();
+} else if (_complete){
   continuarAlta();
   admAbrirAlArrancar(true);
 } else if (admAbrirAlArrancar(false)){
@@ -41351,6 +41998,7 @@ function splashLangHintResync(){
 
 /* ════════════════ SPLASH (B1, 2026-08-25) ════════════════════════════════════════════════════ */
 function splashMostrar(){
+  try { splashEntradaPintar(); } catch(e){}   // K07 · con la persona guardada, «Entrar como {nombre}»
   const g = empresaPerfilGuardado();
   const marca = document.getElementById('splashEmpresaMarca');
   if (g && g.empresa){
@@ -41373,6 +42021,7 @@ function splashMostrar(){
 function splashCambiarIdioma(){
   fijarIdioma(idiomaActual() === 'es' ? 'en' : 'es');
   document.getElementById('splashLangBtn').textContent = idiomaActual().toUpperCase();
+  try { splashEntradaPintar(); } catch(e){}   // K07 · «Entrar como {nombre}» se arma con `t()`, no con `data-i18n`
 }
 /* ⚠️ P121 · SI ESTE TELÉFONO YA TUVO UNA SESIÓN, «Ingresar» LLEVA A ENTRAR, no a registrarse.
    Sin esto, quien cerró sesión volvía al alta desde cero —código, cédula, confirmar— habiendo
@@ -41393,6 +42042,10 @@ function splashCerrarUI(){
   try { document.getElementById('splashOv').classList.remove('show'); } catch(e){}
 }
 function splashIngresar(){
+  /* 🔒 K07 · EN LA ENTRADA, CON LA PERSONA GUARDADA, «Ingresar con otra persona» VA DIRECTO A LA NÓMINA. El carrusel es para quien
+     llega por primera vez, y `avanzarAlta` —con el perfil de la anterior completo— lo saltearía y la dejaría adentro como ella.
+     Quien entra se identifica ahí (código y cédula, o su contraseña si la tiene), y `cambiarDePersona` hace el resto. */
+  if (enLaEntrada()){ splashCerrarUI(); nominaAbrir(); return; }
   if (reingresoEmpresa() && !perfilCompleto(getProfile())){
     /* P166c · quien cerró sesión SIN haber creado contraseña no tiene nada que escribir en el login:
        vuelve por el código de su empresa, sin el carrusel (ya lo vio). El login queda para quien
@@ -43389,12 +44042,15 @@ function tareasAvisoClave(){
   const m = (function(){ try { return TAREAS.motivoClave || ''; } catch(e){ return ''; } })();
   if (!m) return '';
   const k = m === 'crear_clave' ? 'crear' : (m === 'clave_reiniciada' ? 'reiniciada' : 'entrar');
+  /* 🔒 K08 · verificación (K08-V1, PRIV-1) · crearla o elegir una nueva no se ofrece en el teléfono que entró como la persona
+     (`clvCrearAcaNo`): se dice por qué, sin el botón. «Entrar» sigue: pide su contraseña. */
+  const aca = k !== 'entrar' && clvCrearAcaNo();
   const fecha = (k === 'crear') ? clvFechaTexto(TAREAS.claveDesde) : '';
-  const d = (k === 'crear' && !fecha) ? t('tar_clave_crear_d_sin') : t('tar_clave_' + k + '_d', { fecha: fecha });
+  const d = aca ? t('mi_clave_atajo') : ((k === 'crear' && !fecha) ? t('tar_clave_crear_d_sin') : t('tar_clave_' + k + '_d', { fecha: fecha }));
   return '<div class="tar-clave" role="status">' +
     '<div class="tar-clave-t">' + esc(t('tar_clave_' + k + '_t')) + '</div>' +
     '<div class="tar-clave-d">' + esc(d) + '</div>' +
-    '<button type="button" class="fm-nota-btn" onclick="tareasClaveResolver()">' + esc(t('tar_clave_' + k + '_btn')) + '</button>' +
+    (aca ? '' : '<button type="button" class="fm-nota-btn" onclick="tareasClaveResolver()">' + esc(t('tar_clave_' + k + '_btn')) + '</button>') +
   '</div>';
 }
 /* Lo que resuelve cada motivo, por los mismos caminos que «Mis estadísticas» (P394b). Al entrar o al crearla, las tareas se vuelven a
@@ -43405,6 +44061,7 @@ function tareasClaveResolver(){
   const despues = function(){ try { tareasRefrescar(); } catch(e){} try { misSincronizar(); } catch(e){} };
   try {
     if (m === 'crear_clave'){
+      if (clvCrearAcaNo(p)){ showToast(t('mi_clave_atajo')); return; }   // 🔒 K08 · verificación · ver `tareasAvisoClave`
       /* `exigida:true` siempre: lo dijo el servidor ahora. La marca guardada puede ser de antes de la fecha (`exigida:false`), y la
          hoja diría «desde el … la necesitarás» en vez de «la necesitas». */
       const prev = clvFaltaDe(p.cedula) || {};
@@ -43460,6 +44117,7 @@ function tareasCargar(){
     .then(d => {
       TAREAS.cargando = false;
       TAREAS._enVuelo = null;
+      if (!personaSigue(p.cedula)) return;   // 🔒 K07 · H1: salió para otra persona (`personaSigue`); nada de lo que trae es de ésta
       /* P172 · la baja llega por acá, en cada apertura. Se marca (y se muestra en el inicio) o
          se desmarca si el servidor volvió a decir que sí. */
       if (d && !d.ok && d.motivo === 'baja'){
@@ -44116,9 +44774,9 @@ function carruselCerrarUI(){ carruselCerrar(); navConsumir(); }
 
 // D1: pedir el contador de tareas. Va al final del script, después de todas las
 // declaraciones — ver la nota en tareasArranque().
-tareasArranque();
+if (!enLaEntrada()) tareasArranque(); else _entradaSalteo = true;   // K07 · en la entrada no se pide nada de la persona: se pide al entrar
 // P427 · los relojes: la vuelta de la página del fabricante y el primer pedido. Al final, por la misma razón que el de arriba.
-try { relojArranque(); } catch(e){}
+try { if (!enLaEntrada()) relojArranque(); } catch(e){}   // K07 · ídem
 
 // Si la app estuvo abierta y cambió el día, resetea al volver al foco (y cierra el aviso)
 /* R16: `var` sin asignar, la lee el manejador de abajo que está más arriba en el archivo. */
@@ -44166,7 +44824,8 @@ document.addEventListener('visibilitychange', () => {
        desde el último pedido (`TAREAS.pedidoEn`): como mucho un pedido extra por hora y por persona, y sólo
        cuando la persona vuelve a mirar la app. Minimizar y volver a los diez minutos sigue sin gastar nada. */
     try {
-      if (_cambio || (Date.now() - (TAREAS.pedidoEn || 0)) > TAREAS_RELECTURA_MS) tareasCargar();
+      /* K07 · en la entrada (después de «Salir a la entrada») no se pide nada de la persona, como en el arranque: se pide al entrar */
+      if (!enLaEntrada() && (_cambio || (Date.now() - (TAREAS.pedidoEn || 0)) > TAREAS_RELECTURA_MS)) tareasCargar();
     } catch(e){}
     /* P187 · volver al frente el MISMO día también revisa el ciclo: la revisión vivía sólo en
        `renderInicio`, y nada repinta el inicio por el paso del tiempo. Escenario de Franco: la app
@@ -44175,7 +44834,7 @@ document.addEventListener('visibilitychange', () => {
     try { cicloDetenidoRevisar(); } catch(e){}
     /* P427 · si la persona salió a conectar su reloj y la vuelta se quedó en Safari (iPhone), al volver se comprueba; si no, se vuelve
        a pedir lo suyo pasada la hora de la pasada del servidor. */
-    try { relojAlVolver(); } catch(e){}
+    try { if (!enLaEntrada()) relojAlVolver(); } catch(e){}   // K07 · ídem
     /* Volver al frente es EL momento de chequear si hay un `sw.js` nuevo: es cuando la persona va a usar la app. Es
        gratis (el navegador compara el sw.js y corta si no cambió) y es lo único que corre de verdad en un celular.
        P322 · el worker nuevo se instala y toma el control (skipWaiting → claim), y la app NO recarga: lo que trae lo sirve

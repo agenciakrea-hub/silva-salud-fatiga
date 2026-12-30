@@ -209,6 +209,9 @@ PRUEBAS.caso('🔴 «no estás en la nómina» deja un aviso en «Tus tareas» (
   try {
     localStorage.removeItem(K_REG_SIG); localStorage.removeItem(K_NOTIF_LOCAL);
     const perfil = { nombre: 'Persona De Prueba', cedula: '99999999', email: 'p@prueba.com', empresa: 'Empresa De Prueba' };
+    /* T3 (P441) · como los cuatro llamadores reales (`setProfile(x); sincronizarRegistro(x)`, o el perfil del arranque): sin esto la
+       respuesta es «de otra persona» y la guarda `personaSigue` de K07 §9.6 la descarta, con razón (R17). */
+    setProfile(perfil);
     await sincronizarRegistro(perfil); await tick();
     PRUEBAS.igual(toasts, 1, 'guarda: el toast de siempre salió (el camino real corrió)');
     const n = notifLocalLeer();

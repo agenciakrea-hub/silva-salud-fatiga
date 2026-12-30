@@ -141,6 +141,55 @@ PRUEBAS.caso('🔴 «Mi contraseña» con sesión abierta abre CAMBIAR, no un lo
   } finally { p175Restaurar(prev); }
 });
 
+PRUEBAS.caso('🔒 K08 · H6 · su par: con la sesión de «Entrar como…», «Mi contraseña» no abre cambiar ni crear, y la fila dice por qué', () => {
+  /* El par del caso de arriba: la misma sesión abierta, pero de «Entrar como…». La escribe el escritor real, `lgnAplicarEntrada` con
+     `desdeAdmin` (la anota `origen:'atajo'`), y la lee `sesPersonaEsAtajo`. Concede: `miClaveTocar` y `miClavePintar` (K08 · §8.5).
+     Cambiarla pide la actual, que el administrador no tiene (un callejón); crearla le daría al administrador la contraseña de la persona
+     (P427 H2). La respuesta tiene la forma de la de `admin_entrar_como` (`loginArmarRespuesta_`): lo que se lee de ella es `sesion` y
+     `persona.cedula`. Lo que `lgnAplicarEntrada` abre o pide después no es de este caso: se apaga y se repone, y el almacén entero se
+     repone al final (R18: también escribe las marcas de «ya se le ofreció»). */
+  const foto = {}; Object.keys(localStorage).forEach(k => { foto[k] = localStorage.getItem(k); });
+  const prev = p175Guardar();
+  const apagar = { avanzarAlta: window.avanzarAlta, openSetup: window.openSetup, misSincronizar: window.misSincronizar,
+                   showToast: window.showToast, tareasCargar: window.tareasCargar, relojIniPintar: window.relojIniPintar,
+                   miClaveTocar: window.miClaveTocar };
+  const toasts = [], RESP = { ok: true, sesion: 'sst_x', persona: { cedula: 'V-111' } };
+  const abiertas = () => ['claveOv', 'loginOv'].filter(id => document.getElementById(id).classList.contains('show'));
+  try {
+    setProfile(P175_PERFIL);
+    /* `relojIniPintar` también: lo llama `paintProfile` y, con la sesión recién guardada, pediría el reloj al endpoint (el candado de red de
+       la suite lo cortaría y quedaría colgado en `RELOJ`). */
+    ['avanzarAlta', 'openSetup', 'misSincronizar', 'tareasCargar', 'relojIniPintar'].forEach(k => { window[k] = () => {}; });
+    window.showToast = m => toasts.push(String(m));
+    lgnAplicarEntrada(RESP, 'V-111', 'Consorcio HELITEC', true);
+    toasts.length = 0;
+    PRUEBAS.cierto(sesPersonaEsAtajo(), 'guarda · la sesión guardada es la del atajo');
+    miClavePintar();
+    PRUEBAS.igual(document.getElementById('miClaveDs').textContent, t('mi_clave_atajo'), '🔴 la fila dice por qué: «' + t('mi_clave_atajo') + '»');
+    miClaveTocar();
+    PRUEBAS.igual(abiertas(), [], '🔴 tocarla no abre cambiar, ni crear, ni el login');
+    PRUEBAS.igual(toasts, [t('mi_clave_atajo')], 'y lo repite en un aviso');
+    /* DISCRIMINADOR · `miClaveTocar` sin la línea del atajo: abría CAMBIAR, que pide la actual. */
+    const linea = "  if (clvCrearAcaNo()){ showToast(t('mi_clave_atajo')); return; }\n";   // K08 · verificación: la guarda mira también lo que sobrevive a la sesión
+    const src = apagar.miClaveTocar.toString();
+    PRUEBAS.igual(src.split(linea).length, 2, 'guarda · la línea del atajo está una vez');
+    window.miClaveTocar = (0, eval)('(' + src.replace(linea, '') + ')');
+    window.miClaveTocar();
+    PRUEBAS.igual([abiertas(), CLV_MODO], [['claveOv'], 'cambiar'], 'DISCRIMINADOR · sin esa línea, abría cambiar con la sesión del atajo');
+    window.miClaveTocar = apagar.miClaveTocar;
+    document.getElementById('claveOv').classList.remove('show');
+    /* CONTROL · la misma sesión, escrita por el login (sin `desdeAdmin`): «Mi contraseña» vuelve a abrir CAMBIAR. */
+    lgnAplicarEntrada(RESP, 'V-111', 'Consorcio HELITEC', false);
+    PRUEBAS.falso(sesPersonaEsAtajo(), 'CONTROL · la del login no lleva la marca');
+    miClaveTocar();
+    PRUEBAS.igual([abiertas(), CLV_MODO], [['claveOv'], 'cambiar'], 'CONTROL · con la sesión propia, abre cambiar');
+  } finally {
+    Object.assign(window, apagar);
+    p175Restaurar(prev);
+    localStorage.clear(); Object.keys(foto).forEach(k => localStorage.setItem(k, foto[k]));
+  }
+});
+
 PRUEBAS.caso('⚠️ las dos reglas que sólo existen al cambiar, y el botón que no se habilita sin ellas', () => {
   const prev = p175Guardar();
   try {

@@ -342,7 +342,10 @@
   const STUBEABLES = ['fetch', 'fetchConReloj', 'showToast', 'dashRequest', 'gestPost', 'confirm',
                       'offHayConexion', 'haptic', 'navConsumir', 'tareasCargar', 'sesPersonaToken',
                       'misSincronizar', 'bitacoraRegistrar', 'empEncolar', 'listasCacheLimpiar',
-                      'alert', 'prompt'];
+                      'alert', 'prompt',
+                      /* K07 · la recarga de «Salir a la entrada» y del cambio de persona: la reemplazan los casos de K07, y la foto
+                         limpia es el candado de `correr.js` (un caso que muriera por el tope dejaría puesta la suya) */
+                      'personaRecargar'];
   function stubsFoto(){
     const f = Object.create(null);
     STUBEABLES.forEach(k => { try { f[k] = window[k]; } catch(e){} });

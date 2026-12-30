@@ -85,6 +85,21 @@
     };
     window.fetch = window.__redCandado;
   }
+  /* 🔒 K07 · EL CANDADO DE RECARGA, como el de red. `personaRecargar` es el único `location.reload()` de «Salir a la entrada», de
+     «Entrar como…» y del cambio de persona (`cambiarDePersona`). Un caso que llegaba a él sin reemplazarlo recargaba ESTE marco —y hasta
+     100 s después, porque espera los envíos en vuelo—: la corrida entera se perdía lejos del culpable, sin un aviso (medido en K07: una
+     corrida de 888 casos quedó colgada). Acá no recarga: pone en rojo el caso en curso, lo anota y borra la llegada que dejó, que si no
+     secuestra el próximo arranque en un marco (p100, p423). Un caso que quiera medirlo lo reemplaza; al restaurarlo vuelve a este. */
+  if (!window.__recargaCandado && typeof personaRecargar === 'function') {
+    const recargas = window.__recargasCortadas = [];
+    window.__recargaCandado = function () {
+      const c = window.PRUEBAS && PRUEBAS._actual;
+      if (recargas.length < 20) recargas.push(c ? c.grupo + ' · ' + c.nombre : '(entre casos)');
+      try { sessionStorage.removeItem(K_LLEGADA); } catch (e) {}
+      try { PRUEBAS.cierto(false, '🔴 K07 · este caso llegó a `personaRecargar` sin reemplazarlo: en la app recarga; acá lo cortó el candado'); } catch (e) {}
+    };
+    window.personaRecargar = window.__recargaCandado;
+  }
 
   try {
     /* 1 · El marco y el emulador. */
@@ -194,6 +209,11 @@
       aviso.push('el candado de red cortó ' + window.__redCortada.n + ' pedido(s) al endpoint real · ' +
         Object.keys(porClave).map(k => k + ' ×' + porClave[k]).join(' · ') +
         ' · algún caso entra por onDashData con credenciales y sin stubear la red (ver rep.redCortada)');
+    }
+    /* K07 · lo que cortó el candado de recarga: cada uno ya está en rojo en su caso */
+    if (window.__recargasCortadas && window.__recargasCortadas.length) {
+      rep.recargasCortadas = window.__recargasCortadas.slice();
+      aviso.push('el candado de recarga cortó ' + window.__recargasCortadas.length + ' recarga(s) de la app · ' + window.__recargasCortadas.join(' | '));
     }
     rep.avisos = aviso;
     rep.version = (typeof APP_VERSION !== 'undefined') ? APP_VERSION : '?';

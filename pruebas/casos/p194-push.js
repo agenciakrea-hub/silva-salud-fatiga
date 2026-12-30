@@ -329,5 +329,6 @@ PRUEBAS.caso('P194 · cliente · no se ofrece en el alta (perfil incompleto), ni
     const f = est.fetches.find(x => /suscripcion_borrar/.test(String(x.o && x.o.body)));
     PRUEBAS.cierto(!!f && f.o.keepalive === true && JSON.parse(f.o.body).endpoint === 'https://fcm.googleapis.com/fcm/send/cliente-194', '🔴 cerrar sesión manda suscripcion_borrar con keepalive (sobrevive al reload)');
     PRUEBAS.cierto(sesionClavesBorrar().indexOf('silva_fatiga_push_activo_v1') >= 0 && sesionClavesBorrar().indexOf('silva_fatiga_avisos_ofrecido_v1') >= 0, 'y las claves de avisos están en la lista que cerrar sesión borra (teléfono compartido)');
+    PRUEBAS.cierto(sesionClavesPersona().indexOf('silva_fatiga_push_activo_v1') >= 0, 'K07 · N3 · y son de la persona: se van cuando entra otra (después de `pushCerrarSesion`)');
   });
 });

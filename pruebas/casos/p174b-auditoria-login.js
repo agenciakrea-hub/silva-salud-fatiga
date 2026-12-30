@@ -315,6 +315,8 @@ PRUEBAS.caso('🔴 «cerrar sesión» borra el plan de ciclo PROPIO y la marca d
   PRUEBAS.cierto(l.indexOf(K_ROL_OFRECIDO) >= 0,
     '🔴 y la marca del rol · quien volvía a entrar quedaba como empleado, sin que nada le ofreciera su panel (P170b)');
   PRUEBAS.cierto(l.indexOf(K_CLV_OFRECIDA) >= 0, 'EL DISCRIMINADOR · la gemela que ya estaba sigue estando');
+  const per = sesionClavesPersona();   // K07 · las tres son de la persona: se van también cuando entra otra cédula
+  PRUEBAS.cierto([K_CICLO_PLAN_PROPIO, K_ROL_OFRECIDO, K_CLV_OFRECIDA].every(k => per.indexOf(k) >= 0), 'K07 · y las tres se van con un cambio de persona');
 });
 
 PRUEBAS.caso('🔴 el reloj del ciclo vuelve a arrancar al traer la app al frente, también para el EMPLEADO', () => {

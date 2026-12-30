@@ -108,7 +108,8 @@ PRUEBAS.caso('⚠️ los tres accesos están JUNTO al botón, no sueltos', () =>
     /* ⚠️ La lista rotulada de P095 se revirtió el 2026-09-06: Franco la rechazó mirándola y
        volvieron los dos accesos directos. Se mide el PRIMERO de ellos, que es lo primero que se ve
        debajo del botón. Ver la cabecera de `p095-portada-lista.js`. */
-    const L = [...document.querySelectorAll('.splash-link')];
+    /* K07 · los del PIE: «Ingresar con otra persona» también es un `.splash-link`, junto al botón y sólo en la entrada */
+    const L = [...pie.querySelectorAll('.splash-link')];
     return {
       dentroDelCuerpo: cuerpo.contains(pie),
       distancia: Math.round(L[0].getBoundingClientRect().top - arriba.bottom),
